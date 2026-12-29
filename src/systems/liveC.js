@@ -89,6 +89,7 @@ import {SUMMER_ONLY} from './seasonMode.js'
 export const ctxNow = () => ({ summerArchive:SUMMER_ONLY, afterRain:W.afterRain(rotA()), season: T.season || W.seasonOf(S().day), period: periodAt(rotA()), kind: T.kind || 'clear', lucky: SB.Bf.has(S().buffs, 'lucky', SB.now()) })
 // spot ids are `${item}-${zone}-${k}`
 export const rollFor = (spotId) => { const c = ctxNow(), where = F.habitatOf(String(spotId || '').split('-')[1]); return { ...F.rollFish(where, c), where, period: c.period, weather: c.kind } }
+export const chaserFor=(roll,always)=>{const big=F.rollChaser(roll.where,roll,ctxNow(),Math.random,always);return big&&{...roll,...big}}
 export function onCatch(r) {
   const s = S(), res = F.keepCatch(s,r,add)
   if(!res)return null

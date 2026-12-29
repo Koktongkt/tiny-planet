@@ -6,7 +6,8 @@ const cues={
   bite:[null,0,'Fish bites'],reel:[null,0,'Hooked'],
   run:[null,0,'Fish runs'],bolt:[null,0,'Line races out'],dive:[null,0,'Fish dives'],
   leap:[null,0,'Fish rushes up'],jump:[null,0,'Fish leaps'],splash:[null,0,'Fish splashes down'],caught:[null,0,'Fish lands'],
-  slipped:[null,0,'Fish slips away']
+  slipped:[null,0,'Fish slips away'],
+  lurk:['water',.34,'A big shadow circles'],snatch:[null,0,'The big one takes it']
 }
 export function fishingCue(event,session){
   const [sound,level,caption]=cues[event]||[null,0]

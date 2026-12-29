@@ -46,6 +46,7 @@ import { atPlanet, facingCos } from './prompt/anchors.js'
 import { placePrompt } from './prompt/WorldPrompt.jsx'
 import { createFindCue } from '../collections/findCue.js'
 import { setOutline } from './prompt/outline.js'
+const PIP=/^dog(?!bowl)/ // his prompts, not his bowl
 // Where a cast can go. Loads once she has a rod, not with the first screen.
 let sites=null
 function castSite(p){
@@ -526,9 +527,12 @@ export function GameWorld() {
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
-    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&!cands.length&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
-      const sp=castSite(P)
-      if(sp&&available(sp.id))consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&cands.every(c=>c.o.quiet||PIP.test(c.o.id)||c.o.kind==='spot'&&c.d>.3)&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
+      const sp=castSite(P) // Pip greeting her, or a reed further along the bank, never shuts out the water
+      if(sp&&available(sp.id)){
+        for(const c of cands)if(PIP.test(c.o.id))c.o.quiet=true // facing the water with a rod, she casts; turned away, she pets him
+        consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+      }
     }
     // Keep neighbouring prompts hidden until the handoff finishes.
     if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0

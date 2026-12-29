@@ -98,6 +98,7 @@ const ci = (v) => Math.min(NG - 1, Math.max(0, Math.floor((v + 1) / CS)))
 // nearest point on the river: { d: world-unit distance from the centre line, u, half: riverHalf(u),
 // side: +1 on the left bank (looking downstream), -1 on the right }
 const _rr = { d: 9, u: 0, half: 0, side: 1 }
+// give `out` a `flow` vector to have the downstream direction there as well
 export function riverNear(n, out = _rr) {
   const len = Math.hypot(n.x, n.y, n.z), x = n.x / len, y = n.y / len, z = n.z / len, c = cell(ci(x), ci(y), ci(z)), L = c.list
   let m = 9, bi = 0
@@ -111,6 +112,7 @@ export function riverNear(n, out = _rr) {
   const a = sa * 3, b = sb * 3, tx = SP[b] - SP[a], ty = SP[b + 1] - SP[a + 1], tz = SP[b + 2] - SP[a + 2], px = SP[a], py = SP[a + 1], pz = SP[a + 2]
   const lx = py * tz - pz * ty, ly = pz * tx - px * tz, lz = px * ty - py * tx
   out.side = x * lx + y * ly + z * lz >= 0 ? 1 : -1
+  if (out.flow) out.flow.set(tx, ty, tz).normalize()
   out.u = bu / (SN - 1); out.d = best * R; out.half = riverHalf(out.u); return out
 }
 // the unit "left bank" direction across the river at u (perpendicular to the flow, tangent to the sphere)

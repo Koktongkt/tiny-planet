@@ -14,6 +14,7 @@ import { WATER_DROP } from '../../world/shoreSetting.js' // water is drawn this 
 
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const lerp = (a, b, k) => a + (b - a) * k
+const HANG=.085 // how far below the rod tip a landed fish hangs
 export const ROD_L = 0.345 // rod length in her body units (she is ~0.37 tall)
 
 const WAVY=new Set(['sea','rocks','coast']) // water that rises and falls with the swell
@@ -175,11 +176,11 @@ export function makeFishing(celMat, inkMat) {
   const lineGeo = new THREE.BufferGeometry(); lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((BOB_N + 1) * 3), 3))
   const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: '#fbf8f0' })); line.frustumCulled = false; line.visible = false
   const bob = new THREE.Group(), red = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#e0503f' })), wht = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fbf6ec' }))
-  bob.add(red, wht); bob.scale.setScalar(1.43); bob.visible = false
+  const cork = new THREE.Group(); cork.add(red, wht); bob.add(cork); bob.scale.setScalar(1.43); bob.visible = false
   const ripple=new THREE.Mesh(new THREE.RingGeometry(.93,1,48),new THREE.MeshBasicMaterial({color:'#f2fff9',transparent:true,depthWrite:false,side:THREE.DoubleSide}))
   ripple.rotation.x=-Math.PI/2
   bob.add(ripple)
-  return { crank, rodMeshes:[body,ink], rod, line, bob, ripple, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
+  return { crank, rodMeshes:[body,ink], rod, line, bob, cork, ripple, slack:SPR(.02), twang:0, swing:null, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
 }
 
 // Once a fish is on, the rod passes to her left fist and her right hand winds, like a right-handed angler. The
@@ -295,17 +296,26 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     if (k > 0.92 && FS.land < 0.5) FS.land = 1 }
   else if(P==='caught'){
     // Straight out of the water to hang under the rod tip, swinging as it kicks.
-    const s=F.t||0,rise=sst(.0,.34,k),kick=struggle(s)
-    bp.copy(tip).addScaledVector(_up,-.055).addScaledVector(_f,.022*kick*Math.sin(s*11)+.05*Math.exp(-s*1.5)*Math.sin(s*6))
+    const s=F.t||0,rise=sst(.0,.34,k),kick=struggle(s)*Math.sin(s*11)
+    // A weight on a string: it swings in toward her as it comes out, kicks itself about, and slowly settles.
+    const w2=FS.swing??={x:SPR(),z:SPR()}
+    if(!w2.on){w2.on=true;w2.x.x=w2.z.x=0;w2.x.v=.12;w2.z.v=.5}
+    integrate(w2.x,0,8.6,.07,Math.min(dt,.1),2*kick,.066);integrate(w2.z,0,8.6,.07,Math.min(dt,.1),.8*kick,.066)
+    _pull.crossVectors(_up,_f).normalize()
+    bp.copy(tip).addScaledVector(_f,w2.x.x).addScaledVector(_pull,w2.z.x).addScaledVector(_up,-Math.sqrt(Math.max(.001,HANG*HANG-w2.x.x**2-w2.z.x**2)))
     _b.copy(FS.tgt).addScaledVector(_up,.1*Math.sin(rise*Math.PI))
     bp.lerp(_b,1-rise)
     sag=0
   }else{
-    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0);sag=.026-.024*(F.tension||0)
-      if(H.air){dip=-H.air*(.17+Math.min(.3,.09+.002*(H.size||10)));sag=.03}} // clear of the water, with the float at its mouth
+    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0)
+      // Stop winding and the line falls slack on the water. Load it and it snaps straight, and hums.
+      const loose=H.run||P==='lift'?0:Math.min(.085,.07*Math.min(1,Math.max(H.idle||0,H.chase?.dare||0)))*(1-Math.min(1,F.tension||0))
+      const had=FS.slack.x;sag=Math.max(0,integrate(FS.slack,.026-.024*(F.tension||0)+loose,H.run||H.yank>.3?26:7,.45,Math.min(dt,.1)))
+      if(had>.018&&FS.slack.v<-.35)FS.twang=Math.max(FS.twang,.6)
+      if(H.air){dip=-H.air*(.17+Math.min(.3,.09+.002*(H.size||10)));sag=.075}} // clear of the water, with the float at its mouth
     else if(P==='bite'){dip=.03+.004*Math.sin(t*11);sag=.009}
     else if(P==='slipped'){dip=-.003*Math.sin(k*9);sag=.092}
-    else{const n=F?.nibble||0;dip=.012*n-.003*Math.sin(t*2.4)-.026*Math.sin((H.twitch||0)*Math.PI);if(session?.lure&&n)FS.tgt.addScaledVector(_f,.007*Math.sin(t*43)*n)}
+    else{const n=F?.nibble||0;dip=.012*n-.0045*Math.sin(t*2.4)-.002*Math.sin(t*3.7+1)-.026*Math.sin((H.twitch||0)*Math.PI);if(session?.lure&&n)FS.tgt.addScaledVector(_f,.007*Math.sin(t*43)*n)}
     bp.copy(FS.tgt).addScaledVector(_up,-dip)
   }
   if(P==='cast'&&k<=.92)FS.land=0
@@ -318,11 +328,19 @@ export function fishPost(FS, B, F, L, t, dt, root) {
   }
   FS.line.material.color.set((F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
   FS.bob.position.copy(bp); FS.bob.quaternion.copy(root.getWorldQuaternion(_q))
+  if(P==='caught')FS.bob.quaternion.premultiply(_q2.setFromUnitVectors(_up,_pull.copy(tip).sub(bp).normalize()))
+  else if(FS.swing)FS.swing.on=false
+  // The cork rocks as the water passes under it, more on the swell, and leans over in a current.
+  const rock=P==='wait'?(sp&&WAVY.has(sp.zone)?.3:sp?.zone==='river'?.22:.13):0
+  FS.cork.rotation.set(rock*Math.sin(t*2.1+.6)+(P==='wait'?.5*(F.nibble||0):0),0,rock*Math.sin(t*1.6)+(P==='wait'?.4*(session?.current||0):0))
+  FS.twang=H.yank>.85&&P==='reel'?1:FS.twang*Math.exp(-dt*4.5)
   if(session)cast.waterView?.draw(FS.bob,session,dip,dt,cast.view?.yaw)
   if(cast)(cast.floatAt??=new THREE.Vector3()).copy(P==='cast'||P==='ready'?FS.tgt:bp) // the camera keeps this in view
   // line: tip -> bobber with a parabolic sag (planet-local "down")
   const arr = FS.line.geometry.attributes.position.array
-  for (let i = 0; i <= BOB_N; i++) { const u = i / BOB_N; const x = tip.x + (bp.x - tip.x) * u, y = tip.y + (bp.y - tip.y) * u, z = tip.z + (bp.z - tip.z) * u, s = -4 * sag * u * (1 - u)
-    arr[i * 3] = x + _up.x * s; arr[i * 3 + 1] = y + _up.y * s; arr[i * 3 + 2] = z + _up.z * s }
+  for (let i = 0; i <= BOB_N; i++) { const u = i / BOB_N; const x = tip.x + (bp.x - tip.x) * u, y = tip.y + (bp.y - tip.y) * u, z = tip.z + (bp.z - tip.z) * u, hum = FS.twang * .013 * Math.sin(u * Math.PI) * Math.sin(t * 88 + u * 9)
+    // A slack line lies on the water rather than hanging through it.
+    let s = -4 * sag * u * (1 - u); if (P === 'reel') s = Math.max(s, .004 - ((x - bp.x) * _up.x + (y - bp.y) * _up.y + (z - bp.z) * _up.z))
+    arr[i * 3] = x + _up.x * s + _f.x * hum; arr[i * 3 + 1] = y + _up.y * s + _f.y * hum; arr[i * 3 + 2] = z + _up.z * s + _f.z * hum }
   FS.line.geometry.attributes.position.needsUpdate = true
 }

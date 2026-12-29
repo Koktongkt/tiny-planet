@@ -12,6 +12,11 @@ export const TEMPERS={
   shy:{see:.6,skittish:1.6,looks:2,bluffs:[0,1],pace:.8},
   sly:{see:.7,skittish:.9,looks:1,bluffs:[1,3],pace:.85},
 }
+// Each water teaches something. The lake's fish pretend to bite; elsewhere only a sly one tries it, once.
+const bluffsIn=(where,kind,least,most,rnd)=>{
+  const n=least+Math.floor(rnd()*(most-least+1))
+  return where==null?n:where==='lake'?Math.max(n,kind==='bold'?0:1):kind==='sly'?Math.min(1,n):0
+}
 const BOLD=['minnow','sardine','mackerel','goby','dace','bonito','rockfish','flying_fish','yellowtail'],SLY=['common_carp','catfish','flounder','black_bream','pufferfish','lake_lord','crucian','silver_wanderer']
 export const temperOf=id=>BOLD.includes(id)?'bold':SLY.includes(id)?'sly':RARE[FISH[id].rarity]>=2||['trout','char','mountain_trout','ayu'].includes(id)?'shy':'curious'
 export const shadowLength=size=>Math.min(.52,Math.max(.21,.19+size*.0032))
@@ -28,6 +33,20 @@ function steer(n,dir,goal,most){
   dir.applyAxisAngle(n,by);return by
 }
 
+// The big one that comes for a fish on the line. It circles the float, closer the longer she waits, and swims off if she winds on.
+const e1=new Vector3(),e2=new Vector3()
+export const newStalker=()=>({n:new Vector3(),dir:new Vector3(1,0,0),L:.5,angle:0,reach:1.5,show:0,phase:0})
+export function stalk(b,centre,close,here,dt,water=()=>true){
+  if(here&&b.show<.02&&b.reach>1.45)b.angle=Math.random()*6.283
+  b.reach+=((here?.95-.5*close:1.9)-b.reach)*Math.min(1,dt*(here?1.5:.9))
+  const speed=.5+.45*close;b.angle+=dt*speed/Math.max(.3,b.reach)
+  e1.set(-centre.y,centre.x,0);if(e1.lengthSq()<.01)e1.set(0,-centre.z,centre.y);e1.normalize();e2.crossVectors(centre,e1).normalize()
+  b.n.copy(centre).addScaledVector(e1,Math.cos(b.angle)*b.reach/R).addScaledVector(e2,Math.sin(b.angle)*b.reach/R).normalize()
+  b.dir.copy(e1).multiplyScalar(-Math.sin(b.angle)).addScaledVector(e2,Math.cos(b.angle));b.dir.addScaledVector(b.n,-b.dir.dot(b.n)).normalize()
+  b.show+=((here&&water(b.n)?1:0)-b.show)*Math.min(1,dt*(here?3.2:2.2));b.phase+=dt*(7+7*close)
+  return b
+}
+
 /** water(n): is there room for a fish. roll(n): {fishId,size} for that water. rnd: 0..1. */
 export function makeShoal({water,roll,rnd=Math.random}){
   const fish=[],lure={on:false,n:new Vector3(),mood:'none',nibble:0,near:null,bite:null,twitched:9,quick:9,landed:9,scared:0}
@@ -40,7 +59,7 @@ export function makeShoal({water,roll,rnd=Math.random}){
       const r=roll(n);if(!r)return
       const kind=temperOf(r.fishId),t=TEMPERS[kind],dir=new Vector3(rnd()-.5,rnd()-.5,rnd()-.5).cross(n).normalize()
       const f={...r,kind,n,dir,L:shadowLength(r.size),state:'roam',t:0,show:0,speed:0,turned:0,alarm:0,interest:0,looks:t.looks,
-        bluffs:t.bluffs[0]+Math.floor(rnd()*(t.bluffs[1]-t.bluffs[0]+1)),wander:rnd()*9,phase:rnd()*9,shake:0,mouth:0,until:0}
+        bluffs:bluffsIn(r.where,kind,...t.bluffs,rnd),wander:rnd()*9,phase:rnd()*9,shake:0,mouth:0,until:0}
       fish.push(f);return f
     }
   }

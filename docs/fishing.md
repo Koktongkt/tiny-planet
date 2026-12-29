@@ -34,6 +34,25 @@ After a dive, a jump or a long run the fish is spent, and winding brings it in 1
 
 A new fish needs a line in `FIGHTS`, or it fights steadily. A new way needs its rules (`STYLE`, `legs`), its hint, its cue in [fishingCue.js](../src/ui/fish/fishingCue.js), her pose, the fish in the water and a test, in the same change.
 
+## When a bigger fish comes
+
+KT asked for the rest of the first ideas on 29 December 2026. While a small fish is on the line, a big shadow may circle it. The dial turns yellow and asks "Wind or wait?".
+
+- **Wind** and the small fish comes in. The big one gives up near the shore, or after 5.5 seconds.
+- **Wait** 1.9 seconds without winding (the ring breaks into dots as it comes closer) and it takes the small fish. Flick up within 1.35 seconds and the fight starts again with the big one. Too slow, and both are gone.
+
+`CHASE` in [handline.js](../src/systems/handline.js) holds the times and `CHASERS` in [fish.js](../src/systems/fish.js) the chance in each water. The big fish lives in that water, is at least 24 cm and half as long again as the small one, and is never a legend. Nothing else runs while it circles. Add `?chase` to the address and one comes for every small fish, for trying.
+
+## What each water teaches
+
+| Water | What is different |
+| --- | --- |
+| Lake | Bluffers. All but the bold fish nose the float at least once before they bite, so wait for the real one |
+| River | A current. The float drifts downstream while she waits, and pushes the fish sideways in the fight. Three dots after the aiming ring show the way, so cast upstream |
+| Sea | Big chasers, more than one small fish in two. The harbour and the rocks see fewer, the lake and the river few |
+
+`bluffsIn` and `stalk` are in [shoal.js](../src/systems/shoal.js), and `CURRENT` in [Shoal.jsx](../src/world/Shoal.jsx). The way downstream comes from `riverNear`.
+
 ## Where things live
 
 - [handline.js](../src/systems/handline.js) holds every rule, with no three.js or DOM: `handSession` starts a cast, `handStep` advances it, `thumb` turns touches into moves, `autoHands` plays Auto-fish, `fishSwim` places the fish. All tuning is in `HANDS` and `handSession`.
@@ -50,9 +69,10 @@ A new fish needs a line in `FIGHTS`, or it fights steadily. A new way needs its 
 - **She mirrors the player.** Her hands, the rod and the fish all read the same numbers. A new move needs a pose in the same change.
 - **Difficulty.** Rarer and longer fish take more turns and run more often. A steady fish picks the way of each run at random, never the same twice running. In a simulation of an average player every fish lands 98 to 100% of the time. Check a change to `HANDS`, `turns` or `runs` with KT.
 - **Slow frames.** `handDt` caps each step so a stalled frame never skips a bite. A flick that starts and ends inside one frame still counts.
-- **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). There are no fixed fishing spots: any shore, pier or boat beside open water offers the cast (`castSite` in [castSites.js](../src/game/castSites.js)). KT had the six old ones removed on 29 December 2026. [spotLayout.js](../src/game/spotLayout.js) still rolls their random numbers so that nothing else on the planet moves.
+- **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). There are no fixed fishing spots: any shore, pier or boat beside open water offers the cast (`castSite` in [castSites.js](../src/game/castSites.js)). KT had the six old ones removed on 29 December 2026. Pip greeting her, or a reed further along the bank, must not hide the cast (`PIP` in [World.jsx](../src/game/World.jsx)); she pets him when she turns from the water. [spotLayout.js](../src/game/spotLayout.js) still rolls their random numbers so that nothing else on the planet moves.
 - **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
-- **No net.** A caught fish hangs from the line.
+- **No net.** A caught fish hangs from the line and swings to rest.
+- **The line has weight.** It lies on the water when slack, hums when it snaps tight, and the float rocks with the waves and the current. All in `FS` in [chibi/fishing.js](../src/art/chibi/fishing.js).
 - **Few words.** KT found the hint too wordy (29 December 2026). One to three words sit inside the dial (`say` in [Handline.jsx](../src/ui/fish/Handline.jsx)), with the key as a small tag on a keyboard. No second label.
 - **One dial.** KT picked "B, one ring" over a drawn reel and a small pocket, and asked for smooth changes between winding, pulling and letting go (29 December 2026). [dial.js](../src/ui/fish/dial.js) keeps one ring on the screen for the whole cast and eases its parts: the orange arc slides from the fish's progress to the side to pull, the ring breaks into dots to let go, the bead travels round to its new place, the arrow tucks in before it comes out elsewhere, and the words cross over. Never swap one picture for another. Until a thumb is down the dial shows the move by itself; with reduced motion it holds still.
 - **Her whole body fights.** `body` in [chibi/fishing.js](../src/art/chibi/fishing.js) runs her lean, roll, turn, knees and hop on springs, on top of the arm pose: she bends to look when a fish comes, winds with her shoulders and knees, is towed toward the water on small steps when the player does not pull, digs in when they do, hops with the catch and staggers when it gets away. The rod's grip moves with her (`b.at`). The rig does not reset her roll, so `roll` adds only the change.
@@ -68,7 +88,7 @@ KT asked for real splashes in time with the water, and for the reel and line (29
 
 ## Settings
 
-Auto-fish plays the whole cast with nothing to touch. Quiet fishing strikes and lifts on its own and never snaps the line. Longer timing windows gives 65% more time to strike and lift. Sound captions name the bite, each kind of run, the jump and the splash.
+Auto-fish plays the whole cast with nothing to touch. Quiet fishing strikes and lifts on its own and never snaps the line. Longer timing windows gives 65% more time to strike and lift. Sound captions name the bite, each kind of run, the jump, the splash and the bigger fish.
 
 ## Memory
 
@@ -76,7 +96,7 @@ Follow the [A–D memory checklist](memory-framework.md#memory-checklist). A ses
 
 ## Check a change
 
-1. `node --test tests/unit/{handline,angling,fishing-h,stagec,stagec-art}.test.mjs` covers the rules, every species, cleanup, the camera framing and where she can cast.
+1. `node --test tests/unit/{handline,angling,fishing-h,fishing-dial,fishing-waters,shoal,stagec,stagec-art}.test.mjs` covers the rules, every species, cleanup, the camera framing and where she can cast.
 2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch.
 3. Look at phone size: lake bank, pier, river, waterfall pool, harbour, lighthouse rocks, rowboat and skiff. `window.__fishPause = true` freezes the cast, `window.__fishSt` is its state, and `__game.G.ui.fish.view.rating.best` is 0 when nothing hides the fish or her.
 4. Try it on a real iPhone. Browser emulation cannot show how a flick feels.

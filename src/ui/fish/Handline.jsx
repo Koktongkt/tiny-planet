@@ -20,7 +20,7 @@ function say(s){
   if(s.state==='ready')return ['Cast','E']
   if(s.state==='wait')return s.lure?TEMPT[s.lure.mood]||[]:s.spook>0?['Shh…']:['Wait…']
   if(s.state==='bite')return ['Flick up!','E']
-  if(s.state==='reel')return s.run?PULL[s.run.way]:s.sham&&s.shams>1?['Slowly…','E']:['Wind','E']
+  if(s.state==='reel')return s.run?PULL[s.run.way]:s.chase?['Wind or wait?','E']:s.sham&&s.shams>1?['Slowly…','E']:['Wind','E']
   return s.state==='lift'?['Flick up!','E']:[]
 }
 const PULLS=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
@@ -73,7 +73,10 @@ export default function Handline({cast,session:s,finish,cancel}){
         }
         tapped=letGo=poke=false
         if(s.auto)Object.assign(i,autoHands(s,dt))
+        const hunted=s.chase
         handStep(s,dt,i)
+        if(s.chase&&!hunted){cast.lurk?.(s.chase);cue('lurk');buzz(18)}
+        if(s.took){const big=s.took;s.took=null;cast.snatch?.(big);cue('snatch');buzz(60)}
         if(prior==='ready'){
           // The float will land where the ring shows. Asked again only when the aim has moved.
           const power=s.state==='cast'?s.power:Math.max(.12,s.pull),now=Math.round(power*24)+':'+Math.round(s.side*16)
@@ -97,13 +100,13 @@ export default function Handline({cast,session:s,finish,cancel}){
         if(prior!==s.state){
           g.rest()
           if(s.state==='ready'){shown='';s.side=0;wind=0}
-          if(s.state!=='lift')cue(s.state)
+          if(s.state!=='lift'&&!(s.state==='bite'&&s.chase))cue(s.state)
           if(s.state==='bite')buzz(30)
           if(s.state==='caught')buzz(18)
         }
       }
       audio(flow)
-      const now=s.state+(s.run?.way||'')+(s.sham?'sham':'')+(s.state==='wait'&&(s.lure?s.lure.mood:s.spook>0))
+      const now=s.state+(s.run?.way||'')+(s.sham?'sham':'')+(s.chase?'chase':'')+(s.state==='wait'&&(s.lure?s.lure.mood:s.spook>0))
       if(now!==key){
         key=now
         const word=say(s)
@@ -146,7 +149,7 @@ export default function Handline({cast,session:s,finish,cancel}){
     }
   },[s,cast])
   const {word:[head,press],was,n}=view,done=['caught','slipped'].includes(s.state),part=name=>el=>{dial[name]=el},move=dialMove(s)
-  return <section className={'handline is-'+s.state+(s.run||move==='flick'?' is-hot':'')} aria-label="Fishing">
+  return <section className={'handline is-'+s.state+(s.run||s.chase||move==='flick'?' is-hot':'')} aria-label="Fishing">
     <div className="hl-hint">
       <i className="hl-face" ref={part('face')}/>
       <svg viewBox="-71 -71 142 142" aria-hidden="true">

@@ -7,15 +7,18 @@ import {G} from '../game/store.js'
 import {T,VIEW} from '../common.jsx'
 import {HOME} from '../home/state.js'
 import {R} from '../world.js'
+import {riverNear} from './river.js'
+import {planetRef} from '../common.jsx'
 import {waterHere,surfaceOf,NEAR,FAR,SWING} from '../game/castSites.js'
-import {makeShoal,MOST,gap} from '../systems/shoal.js'
+import {makeShoal,newStalker,stalk,MOST,gap} from '../systems/shoal.js'
 import {rollFor} from '../systems/liveC.js'
 import {makeSplash} from '../art/fish/splash.js'
 import {activity} from '../collections/activity.js'
 import {fishingCue} from '../ui/fish/fishingCue.js'
 import {swell,waveHeight} from './harbourSwell.js'
 
-const RINGS=14
+const RINGS=14,DRIFT=3 // the last few mark where the river will carry the float
+const CURRENT=.075 // units a second
 function shadowMaterial(){
   return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-300,uniforms:{night:{value:0}},
     // aFish: swim phase, how clearly it shows, how wide its mouth is, how hard it bends.
@@ -39,12 +42,13 @@ function shadowMaterial(){
 }
 function ringMaterial(){
   return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-320,uniforms:{night:{value:0}},
-    // aRing: age 0..1, strength, and 1 for the mark where the float will land.
+    // aRing: age 0..1, strength, and 1 for the mark where the float will land, 2 for the dots downstream of it.
     vertexShader:`attribute vec3 aRing;varying vec2 vP;varying vec3 vR;void main(){vP=uv*2.-1.;vR=aRing;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float night;varying vec2 vP;varying vec3 vR;
       void main(){
         float d=length(vP),a;vec3 c=vec3(.95,1.,.98);
-        if(vR.z>.5){
+        if(vR.z>1.5){a=1.-smoothstep(.55,.85,d);c=vec3(1.,.98,.92);
+        }else if(vR.z>.5){
           float dash=smoothstep(-.25,.05,cos(atan(vP.y,vP.x)*8.+vR.x*6.2832));
           a=dash*(1.-smoothstep(.07,.11,abs(d-.82)))+(1.-smoothstep(.13,.18,d));c=vec3(1.,.98,.92);
         }else{
@@ -73,13 +77,14 @@ export default function Shoal(){
       const o=new THREE.InstancedMesh(geo,mat,count),a=new THREE.InstancedBufferAttribute(new Float32Array(count*size),size)
       a.setUsage(THREE.DynamicDrawUsage);geo.setAttribute(name,a);o.frustumCulled=false;o.raycast=()=>{};return o
     }
-    const fish=mesh(plane,shadowMaterial(),MOST,'aFish',4),rings=mesh(flat,ringMaterial(),RINGS+1,'aRing',3),splash=makeSplash()
-    fish.renderOrder=1;rings.renderOrder=2;rings.count=RINGS+1
-    for(let i=0;i<=RINGS;i++)rings.setMatrixAt(i,none)
+    const fish=mesh(plane,shadowMaterial(),MOST+1,'aFish',4),rings=mesh(flat,ringMaterial(),RINGS+1+DRIFT,'aRing',3),splash=makeSplash()
+    fish.renderOrder=1;rings.renderOrder=2;rings.count=RINGS+1+DRIFT
+    for(let i=0;i<=RINGS+DRIFT;i++)rings.setMatrixAt(i,none)
     const root=new THREE.Group();root.add(fish,rings,splash.root)
     return {root,fish,rings,splash,pool:Array.from({length:RINGS},()=>({t:9,span:1})),next:0}
   },[])
-  const state=useRef({was:null,her:null,sailing:false,mark:0,spin:0,at:new THREE.Vector3()})
+  const big=useRef(newStalker())
+  const state=useRef({drift:{flow:new THREE.Vector3()},dot:new THREE.Vector3(),float:new THREE.Vector3(),was:null,her:null,sailing:false,mark:0,spin:0,at:new THREE.Vector3()})
   const shoal=useMemo(()=>makeShoal({
     water:n=>{const w=waterHere(n);return !!w&&(!state.current.sailing||w.zone==='coast'||w.zone==='rocks')},
     roll:n=>rollFor('fish-'+(state.current.sailing?'sea':waterHere(n)?.zone)+'-shadow'),
@@ -106,6 +111,7 @@ export default function Shoal(){
         if(reel.state==='ready'&&s.was)shoal.lift()
         if(reel.state==='bite'&&lure.bite){const f=lure.bite;shoal.take(f)}
         if(reel.state==='ready')reel.goal=null
+        if(reel.state==='wait')cast.target={...cast.target,n:cast.target.n.clone()} // its own copy: the river moves it
         s.was=reel.state
       }
       if(reel.state==='ready'&&reel.auto&&!reel.goal){
@@ -115,6 +121,16 @@ export default function Shoal(){
           const turn=Math.atan2(x.crossVectors(ahead,to).dot(P.n),ahead.dot(to))
           reel.goal={side:THREE.MathUtils.clamp(-turn/SWING+.25,-1,1),power:THREE.MathUtils.clamp((gap(f.n,P.n)-NEAR)/(FAR-NEAR),.15,1)}
         }
+      }
+      // The river carries the float along, so throw upstream of the fish. At the end of the line it holds.
+      reel.current=0
+      if(cast.target.zone==='river'&&riverNear(cast.target.n,s.drift).d<s.drift.half){
+        const flow=s.drift.flow
+        if(reel.state==='wait'&&reel.t>.4){
+          s.dot.copy(cast.target.n).addScaledVector(flow,CURRENT*dt/R).normalize()
+          if(gap(s.dot,P.n)<FAR+.1&&waterHere(pos.copy(s.dot).addScaledVector(flow,.12/R).normalize())){cast.target.n.copy(s.dot);lure.n.copy(s.dot)}
+        }
+        x.copy(P.n).sub(cast.target.n).cross(cast.target.n).normalize();reel.current=x.dot(flow)
       }
       if(lure.twitch){shoal.twitch();lure.twitch=false;ring(lure.n,.24,.8)}
       if(lure.strike){shoal.strike();lure.strike=false}
@@ -140,6 +156,15 @@ export default function Shoal(){
       lay(own.fish,k,f.n,f.dir,level+.003+k*.0004,f.L,f.L*.68)
       a.setXYZW(k,f.phase,f.show*(f.state==='flee'?1:.86),f.mouth,THREE.MathUtils.clamp(-f.turned*.12,-.35,.35));k++
     }
+    // A bigger fish after the one on the line.
+    const b2=big.current,hunt=reel?.state==='reel'&&reel.chase
+    if((hunt||b2.show>.02)&&cast?.floatAt&&planetRef.current){
+      if(hunt)b2.L=Math.min(.78,.2+hunt.size*.0052)
+      planetRef.current.worldToLocal(s.float.copy(cast.floatAt)).normalize()
+      stalk(b2,s.float,hunt?Math.min(1,hunt.dare/1.9):0,!!hunt,dt,n=>sea||!!waterHere(n))
+      const level=surfaceAt(b2.n,sea)
+      if(level!=null&&b2.show>.02){lay(own.fish,k,b2.n,b2.dir,level+.002,b2.L,b2.L*.62);a.setXYZW(k,b2.phase,b2.show*1.32,0,-.18);k++}
+    }else if(!hunt){b2.show=0;b2.reach=1.5}
     own.fish.count=k;own.fish.visible=k>0;own.fish.instanceMatrix.needsUpdate=a.needsUpdate=true
     const b=own.rings.geometry.attributes.aRing;let any=false
     own.pool.forEach((r,i)=>{
@@ -151,6 +176,16 @@ export default function Shoal(){
     s.mark+=((aiming?1:0)-s.mark)*Math.min(1,dt*9);s.spin+=dt*.12
     if(s.mark>.02&&cast?.target?.n){any=true;const n=s.mark<.12&&aiming?s.at.copy(cast.target.n):s.at.lerp(cast.target.n,Math.min(1,dt*14)).normalize();lay(own.rings,RINGS,n,x.set(n.y,-n.x,0).normalize().clone(),(surfaceAt(n,sea)??cast.target.surface)+.004,.2,.2);b.setXYZ(RINGS,s.spin%1,s.mark*.95,1)}
     else own.rings.setMatrixAt(RINGS,none)
+    // In the river, dots run on from the mark the way the water will take the float.
+    const run=s.mark>.12&&cast?.target?.zone==='river'
+    if(run)s.dot.copy(s.at)
+    for(let i=1;i<=DRIFT;i++){
+      let show=run
+      if(show){riverNear(s.dot,s.drift);s.dot.addScaledVector(s.drift.flow,(i>1?.12:.17)/R).normalize();show=!!waterHere(s.dot)}
+      if(!show){own.rings.setMatrixAt(RINGS+i,none);continue}
+      const size=.05-.008*i;lay(own.rings,RINGS+i,s.dot,x.set(s.dot.y,-s.dot.x,0).normalize().clone(),(surfaceAt(s.dot,sea)??cast.target.surface)+.004,size,size)
+      b.setXYZ(RINGS+i,0,s.mark*(.45+.5*Math.max(0,Math.sin(s.spin*52-i*1.3))),2)
+    }
     own.rings.visible=any;own.rings.instanceMatrix.needsUpdate=b.needsUpdate=true
   })
   return <primitive object={own.root}/>

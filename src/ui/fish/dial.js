@@ -52,7 +52,8 @@ export function dialStep(d,s,live,dt,calm=false){
   d.mid+=near(mid,d.mid)*k;d.half+=((seen?half:0)-d.half)*(live&&move!=='wind'?fast:k)
   d.reach+=(RING+(move==='pull'||move==='flick'?9*amount:0)-d.reach)*fast
   d.bead+=((seen?1:0)-d.bead)*k;d.lift+=((move==='free'?1:0)-d.lift)*k
-  d.dots+=((move==='free'?1:0)-d.dots)*k
+  // Holding still for a bigger fish, the ring comes apart as it closes in.
+  d.dots+=((move==='free'?1:move==='wind'&&s.chase?Math.min(1,s.chase.dare/1.7):0)-d.dots)*k
   d.ring+=((seen||move==='free'||move==='tap'?1:0)-d.ring)*k
   // The arrow tucks in behind the ring before it comes out somewhere else.
   const turned=Math.abs(near(dir,d.dir))>.02&&go

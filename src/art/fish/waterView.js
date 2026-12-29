@@ -56,7 +56,7 @@ export function makeWaterView(id,size,hear=()=>{}){
     const now=s.state+(s.run?s.run.way+s.run.n:'')
     if(s.state!=='caught')splash.level=at.y+(s.dip||0)
     if(now!==mark){
-      if(s.state==='bite'){splash.burst(at.x,at.z,.05*big);loud('slap',.6)}
+      if(s.state==='bite'){splash.burst(at.x,at.z,(s.chase?.14:.05)*big);loud(s.chase?'breach':'slap',s.chase?1.2:.6);if(s.chase)splash.swirl(at.x,at.z,.18*big)}
       if(s.state==='reel'&&was==='bite'){splash.burst(x,z,.085*big);loud('slap',1.2)}
       if(s.run){splash.burst(x,z,(s.run.way==='dive'?.075:.09)*big,nx,nz,s.run.way==='dive'?0:.6);loud(s.run.way==='dive'||s.run.way==='bolt'?'plunge':'slap',s.run.way==='bolt'?.95:.8)}
       if(s.state==='slipped'){splash.burst(tx,tz,.08*big,-nx,-nz,.7);loud('plunge',.7)}

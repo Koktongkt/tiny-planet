@@ -16,6 +16,7 @@ function warmPictures(){
   ready.decode?.().catch(()=>{ready=null}) // offline: the next cast asks again
 }
 
+const q=new URLSearchParams(location.search) // ?chase: a bigger fish always comes, to try it
 export default function FishingSession({cast,live,finish,cancel}){
   // `got` is the fish on the line. With shadows in the water (world/Shoal.jsx) that is whichever one takes the bait;
   // without them it is rolled here, before the cast.
@@ -29,20 +30,24 @@ export default function FishingSession({cast,live,finish,cancel}){
   })
   useLayoutEffect(()=>{
     warmPictures()
-    let view=null,shown=null
+    let view=null,shown=null,next=null
+    const hear=(name,size,side)=>{try{window.__tpAudio?.fishing?.hit(name,size,session.quiet?.32:1,side)}catch{/* Optional audio. */}}
     // Built while the fish is still swimming over, so the bite itself never stalls a frame.
-    cast.prepare=roll=>{if(shown===roll)return;view?.dispose();view=makeWaterView(roll.fishId,roll.size,(name,size,side)=>{try{window.__tpAudio?.fishing?.hit(name,size,session.quiet?.32:1,side)}catch{/* Optional audio. */}});shown=roll}
-    cast.hook=roll=>{cast.prepare(roll);got.roll=roll;hookFish(session,roll.fishId,roll.size);cast.waterView=view}
+    cast.prepare=roll=>{if(shown===roll)return;view?.dispose();view=makeWaterView(roll.fishId,roll.size,hear);shown=roll}
+    cast.hook=roll=>{cast.prepare(roll);got.roll=roll;hookFish(session,roll.fishId,roll.size);session.lurker=live.chaserFor(roll,q.has('chase'));cast.waterView=view}
+    // A bigger one is drawn as it circles, and takes the line when it takes the small one.
+    cast.lurk=roll=>{next??=makeWaterView(roll.fishId,roll.size,hear)}
+    cast.snatch=roll=>{cast.lurk(roll);view.dispose();view=next;next=null;shown=got.roll=roll;cast.waterView=view}
     cast.companion?.join()
     if(!session.lure)cast.hook(got.roll)
     cast.view=makeFishingCamera({P:window.__player,world:planetRef.current,walls:OCC})
     cast.reel=session
     window.__fishSt=session
     return ()=>{
-      view?.dispose()
+      view?.dispose();next?.dispose()
       forgetScenery()
       cast.companion?.leave()
-      for(const key of ['waterView','view','reel','prepare','hook'])delete cast[key]
+      for(const key of ['waterView','view','reel','prepare','hook','lurk','snatch'])delete cast[key]
       if(window.__fishSt===session)delete window.__fishSt
     }
   },[cast,session,got])

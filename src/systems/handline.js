@@ -27,6 +27,9 @@ const STYLE={
 }
 // A jump: the rush up, then the time in the air.
 export const LEAP={rush:.5,air:.95}
+// Now and then a bigger fish comes for a small one on the line. Keep winding and it gives up; hold still for `dare` seconds
+// and it takes the small one, and then there are `strike` seconds to flick up or both are gone.
+export const CHASE={from:.32,stay:5.5,shore:.88,dare:1.9,strike:1.35}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 // How the fight feels. heft: a fish's weight from its length. swim and water: what pushes it along and what slows it,
 // so a heavy one is slow to turn and carries on past. glide: seconds it keeps coming after she stops winding.
@@ -38,6 +41,7 @@ export function handSession(fishId,seed=1,size=FISH[fishId].size[0]){
     tension:0,prog:0,idle:0,nibble:0,quiet:false,gentle:false,auto:false,
     pull:0,peak:0,power:0,side:0,twitch:0,lure:null,crank:0,rate:0,lean:0,yank:0,lift:0,
     clicks:0,spook:0,spooks:0,
+    lurker:null,chase:null,took:null,current:0,
     drag:0,out:0,deep:0,vx:0,due:0,flex:{x:0,v:0},bag:[],way:null,dice:(seed*48271*7919+12820163)%2147483647,run:null},fishId,size)
 }
 // The fish that took the bait decides how hard the fight is. With shadows in the water that is only known at the bite.
@@ -124,8 +128,13 @@ export function handStep(s,dt,i){
     return left<=0?enter(s,'bite'):s
   }
   if(s.state==='bite'){
-    if(i.strike||s.quiet&&s.t>=.55){s.yank=1;s.tension=.4;return enter(s,'reel')}
-    return s.t>=HANDS.biteS*(s.gentle?1.65:1)?enter(s,'slipped'):s
+    if(i.strike||s.quiet&&s.t>=.55){
+      s.yank=1;s.tension=.4
+      // The big one has the hook now, and a whole new fight begins.
+      if(s.chase){const {fishId,size}=s.chase;s.chase=null;hookFish(s,fishId,size);s.prog=.1;s.idle=0;s.tension=.5}
+      return enter(s,'reel')
+    }
+    return s.t>=(s.chase?CHASE.strike:HANDS.biteS)*(s.gentle?1.65:1)?enter(s,'slipped'):s
   }
   if(s.state==='lift'){
     s.rate*=Math.exp(-dt*8)
@@ -145,8 +154,14 @@ export function handStep(s,dt,i){
   s.drag+=(clamp(i.drag||0,-1,1)-s.drag)*Math.min(1,dt*12)
   s.holding=s.rate>.15
 
+  if(s.lurker&&!s.run&&!s.sham&&s.prog>=CHASE.from&&s.prog<.7){s.chase={...s.lurker,t:0,dare:0};s.lurker=null}
+  if(s.chase){
+    const c=s.chase;c.t+=dt;c.dare=turned>0?Math.max(0,c.dare-dt*2):c.dare+dt
+    if(c.dare>=CHASE.dare){s.took=c;s.run=null;s.air=0;return enter(s,'bite')}
+    if(c.t>CHASE.stay&&!c.dare||s.prog>CHASE.shore)s.chase=null
+  }
   const nextRun=s.runs[0]
-  if(!s.run&&nextRun!=null&&s.prog>=nextRun){
+  if(!s.run&&!s.chase&&nextRun!=null&&s.prog>=nextRun){
     s.runs.shift()
     startRun(s)
   }
@@ -191,8 +206,8 @@ export function handStep(s,dt,i){
     }
   }else{
     // Between runs it follows the rod: lean left and it is led left.
-    swim(.5-s.lean*.3+(s.sham?.02:.13)*Math.sin(s.t*1.7+s.turnSide)*(1-s.prog*.7))
-    if(s.idle>.7)s.prog=Math.max(0,s.prog-dt*.035) // a slack line lets it drift back out
+    swim(.5+s.current*.16-s.lean*.3+(s.sham?.02:.13)*Math.sin(s.t*1.7+s.turnSide)*(1-s.prog*.7))
+    if(s.idle>.7&&!s.chase)s.prog=Math.max(0,s.prog-dt*.035) // a slack line lets it drift back out
     if(s.sham&&(s.sham=Math.max(0,s.sham-dt))===0){if(s.rate>1.25)s.tension=Math.min(.94,s.tension+.32);startRun(s,[nextWay(s)]);s.run.encore=true}
   }
   s.air=s.run?.way==='leap'?air:0 // the last step of a jump may already have ended the run
@@ -200,7 +215,7 @@ export function handStep(s,dt,i){
   s.deep+=((s.run?.way==='dive'?1-.55*s.run.against:0)-s.deep)*Math.min(1,dt*slow*(s.run?4.6:3))
   s.tension+=(aim-s.tension)*Math.min(1,dt*(aim>s.tension?(s.run?.7:1.35):2.6))
   s.tension=clamp(s.tension,.04,s.quiet?.8:1.05)
-  s.idle=turned>0||s.run?0:s.idle+dt
+  s.idle=turned>0||s.run||s.chase?0:s.idle+dt
   if(s.tension>=1||s.idle>=HANDS.slackS*(s.gentle?1.5:1))return enter(s,'slipped')
   return s.prog>=1?enter(s,'lift'):s
 }
@@ -255,6 +270,7 @@ export function fishSwim(v,s,dt,L){
       const pull=Math.min(1,s.rate*.8)
       a=-s.lean*.65+(1-pull)*s.turnSide*(1.15+.25*Math.sin(s.t*1.6))+pull*.2*Math.sin(s.crank)
       beat=6+7*pull;amp=.45+.4*pull+.3*s.yank
+      if(s.chase){a+=.5*Math.sin(s.t*9);beat=22;amp=1} // it has seen what is behind it
     }
     // The line holds it by the mouth, so the body trails behind the float.
     x=-Math.sin(v.a)*.47*L;z=Math.cos(v.a)*.47*L
