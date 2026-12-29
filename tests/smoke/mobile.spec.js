@@ -26,8 +26,10 @@ test('touch pads, stick walk + facing, no overlaps', { tag: '@quick' }, async ({
 // on the Action chip, and Settings (inside the Menu) opens with a tap and fits the screen.
 test('stage B on touch: settings panel, garden prompt, no overlaps', async ({ page }) => {
   test.setTimeout(300_000)
-  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home')
-  await page.waitForFunction(() => window.__sbReady && window.__sbLayout && window.__scReady && window.__loadMarks?.worldB && window.__sbAct !== undefined, null, { timeout: 150_000, polling: 250 })
+  // A random garden spawn can push a teleport onto a neighbouring bed.
+  // Use the existing side-of-yard start. Pip and actor collisions stay active.
+  const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=home&dogyard=side')
+  await page.waitForFunction(() => window.__sbReady && window.__sbLayout && window.__scReady && window.__loadMarks?.worldB && typeof window.__sbAct === 'function' && window.__dog?.init, null, { timeout: 150_000, polling: 250 })
   const boxes = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel)].map(e => { const b = e.getBoundingClientRect(); return { cls: e.className, b: [b.x, b.y, b.right, b.bottom] } }), sel)
   const hud = await boxes('.tp-btns > .tp-btn'), rest = await boxes('.tp-stick, .tp-acts button, .tp-clock')
   expect(hud.length).toBe(2) // Bag + Menu; Recipes, Settings, Journal, Photo, Map and Planet view are inside the menu

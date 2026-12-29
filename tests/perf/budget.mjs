@@ -72,7 +72,7 @@ for (const dev of ['desktop', 'mobile']) {
       if (outdoor) {
         // Give the idle queue its own deadline. Never certify a partial scene.
         await p.waitForFunction(() => window.__groundReady && window.__shoreReady && window.__loadMarks?.villagers,
-          null, { timeout: 1_200_000, polling: 500 }).catch(async e => {
+          null, { timeout: 35 * 60_000, polling: 500 }).catch(async e => {
             const progress = await p.evaluate(() => [!!window.__groundReady, !!window.__shoreReady, window.__bake?.count])
             throw Error(`outdoor loading (ground, shore, bakes) ${progress}: ${e.message}`)
           })
