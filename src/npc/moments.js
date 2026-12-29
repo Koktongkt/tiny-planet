@@ -44,10 +44,26 @@ export const moments = {
     usual: [['read', 40, ['walk'], { dry: true, to: 13 * H }], ['magnify', 24, digs, { to: 13 * H }]],
     slip: [['chase', 9, [...digs, 'walk'], { dry: true, to: 13 * H }]],
   },
+  // The forest: Granny Ume at her workbench, her door and the herbs, then the two who live next door
+  'old lady': {
+    usual: [['grind', 26, ['mix', 'sort']], ['bitter', 14, ['tea']]],
+    slip: [['sneeze', 6, ['gather']]],
+    rare: ['jig', 14, ['gather', 'tea', 'water']],
+  },
+  'big sister': { // 'stand' is by her door, or wherever Momo has stopped
+    usual: [['crown', 27, ['stand', 'flowers', 'shelter']], ['whistle', 18, ['stand', 'flowers', 'shelter']]],
+    slip: [['yawn', 7, ['stand', 'flowers'], { to: 6 * H }]],
+    rare: ['twirl', 8, ['stand', 'flowers']],
+  },
+  toddler: {
+    usual: [['mask', 18, ['acorn', 'play']], ['umbrella', 24, ['acorn', 'play', 'shelter']]],
+    slip: [['tower', 13, ['acorn', 'play']]],
+    rare: ['friend', 20, ['acorn', 'play']],
+  },
 }
 // Who may have the day's rare moment. The first whose chance comes up has it and the others wait for another day, so
 // somebody new goes at the END: then nobody else's rare days change.
-const rares = ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman']
+const rares = ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler']
 const RARE = 0.09, SLIP = 0.1, USUAL = 0.88 // per villager and day; per chance; the rest of the time they keep to their habits
 const BLOCK = 150 // minutes she carries the same thing
 

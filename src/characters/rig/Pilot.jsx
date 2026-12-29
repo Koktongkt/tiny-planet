@@ -77,10 +77,11 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
           st.idleLayer?.(B,st)
           st.motionDriver?.pose(B,S,st)
           st.actionPose?.(B, S)
-          st.momentPose?.(B, S)
+          if (name !== 'Ume') st.momentPose?.(B, S)
           if (activity) return activity.pose(B, st)
           const pose = grips[st.grip]?.pose ?? selected.ext.life
           pose?.(B, st, ...args)
+          if (name === 'Ume') { grips[st.grip].item.visible = !st.hobby; st.momentPose?.(B, S) } // a moment has the cane over her arm
         },
       },
     }

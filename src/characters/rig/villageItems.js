@@ -64,3 +64,36 @@ export const book = () => batch([[box(.056, .078, .006).rotateY(.32).translate(-
 const wave = (g, dy = 0, dz = 0) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i) + dy, p.getZ(i) + dz + .009 * Math.sin(p.getX(i) * 75)); g.computeVertexNormals(); return g }
 const page = () => batch([[wave(new T.BoxGeometry(.05, .066, .0022, 8, 1, 1)), paper], ...[-.018, -.006, .006, .018].map(y => [wave(new T.BoxGeometry(.034, .0022, .0006, 8, 1, 1), y, .0018), '#867865', false])])
 export const pages = () => copies(3, page())
+
+// The forest: Granny Ume, Natsu and Momo
+const leaf = '#7fa24a', leafD = '#5f8440', leafL = '#a9c46a', stone = '#a59c93', stoneD = '#857b74'
+export const mortar = () => batch([[bowlG(.044, .046), stone], [ring(.0425, .004, .045), '#c3bab0', false], [oval(0, .03, 0, .034, .006, .034), '#8a9a52', false]])
+export const pestle = () => batch([[rod([0, 0, 0], [0, .078, 0], .0072, 12), stoneD], [oval(0, 0, 0, .0125, .012, .0125), stoneD], [oval(0, .08, 0, .009, .008, .009), stoneD]])
+export const herbs = () => { const p = [[oval(0, 0, 0, .0085, .006, .0085), '#c74630']]; for (let i = 0; i < 11; i++) { const a = i * 2.4, r = i ? .013 + .0014 * i : 0, x = r * Math.cos(a), z = r * Math.sin(a) * .7, y = -.038 - .007 * (i % 3), c = i % 4 === 3 ? leafL : i % 2 ? '#a77bc2' : '#c39ad8'
+  p.push([rod([x * .25, .03, z * .25], [x, y, z], .0018, 6), leafD, false]); for (let k = 0; k < 3; k++) p.push([oval(x * (1 + .12 * k), y - .0085 * k, z * (1 + .12 * k), .0056 - .001 * k, .0062, .0056 - .001 * k), c, k === 1]) } return batch(p) }
+export const achoo = () => copies(5, blob(.0085, '#efe6da'))
+export const crown = () => { const p = [[new T.TorusGeometry(.05, .0042, 6, 36).rotateX(PI / 2), '#7d5a34']]; for (let i = 0; i < 16; i++) { const a = i * PI / 8, up = i % 2; p.push([oval(0, 0, 0, .018, .0092, .004, up ? .75 : -.35).rotateY(PI / 2 - a).translate(.052 * Math.cos(a), up ? .007 : -.003, .052 * Math.sin(a)), [leaf, leafL, leafD, leafL][i % 4]]) }
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .6; p.push([oval(.055 * Math.cos(a), .004, .055 * Math.sin(a), .0075, .0075, .0075), i % 2 ? '#f6bb35' : '#fff4e2']) } return batch(p) }
+export const blade = () => batch([[oval(0, 0, 0, .0052, .034, .0016), leafL], [rod([0, -.03, .001], [0, .03, .001], .0008, 5), leafD, false]])
+const note = c => batch([[oval(0, 0, 0, .0072, .0052, .003, .4), c, false], [box(.0022, .026, .002, .0058, .012, 0), c, false], [box(.011, .0045, .002).rotateZ(-.45).translate(.0105, .022, 0), c, false]])
+export const notes = () => parts(note('#7a6a8a'), note('#c77f2f'), note('#5f8440'))
+// a camphor child's mask: one big leaf with two eye holes and a grin
+export const mask = () => { const s = new T.Shape(); s.moveTo(0, -.082); s.bezierCurveTo(.05, -.07, .078, -.02, .07, .028); s.bezierCurveTo(.062, .07, .03, .076, 0, .06); s.bezierCurveTo(-.03, .076, -.062, .07, -.07, .028); s.bezierCurveTo(-.078, -.02, -.05, -.07, 0, -.082)
+  for (const x of [-.027, .027]) { const h = new T.Path(); h.absellipse(x, .008, .0135, .0165, 0, 2 * PI); s.holes.push(h) }
+  const g = new T.ExtrudeGeometry(s, { depth: .004, bevelEnabled: false, curveSegments: 20 }), pos = g.attributes.position; for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), y = pos.getY(i); pos.setZ(i, pos.getZ(i) - 3.2 * x * x - 1.2 * y * y) } g.computeVertexNormals()
+  const at = (x, y) => .005 - 3.2 * x * x - 1.2 * y * y, vein = (...q) => [curve(q.map(([x, y]) => [x, y, at(x, y)]), .0014, 14), leafD, false]
+  return batch([[g, leaf], vein([0, .058], [0, -.02], [0, -.078]), vein([0, .02], [.03, .034], [.06, .036]), vein([0, .02], [-.03, .034], [-.06, .036]), [curve([[-.026, -.03, at(.026, -.03)], [0, -.046, at(0, -.046) + .001], [.026, -.03, at(.026, -.03)]], .0032, 16), '#4a3a35', false], [rod([0, .06, 0], [.004, .092, -.004], .004), leafD]]) }
+const pebble = (r, h, c) => batch([[oval(0, h, 0, r, h, r * .86), c]])
+const acorn = () => batch([[oval(0, .012, 0, .0115, .0135, .0115), '#c08a4c'], [oval(0, .021, 0, .0135, .008, .0135), dark], [rod([0, .026, 0], [.002, .034, 0], .002), dark]])
+export const tower = () => parts(pebble(.036, .0115, stone), pebble(.029, .0105, '#b9a893'), pebble(.022, .009, stoneD), pebble(.016, .0075, '#c3bab0'), acorn())
+export const nextAcorn = acorn
+export const umbrella = () => { const top = .405, zc = -.085, R = .185, p = [[curve([[0, 0, 0], [.002, .1, .002], [0, .23, .004], [0, .36, -.02], [0, top, zc]], .0058, 30), leafD]], n = 44, m = 7, pos = [], ix = [], drop = k => .075 * k ** 2.1
+  for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, k = j / m, r = R * k * (1 + .045 * Math.cos(a * 9) * k) * (1 - .3 * k * Math.exp(-((a - PI * 1.5) ** 2) * 26)); pos.push(r * Math.cos(a), top - drop(k), zc + r * Math.sin(a)) }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; ix.push(a, b, a + n, b, b + n, a + n) }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); const low = g.clone().translate(0, -.004, 0); low.index.array.reverse(); g.computeVertexNormals(); low.computeVertexNormals()
+  for (const x of [g, low]) x.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2))
+  p.push([g, leaf, false], [low, leafD]); for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI, q = k => [.97 * R * k * Math.cos(a), top + .001 - drop(k), zc + .97 * R * k * Math.sin(a)]; p.push([curve([q(.02), q(.5), q(.94)], .002, 10), leafL, false]) } return batch(p) }
+export const squirrel = () => parts(batch([[oval(0, .023, 0, .02, .024, .018), '#b5713d'], [oval(0, .02, .008, .013, .018, .012), '#fff0d8', false], [oval(0, .055, .006, .0175, .0155, .0155), '#b5713d'], [oval(0, .05, .015, .009, .0068, .008), '#fff0d8', false], [oval(0, .0525, .0225, .0025, .002, .002), '#4a3a35', false],
+  ...[-1, 1].flatMap(s => [[oval(s * .0115, .0715, .002, .0045, .0085, .0035, -s * .25), '#8f5530'], [oval(s * .0085, .0575, .0195, .0023, .003, .0016), '#3a2a26', false], [oval(s * .013, .002, .008, .008, .0045, .0115), '#8f5530'], [rod([s * .015, .032, .006], [s * .005, .031, .021], .0042), '#b5713d']])]),
+batch([[curve([[0, .006, -.014], [0, .016, -.036], [0, .046, -.043], [0, .07, -.034], [0, .08, -.048]], .0135, 20), '#8f5530'], [oval(0, .081, -.047, .012, .011, .011), '#c98a55']]), acorn())
+export const cane = () => batch([[rod([0, -.191, 0], [0, .004, 0], .005), '#88451c'], [curve([[-.019, -.004, 0], [-.008, .004, 0], [.007, .005, 0], [.015, .001, 0], [.017, -.006, 0]], .006, 16), '#aa632b']])

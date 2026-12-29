@@ -5,6 +5,7 @@ import {useMemo,useEffect} from 'react'
 import {LOD} from 'three'
 import './apothecary.js'
 import {withCamFade} from './cameraFade.js'
+import {ForestKeep} from './ForestKeep.jsx'
 
 function HerbGarden(){
   const garden=useMemo(()=>{
@@ -29,5 +30,5 @@ export default function ForestHomes() {
   },[])
   useEffect(()=>()=>house.warm.dispose(),[house])
   useFrame(()=>house.warm.color.setRGB(1,1-.29*T.night,1-.62*T.night))
-  return <><primitive object={house.obj} /><HerbGarden /></>
+  return <><primitive object={house.obj} /><HerbGarden /><ForestKeep /></>
 }

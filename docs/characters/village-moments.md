@@ -2,7 +2,8 @@
 
 A villager's day says where they are. A moment is something small they do **there**: Kiko holds out a warm tray, Ishi
 feeds the sparrows, Tanabe squints at an address. Moments never send anybody anywhere, so nobody else's day can change.
-So far the nine villagers of the square and the road have them. Sota and Ren have [their daybook](daybook.md).
+So far the nine villagers of the square and the road have them, and the forest's three: Granny Ume, Natsu and Momo.
+Sota and Ren have [their daybook](daybook.md).
 
 | Part | File |
 |---|---|
@@ -10,6 +11,7 @@ So far the nine villagers of the square and the road have them. Sota and Ren hav
 | Playing one in the game | [`src/characters/rig/moment.js`](../../src/characters/rig/moment.js) |
 | What stands in its place on a stall until it is taken up | [`src/world/StallKeep.jsx`](../../src/world/StallKeep.jsx), [`CoolingRack.jsx`](../../src/world/CoolingRack.jsx) |
 | The stalls' stools | [`src/world/stallStools.js`](../../src/world/stallStools.js), drawn in [`market.js`](../../src/props/items/market.js), sat on with `onStool` in [`src/npc/spots.js`](../../src/npc/spots.js) |
+| Ume's mortar on her workbench until she takes it up | [`src/world/ForestKeep.jsx`](../../src/world/ForestKeep.jsx) |
 | The poses and their movement | [`src/characters/rig/villagePoses.js`](../../src/characters/rig/villagePoses.js), on the shared [`poseLayer.js`](../../src/characters/rig/poseLayer.js) |
 | What they hold | [`src/characters/rig/villageItems.js`](../../src/characters/rig/villageItems.js) |
 | Clocks, and which sound or voice falls on which frame | [`src/animation/moments.js`](../../src/animation/moments.js) |
@@ -49,6 +51,23 @@ changed where needed. So nothing they use appears from nowhere:
 | Ishi's `whittle`, `crumbs` | the bench in the square, where he now sits for part of the morning and the day as well |
 | Tanabe's `sort` | the square's second bench, on the break they already took. No crate |
 | Hoshino's `magnify` | the real relic they are studying. No stone of their own |
+
+### The forest
+All 12 as pictured, chosen the same day.
+
+| | Usual | Now and then | Rare |
+|---|---|---|---|
+| Ume | `grind` herbs, her own `bitter` tea | a `sneeze` over the herbs | a `jig` when nobody is looking |
+| Natsu | weaves a leaf `crown`, a grass `whistle` | a huge `yawn` | hops and a `twirl` |
+| Momo | leaf `mask`, giant leaf `umbrella` | a stone `tower` that falls | a squirrel `friend` on his cap |
+
+- Ume grinds at her workbench only. The mortar is the one from the bench, which is empty while she holds it.
+- Her cane is always somewhere: over her arm while both hands are busy, and in the air for the jig. In `Pilot.jsx` her
+  moment is laid over the cane pose, so her arms ease from one to the other.
+- Natsu has no stops of her own. `stand` is wherever Momo has stopped, or her own door. A stall, a lesson or a helping hand
+  goes first.
+- Momo counts as on a trip all day (`npc.trip`), which only means that his sister follows. His moments ignore it.
+- The umbrella patters in the rain and rustles in the dry.
 
 ## How chance picks
 - The village clock is cut into pieces of 24 minutes, one real minute each. In each piece a villager may do one thing

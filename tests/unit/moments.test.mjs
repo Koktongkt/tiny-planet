@@ -18,14 +18,14 @@ test('every moment has a pose, a place and a length', () => {
     n++; assert.match(poses, new RegExp(`\\n    ${pose}: \\{`), pose); assert.ok(secs > 0 && stages.length)
     assert.ok(secs * 60 / 150 < SLOT * 2 || secs === 1e4, `${pose} fits between two chances`)
   }
-  assert.equal(n, 27)
+  assert.equal(n, 39)
 })
-const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino' }
+const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo' }
 test('they really stop where their moments are', () => {
   for (const key of keys) {
     const record = JSON.parse(readFileSync(new URL(`../village/record/${file[key]}.json`, import.meta.url), 'utf8'))
     const stops = [...Object.values(record.routines || {}).flat(), ...record.round?.stops || []].join('\n')
-    for (const s of stagesOf(key)) if (key === 'postman' && s === 'bench') assert.match(stops, /sits on the bench/); else if (s !== 'walk' && s !== 'pause') assert.match(stops, new RegExp(`^${s}\\b`, 'm'), `${key} at ${s}`)
+    for (const s of stagesOf(key)) if (key === 'postman' && s === 'bench') assert.match(stops, /sits on the bench/); else if (key === 'big sister' && s === 'stand') assert.match(JSON.stringify(record), /beside:toddler/); else if (s !== 'walk' && s !== 'pause') assert.match(stops, new RegExp(`^${s}\\b`, 'm'), `${key} at ${s}`)
   }
 })
 test('the same minute always gives the same answer, and a stage they are not at gives nothing', () => {
@@ -55,7 +55,7 @@ test('never the same thing three chances running when there is another', () => {
 })
 test('one rare moment a day at most, not every day, and everybody has their turn', () => {
   const days = Array.from({ length: 840 }, (_, d) => rareOf(d)), some = days.filter(Boolean)
-  assert.ok(some.length > 200 && some.length < 420, `${some.length} of 840`)
+  assert.ok(some.length > 200 && some.length < 504, `${some.length} of 840`)
   for (const key of keys.filter(k => moments[k].rare)) { const n = some.filter(r => r.key === key).length; assert.ok(n > 25, `${key} ${n}`)
     for (let d = 0; d < 120; d++) for (const s of moments[key].rare[2]) for (let m = 5; m < 1440; m += SLOT) if (momentAt(key, d, m, s)?.kind === 'rare') { assert.equal(days[d].key, key); assert.ok(m >= days[d].from && m < days[d].to) } }
   for (const r of some) assert.ok(r.from >= 60 && r.to <= 720, 'while people are about')
@@ -84,4 +84,16 @@ test('sounds follow the pose, are made in code, and stop for a talk', () => {
     for (let t = 0; t < 12; t += .05) { any ||= !!heard({ pose, t }); const v = felt({ pose, t }); if (v) { any = true; assert.ok(banks[key] && order.includes(v)) } }
     assert.ok(any, `${pose} is heard`)
   }
+})
+test('Momo’s leaf patters in the rain and rustles in the dry, and his tower falls once', () => {
+  const said = wet => { const s = new Set(); for (let t = 0; t < 24; t += .05) { const x = heard({ pose: 'umbrella', t, wet }); if (x) s.add(x[0]) } return [...s] }
+  assert.deepEqual(said(true), ['drip']); assert.deepEqual(said(false), ['rustle'])
+  const falls = []; for (let t = 0; t < 13; t += .02) { const x = heard({ pose: 'tower', t }); if (x && x.join() !== falls.at(-1)) falls.push(x.join()) }
+  assert.deepEqual(falls, ['clack,0', 'clatter,0'])
+})
+test('Ume’s mortar is one thing: on her bench, or in her hands', () => {
+  const read = f => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8')
+  assert.match(read('world/ForestKeep.jsx'), /import \{ mortar, pestle \} from '..\/characters\/rig\/villageItems.js'/)
+  assert.match(read('world/ForestKeep.jsx'), /pose !== 'grind'/)
+  assert.doesNotMatch(read('world/apothecary.js'), /stoneDark/)
 })
