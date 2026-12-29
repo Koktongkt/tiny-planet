@@ -87,3 +87,8 @@ export function sceneSettled(page = globalThis) {
   }
   return state.recent.length === 6 && flat(0) && flat(1)
 }
+
+// An explicit per-view ceiling already includes all allowed headroom.
+export function triangleLimit(cap, tolerance) {
+  return cap.failTris ?? Math.floor(cap.tris * (1 + tolerance))
+}

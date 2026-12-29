@@ -6,7 +6,7 @@
 // Writes perf-report.json and perf-report.md (CI uploads them / posts the table to the job summary).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'
 import { chromium, devices } from 'playwright'
-import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, summarizeFrames } from './frame-sample.mjs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, summarizeFrames, triangleLimit } from './frame-sample.mjs'
 const B = JSON.parse(fs.readFileSync(new URL('./budget.json', import.meta.url)))
 const args = process.argv.slice(2), base = args.find(a => /^https?:/.test(a)) || 'http://localhost:4173/'
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
@@ -96,15 +96,15 @@ for (const dev of ['desktop', 'mobile']) {
     }
     const { calls, tris, jsMs: js, fps } = stats
     const cap = { ...B.caps[dev][v === 'orbit' ? 'orbit' : 'walk'], ...(B.overrides[key] || {}) }
-    const lim = { calls: Math.floor(cap.calls * (1 + B.tolerance.calls)), tris: Math.floor(cap.tris * (1 + B.tolerance.tris)) }
+    const lim = { calls: Math.floor(cap.calls * (1 + B.tolerance.calls)), tris: triangleLimit(cap, B.tolerance.tris) }
     const bad = []
     if (calls > lim.calls) bad.push(`calls ${calls} > ${cap.calls}(+${B.tolerance.calls * 100}%)`)
-    if (tris > lim.tris) bad.push(`tris ${tris} > ${cap.tris}(+${B.tolerance.tris * 100}%)`)
+    if (tris > lim.tris) bad.push(`tris ${tris} > ${lim.tris} (final limit)`)
     if (errs.length) bad.push('page errors: ' + errs.join('; ').slice(0, 300))
     const over = calls > cap.calls || tris > cap.tris
     if (bad.length) fails.push(`${key}: ${bad.join(', ')}`); else if (over) warns.push(`${key}: over cap within tolerance (calls ${calls}/${cap.calls}, tris ${tris}/${cap.tris})`)
     report[key] = { calls, tris, cap, stability, fps: +fps.toFixed(1), jsMs: +js.toFixed(2), errs }
-    rows.push(`| ${key} | ${calls} calls, ${(tris / 1000).toFixed(0)}k tris | ≤ ${cap.calls}, ≤ ${(cap.tris / 1000).toFixed(0)}k${B.overrides[key] ? ' (override)' : ''} | ${bad.length ? 'FAIL' : !stability.settled ? 'unsettled' : over ? 'warn' : 'ok'} · ${fps.toFixed(1)} fps, ${js.toFixed(2)} ms JS/frame (info) |`)
+    rows.push(`| ${key} | ${calls} calls, ${(tris / 1000).toFixed(0)}k tris | ≤ ${cap.calls}, ≤ ${(cap.tris / 1000).toFixed(0)}k${cap.failTris != null ? ` (fail above ${lim.tris})` : B.overrides[key] ? ' (override)' : ''} | ${bad.length ? 'FAIL' : !stability.settled ? 'unsettled' : over ? 'warn' : 'ok'} · ${fps.toFixed(1)} fps, ${js.toFixed(2)} ms JS/frame (info) |`)
     console.log(key, JSON.stringify(report[key]))
   }
 }
