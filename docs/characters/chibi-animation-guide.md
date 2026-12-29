@@ -345,7 +345,7 @@ Vibe (KT): patient, resilient, adaptable, close to nature; a fisherman. Clips: [
 ### Gonta pass 2: the chair, and in the game
 
 - **Chair** ([`ref/gonta-chair-pass2.jpg`](ref/gonta-chair-pass2.jpg)): bigger and taller (seat 0.072 high, 0.098 wide, backrest to about 0.12) and set a little back, so it reads beside and behind him; standing, it stands 0.14 to his side. Seated, the root drops only 0.034 and the knees sit lower and a little apart (thighs -0.95, shins 0.85), so the boots come out at the coat hem instead of through the front of the rigid coat.
-- **In the game**: `CHIBI_IN_GAME` in `App.jsx` swaps the shipped fisherman for Gonta (a lazy chunk; `?chibi=0` keeps the old look). His routine (`npc/routines.js`) is unchanged: fishing at the long pier's root in the morning, day and evening, eating and resting at the pier seat. The game's greeting `wave` becomes his nod (`ext.act`), a gift that is not disliked sets `st.gift` (`systems/Panels.jsx`), and the bobber floats on the harbour water (`R + HARB_W - WATER_DROP`), not on the pier.
+- **In the game**: `CHIBI_IN_GAME` in `App.jsx` swaps the shipped fisherman for Gonta (a lazy chunk; `?chibi=0` keeps the old look). His routine (`npc/villagers/gontaOharu.js`) is unchanged: fishing at the long pier's root in the morning, day and evening, eating and resting at the pier seat. The game's greeting `wave` becomes his nod (`ext.act`), a gift that is not disliked sets `st.gift` (`systems/Panels.jsx`), and the bobber floats on the harbour water (`R + HARB_W - WATER_DROP`), not on the pier.
 - Debug spot: `?at=pier` (`&pierA=` angle round his spot, 0 = out along the pier; `&pierD=` distance) puts her beside him.
 - Known: his spot sits tight between the fishers' house and the pier root (it was the old fisherman's spot too), so the follow camera mostly sees him from above or behind the house ([`ref/gonta-in-game-pier.jpg`](ref/gonta-in-game-pier.jpg)). Moving his fishing spot out onto the pier deck would fix that; it needs the deck height for walkers on the pier.
 
@@ -404,7 +404,7 @@ Sheet: [`ref/hana-hat-mouth-pass.jpg`](ref/hana-hat-mouth-pass.jpg).
 
 ### Hana's day in the game (KT: she doesn't have to keep walking; sometimes resting, idling, or in the village)
 
-She no longer walks the loop path all day. `routines.js` gives her a day plan (anchor mode). Her old path entry is still built first, so the shared `rnd()` sequence and every later random placement stay the same; it is then swapped for her plan.
+She no longer walks the loop path all day. `npc/villagers/hana.js` gives her a day plan (anchor mode). Her old path entry is still built first, so the shared `rnd()` sequence and every later random placement stay the same; it is then swapped for her plan.
 
 - **Spots:**
   - Three flower patches on the grass just off the path, where it leaves the village, facing out over the grass: path t 0.42, 0.48 and 0.38, 0.24–0.3 off the path.
@@ -453,7 +453,7 @@ Sheet: [`ref/daikichi-in-game.jpg`](ref/daikichi-in-game.jpg) · clip: [`ref/dai
 - **In the game:** App.jsx renders `ChibiDaikichi` for the `cook` walker when the chibi look is on (`?chibi=0` keeps the old cook with the broom). He is lazy-loaded like the rest of the cast.
 - **His stove stands at his stall all the time:** `CookStove` (same chunk), placed by App.jsx at `COOK.stove`. The stove's flame flickers by itself and roars with his tosses. While he is away his wok rests on the ring, handle back toward where he stands. When he arrives for a `cook` stop he takes it up, and the wok in his hand is the one that shows.
 - **He walks to the stove to cook.** The cook stop has `snap: true`: on arrival the anchor walker puts him exactly on his spot (a new, opt-in plan flag in App.jsx), so the wok in his hand lands on the stove's ring.
-- **His day** (`cookPlan` in `src/npc/routines.js`, cycling by time like the other anchor walkers):
+- **His day** (`cookPlan` in `src/npc/villagers/daikichi.js`, cycling by time like the other anchor walkers):
   - `cook` at the stove (most of the day);
   - `tout` out front beside the stove, looking round for customers: his own idle list `DAIKICHI_MOTION.tout` (look, wave, welcome, laugh);
   - `stroll`: walks across the square with his spatula in hand and looks round there (`tool: 'spatula'`; App.jsx passes the plan's `tool` on as `st.tool`, also new and opt-in);
@@ -520,7 +520,7 @@ occasional short break on a square bench.
   it. No bow while seated.
 - **Square break** (App.jsx Walker, path mode): every 220–360 s (first after ~140 s), mornings and days, not in rain,
   and only when his round passes within 3.6 units of the square's second bench (`SLOTS.bench2`; `bench2Seat`,
-  `BENCH2_FRONT` in routines.js). He leaves the round (its clock waits), routes there with `routeVillager`, sits 22–30 s
+  `BENCH2_FRONT` in npc/spots.js). He leaves the round (its clock waits), routes there with `routeVillager`, sits 22–30 s
   facing out from the bench, then routes back to where he left the round and carries on. A chat or a bow on the way
   pauses the walk.
 - **Debug**: `?tanabeBreak` starts his round just short of the square and sends him on his break at once;
@@ -624,7 +624,7 @@ whole evening run (4 bales loaded, pushed to the square, parked, unloaded and ha
   - A stool a villager is sitting on is not offered. A stool a villager is only walking to can still be taken (`teaSeats.js playerMaySit`).
   - World matches the player's stool by position, not by object identity.
 - **Guests.**
-  - A villager on a tea break (`teaSeat` stop in `routines.js`) asks `guestStool` for a stool each frame. They take the right one by default, switch to the other if she sat there first, and wait standing by the table (`teaWait`) if both are taken.
+  - A villager on a tea break (`teaSeat` stop in `npc/spots.js`) asks `guestStool` for a stool each frame. They take the right one by default, switch to the other if she sat there first, and wait standing by the table (`teaWait`) if both are taken.
   - Once seated, a guest keeps the stool. Checked in game: she took the scholar's stool and he walked round to the free one and sat down.
 - **Tea on F.**
   - While seated, F ("Drink tea") puts in an order (`TEA.order`). Shizuka drops any greeting and pours toward her stool (`teaHost.js`: the order cuts in).

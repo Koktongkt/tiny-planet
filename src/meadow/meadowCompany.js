@@ -4,7 +4,9 @@ import {MILL,WIND_COMPASS,RIDGE_REST,KITE_STAKE} from '../world/meadowLayout.js'
 import {point,shift} from './meadowMotion.js'
 import {gap} from './animalVisits.js'
 import {meadowRoute} from './visitRoute.js'
-import {actors,bodyRadius,insideBlocker} from '../world/blockers.js'
+import {actors,bodyRadius,insideBlocker,navRoute} from '../world/blockers.js'
+import {standing,occupied} from '../npc/makeWay.js'
+import {COMPANY} from '../npc/neighbours.js'
 import {ACT,startAct} from '../act.js'
 import {atPlanet} from '../game/prompt/anchors.js'
 import {available} from '../game/store.js'
@@ -116,6 +118,15 @@ export function company(visits,review){
    for(const [key,dest] of Object.entries(settle(stops)))walks.set(key,{dest,guest,scene})
    return scene
  }
+ /** No nearer the next point for a second or so: somebody is standing in the way, so walk round them. */
+ function goRound(npc,w,n,goal,left,dt){
+   if(w.goal!==goal||left<w.left-.05){w.goal=goal;w.left=left;w.held=0;return}
+   if((w.held+=dt)<1.2)return
+   w.held=0;w.left=left
+   while(w.route.length>1&&occupied(npc,w.route[0],COMPANY))w.route.shift()
+   const extra=standing(npc,n,w.route[0],COMPANY)
+   if(extra.length)w.route.splice(0,1,...navRoute(n,w.route[0],{who:'villager',extra}))
+ }
  function move(npc,dt,route,hold){
    const w=walks.get(npc.key)
    const st=npc.st
@@ -140,6 +151,7 @@ export function company(visits,review){
    if(w.arrived&&w.returning){walks.delete(npc.key);return}
    const rising=st.act==='sit'&&st.actW>.08 // up from the seat before the first step
    const moving=!w.arrived&&!hold&&!rising
+   if(moving)goRound(npc,w,n,goal,d,dt)
    if(moving)n.lerp(goal,Math.min(1,dt*WALK/Math.max(d,.001))).normalize()
    const look=moving?goal:dest.at
    if(gap(n,look)>.002)w.fwd.lerp(look.clone().projectOnPlane(n).normalize(),Math.min(1,dt*7)).normalize()

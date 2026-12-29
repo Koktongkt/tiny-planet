@@ -21,6 +21,11 @@ export function lookoutVisitor(day,period,rain){
  if(period!=='evening'||rain>=.1)return null
  return day%4===1 ? 'scholar' : ishiEvening(day) ? 'grandpa' : null
 }
+// Hoshino reads the stones of the court on one morning in seven.
+export const courtReading=(day,period)=>period==='morning'&&day%7===2
+/** has this person the lookout or its court to go to, on a dry day? */
+export const lookoutGuest=(key,day,period)=>lookoutVisitor(day,period,0)===key||
+ key==='grandpa'&&!!ishiCourtStage(day,period,0,0)||key==='scholar'&&courtReading(day,period)
 export const pipRest=(day,rain)=>day%3!==2 && rain<.25
 export const breezePhase=(day,time)=>((time+day*17)%83)/9
 

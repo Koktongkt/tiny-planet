@@ -21,7 +21,7 @@ import {Instanced} from './common.jsx'
 import {plantGeo,plantMaterial,plantOutline} from './art/vegetation/kit.js'
 import {rot} from './time/clock.js'
 import {G} from './game/store.js'
-import {springFlow,springPhase,goldenHour,ishiCourtStage,lookoutVisitor,pipRest} from './world/lookoutEvents.js'
+import {springFlow,springPhase,goldenHour,ishiCourtStage,lookoutVisitor,courtReading,pipRest} from './world/lookoutEvents.js'
 import {CourtLife,SpringLife} from './world/PeakLife.jsx'
 
 export {track}
@@ -361,7 +361,7 @@ export function courtStop(key,period,day,normal,st){
    if(stage)return stage==='reflection'?reflection:remembrance
  }
  if(key===lookoutVisitor(day,period,daylight.rain||0))return guest
- return key==='scholar' && period==='morning' && day%7===2 ? visit : normal
+ return key==='scholar' && courtReading(day,period) ? visit : normal
 }
 export const mayRest=()=>pipRest(G.s.day,daylight.rain||0)
 export const companion={n:track(3.82,.51),at:track(6.8,.38)}

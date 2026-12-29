@@ -217,7 +217,7 @@ const ForestDensityLazy = lazy(() => import('./world/ForestDensity.jsx')) // the
 const HomeExteriorLazy = lazy(() => import('./home/Exterior.jsx')) // her chibi cottage + yard + crop garden (one baked mesh)
 import { Sky, Lights, Clouds, Birds, Fireflies } from './world/sky.jsx'
 import {marketPartner} from './npc/marketCompany.js'
-import { TANABE_STOPS, SHIRTS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, bench2Seat, BENCH2_FRONT, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
+import { TANABE_STOPS, tangentAt, buildWalkers, buildNewWalkers, SQ, sqSpot, BENCH, benchSeat, bench2Seat, BENCH2_FRONT, CHAT_A, CHAT_B, SWEEP, A, RATE, STATIC_ACTS, LINEUP, OVEN, STALL, BAKERY_TABLES, COOK, DAIKICHI_SCALE } from './npc/routines.js'
 import { tableSpot, TABLE_R, TABLE_HW, TABLE_HD, kneadTableGeo, breadTableGeo } from './world/bakeryTables.js'
 import { chibiLiveName } from './art/chibi/drafts.js'
 import { walkerPlan, walkerStats } from './npc/sleep.js'
@@ -765,7 +765,7 @@ for (const w of [...WALKERS, ...NEW_WALKERS]) if (w.mode === 'pace' && w.tan) {
 if (q.has('marketCheck')) import('./debug/marketCheck.js').then(({marketCheck}) => {
   window.__marketCheck = () => marketCheck({ MARKET_NAV, BAKERY_TABLES, TABLE_HW, TABLE_HD, NEW_WALKERS, routeVillager, R })
 })
-// A tea break (npc/routines.js teaBreak, teaSeat): go to whichever stool is free (world/teaSeats.js), or wait by the
+// A tea break (npc/spots.js teaBreak, teaSeat): go to whichever stool is free (world/teaSeats.js), or wait by the
 // table if the player and another guest have both.
 const TEA_STOPS = new WeakMap()
 function teaStop(key, pl, cur) {
@@ -875,7 +875,7 @@ function Walker({ w, i }) {
     if (L.reaction) st.sisterTime = t - L.reaction.at
     const wetForest=isWet(T.rain,WEATHER.kind)
     const invited = !OLD_WORLD && lakeStops[npc.key] && lakeGuest(G.s.day,per,wetForest)===npc.key
-    const forest=forestStop(w,npc.key,G.s.day,per,rot.a,wetForest,npc.key==='old lady' && pendingRemedy(G.s.taken))
+    const forest=forestStop(w,npc.key,G.s.day,per,rot.a,wetForest,w.healer && pendingRemedy(G.s.taken))
     const insects=forest?.stage==='watchInsects'
     let forestStage=null
     st.forestHidden=false
@@ -973,7 +973,7 @@ function Walker({ w, i }) {
       if (working) act = wk.act; else if (w.carry && mv > 0.2) act = 'carry'
     } else if (w.mode === 'anchor') { // walk to this period's spot, then do the activity there
       const visiting = w.marketVisit && forest?.stage!=='shelter' && (!(w.farm || w.singleTeaBreak) || L.tripDay!==G.s.day) && !OLD_WORLD && per === 'day' && (MOMO_TRIP && w.key === 'toddler' || marketDay(w,G.s.day,per))
-      npc.trip = !!visiting || (w.resident && npc.key==='toddler' && per!=='night')
+      npc.trip = !!visiting || (w.resident && w.leads && per!=='night')
       const repairDue=repairDay(w,G.s.day,per) && L.repairDay!==G.s.day
       const farmDay = w.farmDay ? farmClock(rot.a).day : 0
       const delivering=deliveryEvening(w,G.s.day,per)
@@ -994,7 +994,7 @@ function Walker({ w, i }) {
           dockStop=w.key==='fisherman'?quay.sort:quay.counter
       }
       // Optional bee garden detours use this walker's real route and pause the daily itinerary.
-      if(npc.key==='grandma'||npc.key==='farm wife'||npc.key==='toddler'){
+      if(w.visitsBees){
         npc.farmOpen=!!L.cur&&ready&&!OLD_WORLD&&per==='day'&&!visiting&&!forest&&!invited&&
           !wetForest&&!L.lakeStay&&!dogHold&&!talking&&
           (!greetHold||(playing&&play===st.koharuGame))&&!st.cart&&!st.holdBale&&
@@ -1043,12 +1043,12 @@ function Walker({ w, i }) {
           L.cur && L.cur.angleTo(previous.n)*R < (previous.drift || .02)
         pl = timedStop(L, pe, t + i * 5.3, arrived, dt)
       } else if (Array.isArray(pe)) { const tot = pe.reduce((s, x) => s + (x.dur || 20), 0); let u = (t + i * 5.3) % tot; for (const x of pe) { u -= (x.dur || 20); if (u < 0) { pl = x; break } } }
-      if(npc.key==='toddler' || npc.key==='grandpa'){
+      if(lakeStops[npc.key] && !w.daybook){
         const stop=fieldTrip(L,npc.key,G.s.day,invited && !visiting && ready && !pl.teaSeat && !pl.bench,
           talking || greetHold,dt)
         if(stop){
           pl=stop
-          if(npc.key==='toddler')npc.trip=true
+          if(w.leads)npc.trip=true
           if(L.lakeStay>0 && !talking && !greetHold)st.lakeActivity=stop.stage
         }
       }
@@ -1069,12 +1069,12 @@ function Walker({ w, i }) {
           st.counterPoint.multiplyScalar(R+height(pl.n)+harbourLift(pl.n)+.205)
         }
       }
-      if(liveRail && (w.key==='fishwife'||w.key==='scholar') && !pl.partner && !pl.exchange && !pl.host){
+      if(liveRail && !pl.partner && !pl.exchange && !pl.host){
         const day=fixed?G.s.day:coastDay(per,rot.a,G.s.day)
         const index=visitIndex(w.key,pl.stage,per,day,fraction(rot.a,per),wetForest)
         if(index>=0 && (!talking&&!greetHold || L.railStop))pl=railVisit(index)
       }
-      if(w.key==='scholar')pl=scholarStop(pl,G.s.day,!npc.inMuseum&&(talking||greetHold||st.gift||w.event||npc.trip))
+      if(w.fieldWork)pl=scholarStop(pl,G.s.day,!npc.inMuseum&&(talking||greetHold||st.gift||w.event||npc.trip))
       if (w.teaVisit && !pl.teaSeat) guestGone(npc.key)
       if (COOK_STOP && chibiCook(w)) pl = [pe].flat().find(x => x.stage === COOK_STOP) || pl // debug: ?cookStop=cook|tout|stroll holds that stop
       if (!L.cur) { L.cur = (visiting && w.homeRow ? w.homeRow : pl.n).clone().normalize(); L.curF.copy(pl.at).sub(L.cur) }
@@ -1086,7 +1086,7 @@ function Walker({ w, i }) {
       if (NEWCHAR) { // round the baker's tables: waypoints worked out once per new spot (npc/route.js)
         if (L.rTo !== pl.n) {
           const returning=L.forestOuting&&!forest
-          L.forestOuting=(forest===pl && (npc.key==='grandpa'||npc.key==='basket girl')) || (returning&&L.cur.angleTo(pl.n)*R>6)
+          L.forestOuting=(forest===pl && w.farForest) || (returning&&L.cur.angleTo(pl.n)*R>6)
           const previousVisit=L.railStop
           L.railStop=pl.stage==='railVisit'?pl:null
           L.rTo = pl.n
@@ -1100,7 +1100,7 @@ function Walker({ w, i }) {
             const skip=new Set([...usedBy(L.cur,{who:'villager'}),...usedBy(pl.n,{who:'villager'})])
             L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>(w.dock?anglerRoute:harbourRoute)(x,y,(a,b)=>navRoute(a,b,{who:'villager',skip})))
             L.wasCoast=!!dockStop || (L.wasCoast && L.cur.distanceToSquared(pl.n)>(1/R)**2)
-          } else if(!OLD_WORLD && npc.key==='scholar')L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>fieldRoute(x,y,routeVillager))
+          } else if(!OLD_WORLD && w.fieldWork)L.route=visitRoute(L.cur,pl,previousVisit,(x,y)=>fieldRoute(x,y,routeVillager))
           else if(returning)L.route=routeVillager(L.cur,pl.n,undefined,true)
           else if(w.mill)L.route=w.mill.route(L.cur,pl.n,routeVillager)
           else if(w.route)L.route=w.route(L.cur,pl.n,(x,y)=>routeVillager(x,y))

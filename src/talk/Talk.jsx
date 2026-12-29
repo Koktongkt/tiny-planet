@@ -13,13 +13,14 @@ import { NPCS, TALK, talkActor, weatherFor, noteActivity, recentActivity, period
 import { Bubble } from '../game/prompt/WorldPrompt.jsx'
 import { placeBubble } from '../game/prompt/logic.js'
 import { placeDialogue } from './placement.js'
+import { REACH, talkReach } from './reach.js'
 import { Icon } from '../game/icons.jsx'
 import { buildLines, PROFILES } from './profiles.js'
 import { HeartsBadge } from '../ui/gifts/Hearts.jsx'
 import './talk.css'
 
 const rosters=[NPCS,TALK.locals]
-const NEAR = 0.62, _w = new THREE.Vector3(), _h = new THREE.Vector3(), _up = new THREE.Vector3(), _q = new THREE.Quaternion()
+const NEAR = REACH, _w = new THREE.Vector3(), _h = new THREE.Vector3(), _up = new THREE.Vector3(), _q = new THREE.Quaternion()
 const modal = () => !!(G.ui.panel || G.ui.place || G.ui.fish || G.ui.crafting)
 function close(finished = false) {
   if (!TALK.open) return
@@ -77,7 +78,7 @@ export function Talk({ P }) {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = _w.distanceTo(P.wPos); if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = talkReach(c, P.n, _w.distanceTo(P.wPos)); if (d < bd) { bd = d; best = c } }
     // The keeper can be behind the counter. Use the serving edge for reach
     // and the character's actual head for the shared dialogue overlay.
     if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&TALK.keeper?.ready){

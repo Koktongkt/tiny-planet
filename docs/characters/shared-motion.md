@@ -22,7 +22,7 @@ The player, the 26 routine villagers, Masaru, Mitsuki and Koharu use the same [m
 | Distance, cadence and pose | [Controller](../../src/animation/controller.js), [player gait](../../src/animation/playerGait.js), [villager walk](../../src/animation/villagerWalk.js) and [base skeleton](../../src/GhibliPerson.jsx) |
 | Gaze, breathing, expression and follow-through | [Life layer](../../src/animation/life.js), [villager adapter](../../src/animation/live.js) and [secondary motion](../../src/animation/secondary.js) |
 | Physical response | [Springs](../../src/physics/springs.js), [vertical motion](../../src/physics/ground.js) and [foot support](../../src/physics/support.js) |
-| Navigation, destinations and encounters | [Routine planner](../../src/npc/routines.js) and [blocking rules](../blocking-framework.md) |
+| Navigation, destinations and encounters | [Villagers' days](../../src/npc/villagers) and [blocking rules](../blocking-framework.md) |
 | Shared modelling and rendering helpers | [Chibi art](../../src/art/chibi/) |
 
 ## Frame order

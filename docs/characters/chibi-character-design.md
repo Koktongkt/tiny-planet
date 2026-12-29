@@ -1211,7 +1211,7 @@ Before and after: [`ref/tanabe-pass11-eyes-up.jpg`](ref/tanabe-pass11-eyes-up.jp
 Brisk upright walk, pocket-watch check, sorting the post, a cap-touch bow greeting, and a now-and-then rest on the
 square's second bench. Details and numbers: `chibi-animation-guide.md`, "Mr. Tanabe the postman (motion pass 1)".
 Code: `src/art/chibi/tanabeActs.js` (poses), `TANABE_MOTION` in `motion.js`, props in `ChibiTanabe.jsx`, the greeting
-and the break in `App.jsx`'s `Walker`, seat helpers in `src/npc/routines.js`.
+and the break in `App.jsx`'s `Walker`, seat helpers in `src/npc/spots.js`.
 
 ## Momo (the 'toddler', tiny explorer) — draft pass 1 (awaiting KT review)
 
