@@ -16,7 +16,8 @@ test('a villager talks, waits for her answer, carries on and remembers it', asyn
     P.n.copy(d).addScaledVector(side, .035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1
   }, heard)
   await page.waitForFunction(() => window.__talk.near?.key === 'grandma', null, { timeout: 90_000 })
-  await page.getByRole('button', { name: /^Talk to / }).click({ timeout: 90_000 })
+  await expect(page.getByRole('button', { name: /^Talk to / })).toBeVisible({ timeout: 90_000 })
+  await page.keyboard.press('e') // the button follows her head, so it never holds still for a click
   const box = page.getByRole('dialog', { name: 'Talking with Grandma Fuku' }), replies = box.locator('.tk-reply')
   await expect(box).toBeVisible()
   for (let i = 0; i < 8 && !(await replies.count()); i++) await page.keyboard.press('e') // shows the line, or turns the page
