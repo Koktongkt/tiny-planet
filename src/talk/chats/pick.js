@@ -1,7 +1,7 @@
 // Which conversation a villager starts, what the replies lead to, and what they remember. Pure: no DOM, no clock.
 // A reply is something she says (you) or does (act). How to write one: docs/characters/village-talk.md
 //
-// ctx: { day, period, weather, stage, hearts, recent }   memory: { [chat id]: [day, reply index] }, kept on the friend
+// ctx: { day, period, weather, stage, doing, hearts, recent }   memory: { [chat id]: [day, reply index] }, kept on the friend
 export const PER_DAY = 2 // whole conversations a day; after that a passing remark
 const REST = 7 // days before one may come back while something fresher fits
 const list = x => Array.isArray(x) ? x : [x]
@@ -17,7 +17,9 @@ export function fits(chat, ctx, memory) {
   const seen = memory[chat.id]
   if (seen && seen[0] === ctx.day) return false
   if (chat.hearts > (ctx.hearts || 0)) return false
-  for (const k of ['stage', 'period', 'weather', 'recent']) if (chat[k] && !list(chat[k]).includes(ctx[k])) return false
+  // busy with a small thing of their own (npc/moments.js): what they say about their usual work can wait
+  if (ctx.doing && chat.stage) return false
+  for (const k of ['stage', 'doing', 'period', 'weather', 'recent']) if (chat[k] && !list(chat[k]).includes(ctx[k])) return false
   if (!chat.after) return true
   // a callback needs the talk it follows, on an earlier day, and is said once for each time that talk happened
   const [id, reply] = list(chat.after), first = memory[id]
@@ -53,6 +55,7 @@ export function pickChat(key, chats, ctx, memory = {}) {
     else score += ago < REST ? ago - 100 : Math.min(ago, 60)
     if (chat.after) score += 60 // they have been waiting to tell her
     if (chat.recent) score += 14
+    if (chat.doing) score += seen ? 20 : 80 // it is in their hands: they talk about that first
     if (asks(chat) !== before) score += 8
     for (const k of ['stage', 'weather', 'period', 'hearts']) if (chat[k]) score += 6 // what is happening now comes first
     if (score > top) { top = score; best = chat }

@@ -2,6 +2,14 @@
  "villager": "baker",
  "name": "Kiko",
  "placeInList": 10,
+ "chance": {
+  "mayDo": [
+   "tray 26s at greet or eat or rest or sell",
+   "whisk 24s at knead",
+   "burnt 13s at greet or eat or rest"
+  ],
+  "all": "f8a6bcc"
+ },
  "days": {
   "dry": {
    "repeats": 1,

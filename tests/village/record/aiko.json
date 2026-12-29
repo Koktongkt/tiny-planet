@@ -15,6 +15,14 @@
    "night": 0.5
   }
  },
+ "chance": {
+  "mayDo": [
+   "sock 8s at pause",
+   "carries laundry 0.35 {\"to\":480,\"dry\":true}",
+   "carries groceries 0.35 {\"from\":180,\"to\":840}"
+  ],
+  "all": "1673d4e"
+ },
  "days": {
   "dry": {
    "repeats": 1,

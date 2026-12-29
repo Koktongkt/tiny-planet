@@ -57,4 +57,15 @@ export default [
   { id: 'sota-worm', say: ['Sota brought me a worm this morning. For the seedlings, he said. In his hat.', 'He’d told it I was nice. He introduced us.', 'soft: Well, one has to live up to that. I’ve been very polite to it.'] },
   { id: 'old-square', say: ['This square used to be a field. I remember one goat and a puddle.', 'Then somebody put a bench by the puddle. Then somebody sold a bun to whoever sat on the bench.', 'happy: That’s all a village is, child. A bench and a bun, and it gets out of hand.'] },
   { id: 'thread-red', hearts: 1, say: ['I mended Tanabe’s bag with red thread. He wanted brown, to match.', 'I told him I’d run out of brown. I had nine reels of it.', 'laugh: But look for it when he goes by. You can see him smile at it.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'knit', doing: 'knit', say: ['Don’t mind the needles. They go by themselves, I only keep them company.'], replies: [
+    { you: 'What are you making?', back: ['Rows. After enough rows it tells me.'] },
+    { you: 'Can you do it in the dark?', back: ['laugh: I’ve done it asleep. That one had three armholes. Ishi wore it.'] },
+    { act: 'Hold the end of the yarn', back: ['soft: There. Now you’re in it as well. A bit of today, for whoever gets cold.'] }] },
+  { id: 'water', doing: 'water', say: ['A little, and slowly. If it runs off the top, you’re only washing the dirt.', 'Ishi waters like a flood in a story. I let him do the paving stones.', 'soft: They come up beautifully, those stones.'] },
+  { id: 'doze', doing: 'doze', say: ['surprise: I was not asleep. I was listening with my eyes shut.'], replies: [
+    { you: 'What did you hear?', back: ['Somebody snoring. Quite close by. I thought it impolite to mention it.'] },
+    { you: 'Sorry I woke you', back: ['Woke me? From what, dear? …Is it still today?'], replies: [
+      { you: 'It’s still today', back: ['happy: Good. I had plans for the rest of it.'] },
+      { act: 'Straighten her shawl', back: ['soft: You’re a kind child. Now go away for ten minutes.'] }] }] },
 ]

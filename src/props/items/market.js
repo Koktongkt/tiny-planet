@@ -1,6 +1,7 @@
 import {storeTop,STORE_BACK,STORE_FRONT,storeFloor} from '../../world/storeFit.js'
 import {HOME_S} from '../../home/yard.js'
 import { TEA_STOOLS, TEA_STOOL_TOP } from '../../world/teaFurniture.js'
+import { STALL_STOOLS, STALL_STOOL_TOP } from '../../world/stallStools.js'
 // Village market assets. Front is +Z and the base is y = 0, in the prop kit's room units.
 import * as THREE from 'three'
 import { CART_BURNER } from '../../world/cartBurner.js'
@@ -382,21 +383,35 @@ seedLeaf.setAttribute('position', new THREE.Float32BufferAttribute([
   .042,1,0, .019,.6,-.013, 0,0,0, .019,.6,.013, .042,1,0, 0,0,0
 ],3))
 seedLeaf.computeVertexNormals()
+// the keeper's own stool, with a cushion in the stall's colour
+function stool(k, [x, z], cushion) {
+  const top = STALL_STOOL_TOP
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) rod(k, [x + a * .058, 0, z + b * .054], [x + a * .038, top - .035, z + b * .036], .017, DARK, true)
+  cylinder(k, [.068, .02], [x, top - .032, z], EDGE, { out: true })
+  cylinder(k, [.062, .022], [x, top - .011, z], cushion, { out: true })
+}
+
 function seedStock(k, y, z) {
-  block(k,[.32,.028,.55],[-.65,.015,-.02],'#986f4a',{r:0,out:false})
-  for (const side of [-1,1]) block(k,[.021,.041,.57],[-.65+side*.16,.025,-.02],EDGE,{r:0,out:false})
-  for (const end of [-1,1]) block(k,[.32,.041,.022],[-.65,.025,-.02+end*.275],EDGE,{r:0,out:false})
-  for (let row=0; row<2;row++) for(let plant=0;plant<4;plant++){
+  block(k,[.32,.028,.60],[-.65,.015,.005],'#986f4a',{r:0,out:false})
+  for (const side of [-1,1]) block(k,[.021,.041,.62],[-.65+side*.16,.025,.005],EDGE,{r:0,out:false})
+  for (const end of [-1,1]) block(k,[.32,.041,.022],[-.65,.025,.005+end*.30],EDGE,{r:0,out:false})
+  for (let row=0; row<2;row++) for(let plant=0;plant<5;plant++){
     const x=-.72+row*.14, z=-.21+plant*.115, h=.034+row*.016
     for(const side of [-1,1]) k.add(seedLeaf,[x,.035,z],row?OLIVE:LIME,{out:false,scale:[1,h,1],rot:[0,side<0?PI:0,0]})
   }
-  block(k,[.012,.11,.014],[-.65,.07,.23],WOOD,{r:0,out:false})
-  block(k,[.082,.052,.014],[-.65,.116,.23],CREAM,{r:0,out:false})
+  block(k,[.012,.11,.014],[-.65,.07,.285],WOOD,{r:0,out:false})
+  block(k,[.082,.052,.014],[-.65,.116,.285],CREAM,{r:0,out:false})
   seeds(k, -0.304, y, z, '#e6bb73')
   seeds(k, -0.116, y, z, '#c99453')
   planter(k, 0.056, y, z, 0.039)
-  k.use('wateringCan', frame(0.212, y, z, PI).scale(new THREE.Vector3(0.83, 0.83, 0.83)),
-    { shadow: false, lo: [6, 4], pal: { can: '#88aea1', band: '#597f76', handle: '#70998f', rose: '#b7c5a6' } })
+  // Fuku's watering can stands between the pots until she takes it (world/StallKeep.jsx)
+  stool(k, STALL_STOOLS.fuku, '#c9675a')
+  tub(k, .47, 0, .43, .135, .115, .055) // her wool
+  for (const [i, [dx, dz, color]] of [[-.03, .018, '#e9b64c'], [.032, .02, '#c74630'], [.002, -.026, '#fff4e2']].entries()) {
+    const h = .058 + i * .004
+    k.ball([.033, .031, .033], [.47 + dx, h, .43 + dz], color, { lo: [8, 6], out: true })
+    for (const tilt of [.5, 1.2]) k.add(RING, [.47 + dx, h, .43 + dz], i === 2 ? '#e3c9a4' : i ? '#a53a28' : '#c98f2c', { scale: [.0325, .0305, .02], rot: [tilt, i + tilt, 0], out: false })
+  }
   planter(k, 0.354, y, z - 0.034, 0.049)
   block(k, [0.413, 0.027, 0.152], [-0.224, y + 0.127, 0.12], EDGE)
   seeds(k, -0.319, y + 0.141, 0.13, '#d6a35b')
@@ -444,6 +459,32 @@ function soupStock(k, w, y, z, lit) {
   bowl(k, -.17, y, z, .067, CREAM, '#c78949')
   bowl(k, -.015, y, z + .015, .057, CREAM, '#cf8342')
   if (lit) bowl(k, -.27, y, z - .05, .035, WOOD, '#e9ae57')
+  // his own red bowls, stacked, and a jar of chopsticks; the stool he sits on to eat
+  for (let i = 0; i < 3; i++) {
+    cylinder(k, [.058, .04], [.135, y + .02 + i * .019, z], '#c74630', { out: true, tapered: true })
+    cylinder(k, [.0595, .006], [.135, y + .041 + i * .019, z], '#fff4e2')
+  }
+  cylinder(k, [.05, .004], [.135, y + .082, z], '#8f3324')
+  cylinder(k, [.026, .056], [.245, y + .028, z - .01], BLUE, { out: true })
+  for (let i = 0; i < 5; i++) rod(k, [.245 + (i - 2) * .006, y + .03, z - .01 + (i % 2) * .008], [.245 + (i - 2) * .016, y + .115 - (i % 2) * .008, z - .012 + (i % 2) * .014], .006, WOOD)
+  stool(k, STALL_STOOLS.daikichi, '#c74630')
+}
+
+// Kiko's clay oven, built against the side of her stall: a stone hearth with its wood underneath, a round clay dome with
+// a mouth to the front, a short chimney, and the long peel leaning beside it
+function oven(k, x, z, lit) {
+  const h = .205
+  block(k, [.205, h, .215], [x, h / 2, z], '#a79979')
+  block(k, [.13, .105, .02], [x, .078, z + .102], DARK, PLAIN)
+  for (const [i, [dx, y]] of [[-.036, .045], [0, .05], [.036, .044], [-.018, .083], [.02, .085]].entries()) cylinder(k, [.018, .03], [x + dx, y, z + .108], i % 2 ? '#c08a5c' : EDGE, { rot: [PI / 2, 0, 0] })
+  block(k, [.222, .022, .236], [x, h + .009, z], STONE)
+  k.ball([.1, .104, .1], [x, h + .022, z - .006], '#d08a62', { lo: [14, 10], out: true })
+  cylinder(k, [.054, .03], [x, h + .06, z + .078], '#b56f4c', { rot: [PI / 2 - .2, 0, 0], out: true })
+  cylinder(k, [.04, .008], [x, h + .058, z + .094], lit ? '#ff9d4a' : '#4d332a', { rot: [PI / 2 - .2, 0, 0], glow: lit })
+  cylinder(k, [.024, .07], [x + .01, h + .144, z - .034], '#b56f4c', { out: true })
+  cylinder(k, [.031, .014], [x + .01, h + .18, z - .034], '#d08a62', { out: true })
+  rod(k, [x + .128, .01, z + .06], [x + .112, .4, z - .06], .012, WOOD, true)
+  block(k, [.062, .085, .01], [x + .11, .44, z - .072], EDGE, { rot: [-.3, 0, .05] })
 }
 
 function wheel(k, x, y, z) {
@@ -524,6 +565,7 @@ function stall(k, config, lit) {
       basketBread(k, 0.153, y, shelfZ - 0.015, true)
       planter(k, 0.283, y, shelfZ + 0.022, 0.045, true)
       planter(k, -w / 2 - 0.07, 0, 0.075, 0.066)
+      if (config.id === 'red-bakery-stall') oven(k, .50, -.03, lit)
       window(k, -w / 2, 0.493, -0.06, -PI / 2, lit)
       break
     case 'soup':
@@ -606,6 +648,18 @@ function teaHouse(k, lit) {
   bowl(k, 0.128, 0.162, 0.551, 0.039, CREAM, '#ad6837', true)
   block(k, [0.099, 0.015, 0.077], [0, 0.164, 0.549], '#ba9b77')
   for (const x of [-0.022, 0.021]) k.ball([0.014, 0.009, 0.017], [x, 0.176, 0.55], '#dfb389', SMALL)
+  // Shizuka's flowers on the near corner of the table, and the paper lantern she keeps straight, hung from the parasol
+  k.within(frame(.0705, .16, .592), () => {
+    cylinder(k, [.017, .02], [0, .01, 0], '#7fa7b8', { out: true })
+    k.ball([.03, .029, .03], [0, .035, 0], '#7fa7b8', { lo: [10, 8], out: true })
+    cylinder(k, [.0155, .024], [0, .07, 0], '#7fa7b8', { out: true })
+    k.add(RING, [0, .036, 0], CREAM, { scale: [.0295, .0295, .02], rot: [PI / 2, 0, 0], out: false })
+    stroke(k, [[0, .075, 0], [-.012, .125, 0], [-.005, .16, .004], [-.028, .2, .004]], .006, DARK)
+    rod(k, [-.006, .14, .003], [.022, .167, .004], .005, DARK)
+    for (const [i, [x, y, z]] of [[-.028, .202, .006], [-.012, .178, .009], [.023, .17, .008], [.003, .148, .01], [-.013, .129, .008]].entries()) flower(k, x, y, z, .016, i % 2 ? '#f1aab4' : '#ffd3d8', true)
+  })
+  paperLantern(k, -.107, .397, .58, 1.12, lit)
+  rod(k, [-.107, .5, .58], [-.107, .79, .58], .005, DARK)
   planter(k, -0.49, 0, 0.249, 0.076)
   planter(k, 0.428, 0, 0.389, 0.075)
   blossomTree(k, 0.477, 0.124)

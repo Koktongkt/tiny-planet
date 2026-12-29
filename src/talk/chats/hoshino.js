@@ -56,4 +56,15 @@ export default [
   { id: 'ancient-shoe', say: ['Yesterday I dug for five hours, very gently, with the small brush, and uncovered a shoe.', 'A child’s shoe. Quite perfect. I sat right down.', 'laugh: It was Sota’s. He’d lost it on Tuesday. But, you know, I felt it just the same.'] },
   { id: 'footnote', say: ['I do my best thinking in the footnotes. It’s where I put everything that’s true but gets in the way.', 'The one about the soup is four pages long now.', 'soft: I suppose one could say that a life is mostly footnotes.'] },
   { id: 'echo', hearts: 1, say: ['If you stand in the ruins and say good evening, it comes back to you a little late.', 'I know perfectly well it’s an echo. I’ve measured it.', 'soft: All the same, it’s always been very civil. I’d hate to stop.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'read', doing: 'read', say: ['Don’t mind me, my feet know the way. I’ve only read into the one tree.', 'I apologised to it. It turned out to be a very good chapter to stop at.', 'soft: One more page, and then I’ll look where I’m going. I said that two pages ago.'] },
+  { id: 'magnify', doing: 'magnify', say: ['curious: Come and look. No, closer. What do you see, in that scratch?'], replies: [
+    { you: 'A bird', back: ['happy: So do I! And yesterday it was a ladle. It’s a very generous scratch.'] },
+    { you: 'A scratch', back: ['laugh: Spoken like a real scholar. I’ll put you down as “sceptical”.'] },
+    { you: 'An ant', back: ['surprise: …So it is. I’ve been drawing him for ten minutes. I did wonder why it kept moving.'] }] },
+  { id: 'chase', doing: 'chase', say: ['surprise: My notes! They’ve gone out without me!'], replies: [
+    { you: 'Did you get them all?', back: ['Three out of three. Page two came back by itself. It’s always been the loyal one.'], replies: [
+      { you: 'Number them next time', back: ['I did number them! All of them are number one. I was so pleased with each.'] },
+      { you: 'What do they say?', back: ['laugh: This one says, “Buy a paperweight.”'] }] },
+    { you: 'The wind reads fast', back: ['happy: And gives nothing away! The perfect colleague.'] }] },
 ]

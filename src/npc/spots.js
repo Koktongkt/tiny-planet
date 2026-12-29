@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { R, around } from '../world.js'
 import { VILLAGE } from '../world/village.js'
-import { SLOTS, spot, slotPoint } from '../world/square.js'
+import { SLOTS, spot, slotPoint, stallStool } from '../world/square.js'
 import { BAKER_SPOTS, TABLE_GAP, tableSpot, bakeryTables } from '../world/bakeryTables.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { CART_BURNER } from '../world/cartBurner.js'
@@ -61,9 +61,14 @@ export const COOK = (() => {
     : tableSpot(socket, socket.clone().sub(cart.fwd), .205 * DAIKICHI_SCALE).n
   const fwd = (OLD_WORLD ? slotPoint(cart, -.10, 1.2) : socket.clone()).projectOnPlane(n).normalize()
   const stove = n.clone().addScaledVector(fwd, 0.205 * DAIKICHI_SCALE / R).normalize()
-  return { n, fwd, stove, tout: slotPoint(cart, -.47, 1.05),
+  return { n, fwd, stove, tout: slotPoint(cart, -.12, .62), // just in front of his counter
     strollA: slotPoint(cart, -.61, .77), strollB: slotPoint(cart, .47, .91) }
 })()
+/** a stop on the stool that belongs to a stall, looking out over the square */
+export function onStool(id, stage, dur) {
+  const n = stallStool(id)
+  return A(n, SQ, 'sit', { stage, dur, bench: n, snap: true })
+}
 /** a stop at a stall, in front of whoever keeps it */
 export function browse(slot,x,z,host,dur){
   return A(slotPoint(slot,x,z),slot.n,'look',{stage:'browse',host,dur})

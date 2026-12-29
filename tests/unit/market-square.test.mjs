@@ -4,7 +4,7 @@ import './_dom-stub.mjs'
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { R, waterAt, seaDepth, onBridge, distToCurve, pathDir, height, around } from '../../src/world.js'
 import { HOUSES, VILLAGE, B0, LAMPS, SPOTS, CATALOG_HOUSES, houseSpin, HB, onHouse } from '../../src/world/village.js'
-import { crossesMarketFence, entranceRoad, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, onSlot, spot, toPlane } from '../../src/world/square.js'
+import { crossesMarketFence, entranceRoad, SQUARE_C, SQUARE_R, SLOTS, SQUARE_LAMPS, PENDING, inSquare, squareEdge, studioSpot, slotPoint, slotCorners, slotColliders, stallStool, onSlot, spot, toPlane } from '../../src/world/square.js'
 import { yardGate } from '../../src/home/yard.js'
 import { CATALOG } from '../../src/props/kit.js'
 import '../../src/props/items/market.js'
@@ -111,6 +111,17 @@ test('the square\'s houses are the catalog houses, doors following the studio la
     assert.ok(!onSlot(point,.035), 'vendor activity clears stall fixtures')
   }
   assert.ok(!LAMPS.some(l => SQUARE_LAMPS.includes(l)), 'the market lamps are its own')
+})
+
+test('a stall owner sits on the stool of their own stall, clear of everything else', () => {
+  const colliders = slotColliders()
+  for (const id of ['daikichi', 'fuku']) {
+    const n = stallStool(id), own = colliders.filter(c => c.what === 'stallStool' && c.n.angleTo(n) < 1e-6)
+    assert.equal(own.length, 1); assert.ok(own[0].usable, 'its keeper may sit there')
+    assert.ok(n.angleTo(SLOTS[id].n) * R < .6, `${id}: beside the stall`); assert.ok(!onSlot(n, .05), 'in front of the counter, not in it')
+    assert.ok(n.top > .09 && n.top < .15, 'a seat they can reach')
+    for (const c of colliders) if (c !== own[0]) assert.ok(n.angleTo(c.n) > c.r + .03 / R, 'nothing in the way of it')
+  }
 })
 
 test('the stone paths are deterministic and keep clear of fixtures', () => {

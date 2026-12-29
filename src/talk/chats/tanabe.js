@@ -57,4 +57,15 @@ export default [
   { id: 'boots', say: ['These are my ninth pair of boots. I keep the other eight in a row at home, oldest to newest.', 'You can see the whole road in them, if you know how to look. This heel, that’s the hill. That toe’s the goose.', 'My sister says it’s a lot of old boots. She’s right as well.'] },
   { id: 'stamp-lick', say: ['People don’t think about the stamps. I’ve licked eleven thousand, by my reckoning.', 'The blue ones are the nicest. There’s a hint of plum.', 'laugh: The green ones, I use a sponge.'] },
   { id: 'gull-letter', hearts: 1, say: ['Mina gave me a letter addressed to “The Other Side of the Sea”. No street, no name.', 'It’s been in my top pocket ever since. I look at the harbour differently now.', 'soft: One of these days there’ll be a ship going, and I shall be ready.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'sort', doing: 'sort', say: ['Harbour, harbour, forest, mill. One moment. If I look up, the mill goes to the harbour.', 'It’s the best part of the day, this. Everybody in the village, in one hand, in order.', 'soft: You’re between Shizuka and the lake, since you ask. A very pleasant spot.'] },
+  { id: 'squint', doing: 'squint', say: ['curious: “To the one who fixed the gate.” That’s all it says. Did you fix a gate?'], replies: [
+    { you: 'It wasn’t me', back: ['Nor me. I’ll ask at every gate, then. It’s only fair.'] },
+    { you: 'Which gate?', back: ['surprise: Now that is the question. There are eleven. I’ve closed them all politely for years.'], replies: [
+      { you: 'Look for the one that shuts', back: ['happy: Of course! Only one of them doesn’t squeak. You’d have made a fine postman.'] },
+      { you: 'Open it and see', back: ['surprise: Open it? Open a letter? …I’ll pretend a gull said that.'] }] }] },
+  { id: 'parcel', doing: 'parcel', say: ['Good day! I can’t see you, but I know the step. Am I on the road?'], replies: [
+    { you: 'A little to the left', back: ['Much obliged. The last person told me “straight on”, and it was a hedge.'] },
+    { you: 'What’s in it?', back: ['It’s not for me to wonder. …It’s very light, and it rattles once. I’ve wondered all morning.'] },
+    { act: 'Peer round the side', back: ['happy: Ah! There you are. You’re the first face I’ve seen since the post house.'] }] },
 ]

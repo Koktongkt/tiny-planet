@@ -400,7 +400,7 @@ function pool(L, ...keys) {
 }
 // They have already had a proper talk or two with her today: one passing remark about what they are doing.
 export function passingLine(key, ctx) {
-  const p = PROFILES[key], L = linesOf(p), own = ctx.stage && L[ctx.stage] || pool(L, ctx.period, 'any')
+  const p = PROFILES[key], L = linesOf(p), own = !ctx.doing && L[ctx.stage] || pool(L, ctx.period, 'any')
   return { name: p.name, role: p.role, pages: [fresh(key, own)], greetingPage: -1 }
 }
 // returns an array of pages (strings) for one conversation

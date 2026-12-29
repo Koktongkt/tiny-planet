@@ -2,47 +2,57 @@
  "villager": "cook",
  "name": "Daikichi",
  "placeInList": 0,
+ "chance": {
+  "mayDo": [
+   "taste 20s at cook",
+   "slurp 26s at eat",
+   "bowls 24s at tout"
+  ],
+  "rareDays": "5 19 31 36 51 59 74 79 83 94 120 121 142 143 146 154 162 163 172 185 191 193 198 214 225 226 236 239 240 241 262 272 283 289 292 296 300 324 326 331 340 362 365 400 427 436 452 455 496 497 506 509 537 545 568 578 585 590 595 604 611 617 619 620 623 633 644 646 647 671 672 678 691 698 702 705 707 712 740 752 753 773 785 786 787 788 791 796 830",
+  "all": "4a02d98"
+ },
  "days": {
   "dry": {
    "repeats": 1,
-   "days": "00b0774"
+   "days": "8decf50"
   },
   "drizzle": {
    "repeats": 1,
-   "days": "00b0774"
+   "days": "8decf50"
   },
   "rain": {
    "repeats": 1,
-   "days": "00b0774"
+   "days": "8decf50"
   }
  },
  "pages": {
-  "00b0774": "06:00 plan-dc8016c | 09:24 plan-d6d1b0e | 16:47 plan-1fbda2d | 19:27 plan-9bf00b5 | 04:26 plan-dc8016c"
+  "8decf50": "06:00 plan-0af39f3 | 09:24 plan-e400a47 | 16:47 plan-374ac8f | 19:27 plan-8e2aa99 | 04:26 plan-0af39f3"
  },
  "routines": {
-  "plan-dc8016c": [
+  "plan-0af39f3": [
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 58, snap",
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 14",
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 14",
    "stroll (tout), at -0.3584 -0.0921 0.9290, facing -0.3432 -0.1593 0.9257, for 12, tool spatula",
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 46, snap",
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 12, tool spatula"
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 12, tool spatula"
   ],
-  "plan-d6d1b0e": [
+  "plan-e400a47": [
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 66, snap",
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 16",
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 16",
    "stroll (tout), at -0.3683 0.0121 0.9296, facing -0.3432 -0.1593 0.9257, for 12, tool spatula",
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 52, snap",
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 14, tool spatula",
-   "stroll (tout), at -0.3584 -0.0921 0.9290, facing -0.3432 -0.1593 0.9257, for 10, tool spatula"
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 14, tool spatula",
+   "eat (sit), at -0.4023 -0.0204 0.9153, facing -0.3432 -0.1593 0.9257, for 16, bench -0.4023 -0.0204 0.9153, snap"
   ],
-  "plan-1fbda2d": [
+  "plan-374ac8f": [
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 58, snap",
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 18",
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 18",
+   "eat (sit), at -0.4023 -0.0204 0.9153, facing -0.3432 -0.1593 0.9257, for 14, bench -0.4023 -0.0204 0.9153, snap",
    "stroll (tout), at -0.3683 0.0121 0.9296, facing -0.3432 -0.1593 0.9257, for 10, tool spatula",
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 42, snap"
   ],
-  "plan-9bf00b5": [
-   "tout, at -0.3370 -0.0732 0.9386, facing -0.3432 -0.1593 0.9257, for 16",
+  "plan-8e2aa99": [
+   "tout, at -0.3819 -0.0492 0.9229, facing -0.3432 -0.1593 0.9257, for 16",
    "cook, at -0.4390 -0.0983 0.8931, facing -0.4202 -0.0939 0.9026, for 42, snap"
   ]
  }

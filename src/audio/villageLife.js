@@ -11,6 +11,7 @@ const jobOf=st=>st.shop?.name||st.shop?.action||st.act
 export function contact(st){
   const job=jobOf(st),t=st.shop?.t??st.teaTime
   if(st.service||st.company||st.talking)return
+  if(st.hobby?.heard)return st.hobby.heard(st.hobby)
   if(st.hobby)return st.move<.12?hobbySound(st.hobby):undefined
   if(st.life?.fid==='notebook'&&st.life.book>.9)return ['write',Math.floor(st.life.fu/1.25)]
   if(st.quayJob&&st.shop?.action&&st.act==='look'&&st.move<=.12){
@@ -37,6 +38,7 @@ export function contact(st){
 }
 export function expressionFor(st){
   if(st.company)return 'chat'
+  if(st.hobby?.felt)return st.hobby.felt(st.hobby)
   if(st.actW<.4||st.move>.18)return
   if(st.quayJob&&st.act==='look'&&st.shop?.u>.12&&st.shop.u<.85){
     if(st.shop.action==='welcome')return 'hello'

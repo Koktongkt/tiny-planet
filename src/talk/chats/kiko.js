@@ -63,4 +63,15 @@ export default [
   { id: 'momo-bun', say: ['Momo paid me with a pebble today. Put it in my hand and closed my fingers over it. Very serious.', 'So I gave him his bun, and then I gave him his change.', 'laugh: Two smaller pebbles. He counted them.'] },
   { id: 'smell-road', say: ['You can tell the time by what the shop smells of. Yeast, then crust, then sugar.', 'Then soap, and then it’s me, asleep in a chair.', 'Come by at sugar. That’s when I’m nicest.'] },
   { id: 'rice-flour', hearts: 1, say: ['Tetsuo brought me rice flour to try. I made one bun with it. One.', 'happy: It bounced. I dropped it, and it bounced!', 'I haven’t told Tetsuo yet. I want to do it properly, with a drum or something.'] },
+  // while a moment plays (docs/characters/village-moments.md)
+  { id: 'tray', doing: 'tray', say: ['happy: Straight out of the oven. Careful, the tray bites.', 'curious: Which one’s looking at you?'], replies: [
+    { you: 'The shiny one', back: ['Everyone picks the shiny one. It’s only egg! A bit of egg, and they all turn into film stars.'] },
+    { you: 'The one at the back', back: ['soft: Oh, good. I worry about the back ones. They never get chosen for being themselves.'] },
+    { act: 'Breathe in very slowly', back: ['laugh: That’s the best bit, and I can’t charge for it.'] }] },
+  { id: 'whisk', doing: 'whisk', say: ['Talk, I can’t stop. If I stop, it knows.', 'My arm’s been going since breakfast. The rest of me is on holiday.', 'laugh: Gran could do this and scold somebody at the same time. I’m still working up to the scolding.'] },
+  { id: 'burnt', doing: 'burnt', say: ['surprise: You didn’t see any smoke. There wasn’t any smoke.'], replies: [
+    { you: 'What smoke?', back: ['happy: That’s a true friend. You can come again.'] },
+    { you: 'Is that a loaf or a rock?', back: ['laugh: Hoshino would say eight hundred years old, at least.'], replies: [
+      { you: 'He’d put it in a case', back: ['With a little card! “Loaf. Baker was talking.”'] },
+      { you: 'The birds might like it', back: ['sad: I offered. They took one look and walked away. Birds! Walked!'] }] }] },
 ]

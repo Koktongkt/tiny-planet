@@ -2,6 +2,15 @@
  "villager": "yukata lady",
  "name": "Shizuka",
  "placeInList": 3,
+ "chance": {
+  "mayDo": [
+   "vase 26s at teaIdle {\"to\":660}",
+   "lantern 19s at teaIdle {\"from\":600,\"to\":1020}",
+   "fan 11s at teaIdle"
+  ],
+  "rareDays": "18 22 37 62 73 92 100 133 141 148 174 181 246 249 269 273 325 339 350 356 373 412 415 434 463 467 471 484 492 520 554 572 599 624 628 636 643 658 669 687 696 731 744 766 790 816 817",
+  "all": "df27263"
+ },
  "days": {
   "dry": {
    "repeats": 1,

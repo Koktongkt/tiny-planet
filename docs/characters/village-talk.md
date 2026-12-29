@@ -29,6 +29,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | `replies` | Two or three. `you` is something she says, `act` is something she does (shown in italics). `back` is what they answer. A reply can have its own `replies` |
 | `next` | They carry on after any answer. Without `replies` they just keep talking |
 | `stage`, `period`, `weather`, `recent` | Only when this is so. `stage` is what they are doing (`knead`, `sell`), and `recent` is what she just did (`gather`, `craft`, `fish`, `cat`, `dog`, `indoors`) |
+| `doing` | Only while they do this [small thing](village-moments.md) (`tray`, `knit`). It goes ahead of everything else, and chats with a `stage` wait until it is over |
 | `hearts` | Only for a friend this close |
 | `after` | A callback, on a later day: the id it follows, or `[id, reply]` for one answer. It is said once each time that talk happened |
 
