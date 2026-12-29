@@ -46,6 +46,7 @@ import { atPlanet, facingCos } from './prompt/anchors.js'
 import { placePrompt } from './prompt/WorldPrompt.jsx'
 import { createFindCue } from '../collections/findCue.js'
 import { setOutline } from './prompt/outline.js'
+const PIP=/^dog(?!bowl)/ // his prompts, not his bowl
 // Where a cast can go. Loads once she has a rod, not with the first screen.
 let sites=null
 function castSite(p){
@@ -526,9 +527,12 @@ export function GameWorld() {
       const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
-    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&!cands.length&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
-      const sp=castSite(P)
-      if(sp&&available(sp.id))consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+    if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&cands.every(c=>c.o.quiet||PIP.test(c.o.id)||c.o.kind==='spot'&&c.d>.3)&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
+      const sp=castSite(P) // Pip greeting her, or a reed further along the bank, never shuts out the water
+      if(sp&&available(sp.id)){
+        for(const c of cands)if(PIP.test(c.o.id))c.o.quiet=true // facing the water with a rod, she casts; turned away, she pets him
+        consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
+      }
     }
     // Keep neighbouring prompts hidden until the handoff finishes.
     if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
@@ -643,7 +647,7 @@ export function teleport(P, where) {
   if (where === 'forest') { const s = spot(s => s.id === 'mushroom-show-0'); n = toward(s.n, Zc.forest, -0.05).applyAxisAngle(s.n, 0.35).normalize(); look = s.n }
   else if (where === 'home') { n = toward(L.yard, L.homeN, -0.06); look = L.yard }
   else if (where === 'decor') { n = toward(L.homeN, L.yard, 0.12); look = L.homeN }
-  else if (where === 'lake' || where === 'harbour') { const s = spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
+  else if (where === 'lake' || where === 'harbour') { const b = L.spots.banks[where], s = b ? { stand: b.stand, n: b.pn } : spot(s => s.item === 'fish' && s.zone === where); n = toward(s.stand, s.n, -0.01); look = s.n }
   else if (where === 'cliff') { const s = spot(s => s.item === 'water'); n = toward(s.n, Zc.cliff, -0.05); look = s.n }
   else if (Zc[where]) { const s = spot(s => s.zone === where); n = toward(s.n, Zc[where], -0.04); look = s.n }
   if (!n) return

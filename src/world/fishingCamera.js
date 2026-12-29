@@ -8,14 +8,17 @@ import {R,height} from '../world.js'
 import {solidNear} from './fishingScenery.js'
 
 const YAWS=[-54,-42,-66,-30,48,36,62,-16,20,-80,78],UPS=[.5,.68,.88,1.1,1.3,1.44],NEAR=[1,.72]
-const MIN=1.75,MAX=4.1,WIDE=.74,TALL=.6
-const VIEWS=NEAR.flatMap(near=>UPS.flatMap(up=>YAWS.map(yaw=>({yaw:yaw*Math.PI/180,up,near}))))
+// KT picked these from a ladder on 29 December 2026 ("C: more"). The view rises and looks out past the
+// float, so the water fills the frame rather than the bank behind her.
+const BACK=1.1,OUT=.26,LIFT=.16,ROOM=.2
+const MIN=1.75,MAX=4.1,FIGHT=4.75,WIDE=.74,TALL=.6
+const VIEWS=NEAR.flatMap(near=>UPS.flatMap(up=>YAWS.map(yaw=>({yaw:yaw*Math.PI/180,up:Math.min(1.5,up+LIFT),near}))))
 
 // P: her world frame (wPos, wUp, wFwd). world: the planet group. walls: the camera's usual blockers.
 export function makeFishingCamera({P,world,walls}){
   const ray=new THREE.Raycaster(),V=()=>new THREE.Vector3()
   const float=V(),at=V(),mid=V(),back=V(),right=V(),over=V(),probe=V(),from=V(),eye=V(),goal=V(),toward=V()
-  let pick=VIEWS[0],dist=0,best=9,tried=0,near=null,started=false,age=0,looks=0,aimed=null
+  let pick=VIEWS[0],dist=0,best=9,tried=0,near=null,started=false,age=0,looks=0,aimed=null,most=MAX
 
   function aim(view){
     back.crossVectors(P.wUp,P.wFwd).multiplyScalar(-Math.sin(view.yaw)).addScaledVector(P.wFwd,-Math.cos(view.yaw))
@@ -33,8 +36,9 @@ export function makeFishingCamera({P,world,walls}){
     mid.copy(P.wPos).addScaledVector(P.wUp,.2).lerp(float,.5)
     const drop=-toward.copy(float).sub(P.wPos).dot(P.wUp) // from a high bank, look lower: the float stays above the wheel
     if(drop>.3)mid.lerp(float,Math.min(.45,(drop-.3)*.5))
-    const her=Math.max(reach(camera,probe.copy(P.wPos).addScaledVector(P.wUp,.42),.1),reach(camera,P.wPos,.06))
-    return THREE.MathUtils.clamp(Math.max(her,reach(camera,float,.22)),MIN,MAX)*view.near
+    mid.addScaledVector(toward.copy(back).addScaledVector(P.wUp,-back.dot(P.wUp)).normalize(),-OUT)
+    const her=Math.max(reach(camera,probe.copy(P.wPos).addScaledVector(P.wUp,.42),ROOM),reach(camera,P.wPos,ROOM))
+    return THREE.MathUtils.clamp(Math.max(her,reach(camera,float,.22)),MIN,most)*view.near*BACK
   }
   // Gathered once when the cast starts. She herself, her rod and her pet never count.
   const scenery=()=>[...walls,...solidNear(world,mid,MAX).filter(s=>!(s.radius<.5&&s.center.distanceTo(P.wPos)<.55)).map(s=>s.o)]
@@ -77,6 +81,7 @@ export function makeFishingCamera({P,world,walls}){
     get rating(){return {best,yaw:Math.round(pick.yaw*57.3),up:pick.up,near:pick.near,done:tried>=VIEWS.length}},
     step(camera,cast,dt){
       const spot=cast.target
+      most=cast.reel?.state==='reel'?FIGHT:MAX // a fish on the line swims wide: on a phone, ease back so she stays in frame
       at.copy(spot.n).multiplyScalar(spot.surface??spot.pos.length()).applyMatrix4(world.matrixWorld)
       if(cast.floatAt)at.lerp(cast.floatAt,.6) // it leans after the fish on a run
       if(spot!==aimed){aimed=spot;age=looks=0} // her throw moved the float

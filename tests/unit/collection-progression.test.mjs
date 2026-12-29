@@ -199,7 +199,7 @@ test('empty bag to 124 finds, 151 finished plans, 77 exhibits, eleven cases and 
       keepCatch(s,r,add)
       book.catchFish(id,where,period,id+'-'+s.fish[id].count)
       if(!n&&['koi','lake_lord','pufferfish'].includes(id)){
-        assert.ok(landingChoice(s,id)('release',null,id==='koi'?()=>true:undefined))
+        assert.ok(landingChoice(s,id)('release'))
         book.study(id)
       }
     }

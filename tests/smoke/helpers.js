@@ -146,3 +146,14 @@ export async function tapWorldBubble(page,name){
   expect(box).toBeTruthy()
   await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
 }
+// Work the float the way a player does until a fish takes it: one twitch when none has come or one stops to look.
+export async function temptBite(page, twitch, maxMs = 180_000) {
+  const end = Date.now() + maxMs
+  while (Date.now() < end) {
+    const now = await page.evaluate(() => { const s = window.__fishSt, l = s?.lure; return s?.state === 'bite' ? 'bite' : l && ['none', 'look'].includes(l.mood) && l.twitched > 1.1 && l.landed > 1 ? 'twitch' : '' })
+    if (now === 'bite') return
+    if (now) await twitch()
+    await page.waitForTimeout(150)
+  }
+  throw new Error('no fish took the float')
+}

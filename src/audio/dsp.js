@@ -1,4 +1,4 @@
-// Tiny offline DSP kit (pure JS, no WebAudio): renders instrument samples (music/inst.js) and the SFX (sfx.js) into
+// Tiny offline DSP kit (pure JS, no WebAudio): renders the SFX (sfx.js, fishing.js) into
 // Float32Arrays once, so playback is one AudioBufferSourceNode + one GainNode per note. Runs in Node too (unit tests).
 export const mtof = (m) => 440 * 2 ** ((m - 69) / 12)
 const TAU = Math.PI * 2

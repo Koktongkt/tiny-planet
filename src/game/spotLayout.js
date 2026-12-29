@@ -1,11 +1,11 @@
 // Gatherable spot layout (pure, deterministic: saved respawn state keys on the spot ids). game/World.jsx layout() calls
 // it once; tests/unit/world-sites.test.mjs runs it. ?world=old keeps today's placement exactly. On the reworked planet
-// nothing is laid in water or the sea, nor on a dig site; the drowned ruins' finds wash up on their dry shore; and each
-// fishing spot stands on the first dry bank past the water's edge (in the lake or the bay, never the open sea).
+// nothing is laid in water or the sea, nor on a dig site, and the drowned ruins' finds wash up on their dry shore. She
+// fishes from any shore (castSites.js), so fish have no spots: their rows only keep the random sequence, and `spots.banks`
+// remembers one dry bank of the lake and of the bay for the ?at= start.
 import { R, height, around, ZONES, LAKE_W, HARB_W, waterAt, seaDepth, DIG_SITE_POS } from '../world.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { WATER_DROP } from '../world/shoreSetting.js'
-import { LAKE_DOCK_B } from '../world/zoneLayout.js'
 import { SPAWNS } from './recipes.js'
 import { FORAGE } from './forageTable.js'
 
@@ -14,7 +14,7 @@ export const toward = (c, t, a) => { c = c.clone().normalize(); const d = t.clon
 const DIGS = OLD_WORLD ? [] : Array.from({ length: 6 }, (_, i) => DIG_SITE_POS(i))
 const wet = (n) => waterAt(n) || seaDepth(n) > 0
 const keepOut = (n) => wet(n) || DIGS.some(d => d.angleTo(n) * R < 0.5)
-// a fishing spot on bearing b (new world): the float on lake / bay water, she stands on the first dry bank outside the
+// the bank on bearing b (new world): the float on lake / bay water, she stands on the first dry bank outside the
 // zone's collider (zones.jsx ZONE_COLLIDERS, 0.98 r), at most 0.45 from the last water. null if the bearing won't do.
 function waterSpot(c, r, b) {
   const pn = around(c, r * 0.86, b); if (!waterAt(pn) || seaDepth(pn) > 0) return null
@@ -33,6 +33,7 @@ function waterSpot(c, r, b) {
 export function placeSpots(Zc, village, blocked, showcaseFrom) {
   let seed = 4242; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const spots = [], zc = (z) => z === 'village' ? village : Zc[z], zr = (z) => z === 'village' ? 0.21 : ZONES[z].r /* the market square (2.2 units across the cobbles): forage rings its outskirts, past the houses */
+  spots.banks = {}
   for (const [zone, item, n, mode] of SPAWNS) {
     if (item === 'firefly' && !OLD_WORLD) continue // the live ones are caught instead (collections/liveCatch.js); last in SPAWNS, so no later roll moves
     for (let i = 0, tries = 0; i < n && tries < 400; tries++) {
@@ -53,14 +54,11 @@ export function placeSpots(Zc, village, blocked, showcaseFrom) {
       if (mode !== 'water' && blocked(pn) && tries < 300) continue
       if (mode !== 'water' && !OLD_WORLD && keepOut(pn)) continue
       const id = `${item}-${zone}-${i}`
-      // Keep the same catch ID and random sequence. Cast off the bank beside the bench.
-      if (!OLD_WORLD && id==='fish-lake-2'){
-        const beside=waterSpot(c,r,LAKE_DOCK_B+.19)
-        if(beside){pn=beside.pn;stand=beside.stand}
+      if (item === 'fish' && !OLD_WORLD) {
+        // The railway bridge covers the bay's first one. The bank across the bay is open.
+        spots.banks[zone] ??= zone === 'harbour' && waterSpot(c, r, .52) || { pn, stand }
+        rr(); rr(); i++; continue // the two rolls every spot takes below
       }
-      // The railway bridge covers their old water. The bank across the bay is open.
-      const bank = !OLD_WORLD && {'fish-harbour-0':.52,'fish-harbour-2':1.05}[id]
-      if (bank) { const open = waterSpot(c, r, bank); if (open) { pn = open.pn; stand = open.stand } }
       const water = mode === 'water'
       const level = zone === 'lake' ? LAKE_W : HARB_W
       const pos = water ? pn.clone().multiplyScalar(R + level - WATER_DROP + 0.01) : posOf(pn, lift) // on the drawn water

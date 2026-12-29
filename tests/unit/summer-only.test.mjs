@@ -1,5 +1,5 @@
 // node --test tests/unit — SUMMER_ONLY (seasons paused for now): every day is summer with no cross-fades, rain days are
-// untouched, forage + fish tables still work, the score keeps one arrangement, the fireflies are a calm sprinkle, the
+// untouched, forage + fish tables still work, the fireflies are a calm sprinkle, the
 // four-season code is still there behind the flag, and the weather badge art/CSS stay centred.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -11,7 +11,6 @@ import { FORAGE, forageFor, forageSpawns, FORAGE_IDS } from '../../src/game/fora
 import { FORAGE_RELIC_TEXT } from '../../src/game/itemsC.js'
 import { fishFor, FISH as FISH_DRAFT } from '../../src/game/fishTable.js'
 import { candidates, FISH } from '../../src/systems/fish.js'
-import { THEMES, arrange } from '../../src/audio/music/score.js'
 import { createDrift, FIREFLY_DENS } from '../../src/art/season/drift.js'
 import { readWeather } from '../../src/art/season/hooks.js'
 import { WX } from '../../src/ui/glass/glyphs.js'
@@ -54,13 +53,6 @@ test('summer-only fish: every spot has a catch at every time of day and weather,
     assert.ok(fishFor({ spot: h, season: DEFAULT_SEASON, period, weather: kind }).length > 0, `${h}/${period}/${kind} (table)`)
   }
   assert.ok(FISH_DRAFT.some(f => f.season !== 'any' && f.season.includes('summer')), 'some species are summer-tagged')
-})
-
-test('the score plays one arrangement whatever the season says (no season changes)', () => {
-  for (const id of Object.keys(THEMES)) for (const period of ['day', 'evening', 'night']) for (const rain of [0, 1]) for (let c = 0; c < 3; c++) {
-    const ref = JSON.stringify(arrange(id, { season: 'summer', period, rain }, c, c))
-    for (const season of [...SEASONS, undefined, 'monsoon']) assert.equal(JSON.stringify(arrange(id, { season, period, rain }, c, c)), ref, `${id}/${period}/${season}`)
-  }
 })
 
 test('fireflies: a calm sprinkle at night (a third to a half of the old .7), no daytime pollen motes', () => {

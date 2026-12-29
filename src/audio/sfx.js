@@ -63,14 +63,7 @@ export const DEF = {
   }],
   step_grass: [0.12, 0.13, steps('grass')], step_wood: [0.1, 0.16, steps('wood')], step_stone: [0.08, 0.12, steps('stone')], step_wet: [0.12, 0.14, steps('wet')],
   cast: [0.6, 0.3, (x, sr) => { noise(x, sr, 0, 0.38, 1, 'bp', 350, 2600, 1.4, { att: 0.16, dk: 3 }); noise(x, sr, 0.22, 0.25, 0.3, 'bp', 5200, 3000, 3, { dk: 4, seed: 4 }) }],
-  plop: [0.3, 0.32, (x, sr) => { tone(x, sr, 260, 780, 0, 0.09, 0.8, { dk: 3, curve: 0.6 }); noise(x, sr, 0, 0.18, 0.3, 'lp', 2400, 600, 0.7, { dk: 5 }); tone(x, sr, 600, 1400, 0.06, 0.05, 0.25) }],
-  bite: [0.6, 0.3, (x, sr) => { tone(x, sr, 420, 900, 0, 0.07, 0.7, { dk: 3 }); tone(x, sr, 480, 1000, 0.13, 0.07, 0.6, { dk: 3 }); noise(x, sr, 0, 0.1, 0.25, 'lp', 2000, 800, 0.7); chime(x, sr, N.E6, 0.02, 0.2, 0.4) }],
-  reel: [0.03, 0.14, (x, sr) => { noise(x, sr, 0, 0.012, 1, 'bp', 3600, 3600, 2, { att: 0.0005, dk: 8 }); partial(x, sr, 2100, 0.3, 0.006) }],
   splash: [0.6, 0.3, (x, sr) => { noise(x, sr, 0, 0.45, 1, 'lp', 3200, 900, 0.7, { att: 0.01, dk: 5 }); tone(x, sr, 300, 800, 0.05, 0.06, 0.5); tone(x, sr, 500, 1200, 0.12, 0.05, 0.3); noise(x, sr, 0.03, 0.2, 0.2, 'bp', 5000, 4000, 1, { grit: 0.8, seed: 3 }) }],
-  catch: [1.5, 0.4, (x, sr) => { [N.F5, N.A5, N.C6, N.F6].forEach((m, i) => chime(x, sr, m, i * 0.08, 0.5, 1)); pluck(x, sr, 53, 0.24, 0.4); chime(x, sr, N.A6, 0.4, 0.15, 0.5) }],
-  catch_rare: [2.1, 0.42, (x, sr) => { [N.F5, N.A5, N.C6, N.F6].forEach((m, i) => chime(x, sr, m, i * 0.07, 0.45, 0.8)); chime(x, sr, N.D6, 0.42, 0.4, 0.6); for (const m of [N.A5, N.C6, N.F6]) chime(x, sr, m, 0.6, 0.38, 1.4); pluck(x, sr, 41, 0.6, 0.5, 1); pluck(x, sr, 53, 0.6, 0.3, 1)
-    noise(x, sr, 0.6, 1.2, 0.06, 'hp', 7500, 6000, 0.7, { am: [9, 0.7], att: 0.2, dk: 3 }); [N.A6, N.C7, N.F6 + 12].forEach((m, i) => chime(x, sr, m, 0.85 + i * 0.09, 0.14, 0.5)) }],
-  catch_legend: [2.7, 0.45, (x, sr) => { DEF.catch_rare[2](x, sr); partial(x, sr, mtof(41), 0.4, 1.4, { at: 0.6 }); [N.G6, N.A6, N.C7, N.F6 + 12, N.A6 + 12].forEach((m, i) => chime(x, sr, m, 1.2 + i * 0.1, 0.16, 0.8)); for (const m of [N.F5, N.C6, N.A6]) chime(x, sr, m, 1.7, 0.25, 1) }],
   slip: [0.8, 0.26, (x, sr) => { tone(x, sr, mtof(79), mtof(77), 0, 0.22, 0.4, { type: 'tri', dk: 3 }); tone(x, sr, mtof(74), mtof(72) * 0.985, 0.22, 0.5, 0.4, { type: 'tri', dk: 4 }) }],
   pick: [0.5, 0.26, (x, sr) => { noise(x, sr, 0, 0.11, 0.5, 'bp', 3200, 2600, 1, { grit: 0.7, am: [40, 0.6] }); tone(x, sr, 600, 1150, 0.05, 0.055, 0.6, { dk: 3 }); chime(x, sr, N.E6, 0.1, 0.25, 0.3) }],
   // the bee farm: leaves and fruit shaken in time with her push (beefarm/rhythm.js SHAKE.hz), then a last patter of leaves

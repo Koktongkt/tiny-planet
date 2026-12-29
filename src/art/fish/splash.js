@@ -3,7 +3,7 @@
 // Three instanced batches in one frame laid on the water: x and z along the surface, y up. All in world units.
 import * as T from 'three'
 
-const SHEETS=10,FOAM=44,DROPS=72,G=2.6
+const SHEETS=14,FOAM=64,DROPS=120,G=2.6
 const NOISE=`float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}`
 function sheetGeometry(){
@@ -14,7 +14,8 @@ function sheetGeometry(){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(index)
   return g
 }
-export function makeSplash(){
+// `landed`: a drop big enough to ring the surface has come down.
+export function makeSplash(landed){
   const root=new T.Group(),night={value:0},owned=[]
   const own=x=>{owned.push(x);return x}
   // aLife: age 0..1, size, seed. aWay: which way the water is thrown, and how one-sided it is.
@@ -59,7 +60,7 @@ export function makeSplash(){
   const pool=Array.from({length:DROPS},()=>({on:false,p:new T.Vector3(),v:new T.Vector3(),r:0}))
   const o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(),none=new T.Matrix4().makeScale(0,0,0)
   let nextDrop=0
-  const api={root,level:0,burst,trail:(x,z,size)=>put(foam,x,z,size,.85),swirl:(x,z,size)=>put(foam,x,z,size,1.25),drip,step,dispose}
+  const api={root,level:0,burst,spray,trail:(x,z,size)=>put(foam,x,z,size,.85),swirl:(x,z,size)=>put(foam,x,z,size,1.25),drip,step,dispose}
   function put(b,x,z,size,span,wx=0,wz=0,one=0){
     const i=b.next;b.next=(i+1)%b.items.length
     const it=b.items[i];it.t=0;it.span=span;it.size=size
@@ -71,10 +72,14 @@ export function makeSplash(){
     const d=pool[nextDrop];nextDrop=(nextDrop+1)%DROPS
     d.on=true;d.floor=api.level;d.p.set(x,y,z);d.v.set(vx,vy,vz);d.r=r
   }
-      // One slap of the tail or a jump: size is the width of the hole it makes; wx,wz is the way the water is thrown.
+  // One slap of the tail or a jump: size is the width of the hole it makes; wx,wz is the way the water is thrown.
   function burst(x,z,size,wx=0,wz=0,one=0){
-      put(sheets,x,z,size,.34+size*1.7,wx,wz,one);put(foam,x,z,size*1.5,.9+size*2)
-      const n=Math.round(4+size*70),lift=Math.sqrt(2*G*size*1.7)
+    put(sheets,x,z,size,.34+size*1.7,wx,wz,one);put(foam,x,z,size*1.5,.9+size*2)
+    spray(x,z,size,4+size*70,wx,wz,one)
+  }
+  // Drops alone, thrown up from one spot.
+  function spray(x,z,size,count,wx=0,wz=0,one=0){
+      const n=Math.round(count),lift=Math.sqrt(2*G*size*1.7)
       for(let i=0;i<n;i++){
         const a=Math.random()*Math.PI*2,out=(.25+.75*Math.random())*size*2.6,k=.55+.6*Math.random()
         drop(x+Math.cos(a)*size*.3,api.level+.004,z+Math.sin(a)*size*.3,Math.cos(a)*out*(1-one*.6)+wx*one*size*4*k,lift*k,Math.sin(a)*out*(1-one*.6)+wz*one*size*4*k,.0035+.0065*Math.random()*Math.min(1,size*9))
@@ -91,7 +96,7 @@ export function makeSplash(){
       pool.forEach((d,i)=>{
         if(!d.on){drops.setMatrixAt(i,none);return}
         d.v.y-=G*dt;d.p.addScaledVector(d.v,dt);any=true
-        if(d.p.y<d.floor&&d.v.y<0){d.on=false;if(d.r>.0055)put(foam,d.p.x,d.p.z,d.r*4.5,.5);drops.setMatrixAt(i,none);return}
+        if(d.p.y<d.floor&&d.v.y<0){d.on=false;if(d.r>.0055){put(foam,d.p.x,d.p.z,d.r*4.5,.5);landed?.()}drops.setMatrixAt(i,none);return}
         // Long while fast, round at the top of the arc.
         const speed=d.v.length();o.position.copy(d.p);o.quaternion.setFromUnitVectors(up,dir.copy(d.v).divideScalar(speed||1))
         o.scale.set(d.r,d.r*(1+Math.min(1.5,speed*1.5)),d.r);o.updateMatrix();drops.setMatrixAt(i,o.matrix)

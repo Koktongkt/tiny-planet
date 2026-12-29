@@ -18,7 +18,7 @@ export const FISH_IDS = Object.keys(FISH)
 export const RARE_ITEMS = RARE_FISH_ITEMS
 export const RARE = { common: 0, uncommon: 1, rare: 2, legend: 3 }
 export const habitats = [...new Set(DRAFT.flatMap(f=>f.spots))]
-export const habitatOf = zone => habitats.includes(zone) ? zone : 'lake'
+export const habitatOf = zone => habitats.includes(zone) ? zone : zone === 'coast' ? 'harbour' : 'lake'
 const fits = (v, x) => v === 'any' || v.includes(x)
 // ctx: { season, period, kind: 'clear'|'rain', lucky? }. Returns the weighted candidate list (for tests / journal hints)
 export function candidates(habitat, ctx) {
@@ -37,6 +37,17 @@ export function rollFish(habitat, ctx, rng = Math.random) {
   let r = rng() * tot, id = c[c.length - 1][0]; for (const [k, w] of c) { if ((r -= w) < 0) { id = k; break } }
   const [a, b] = FISH[id].size, t = (rng() + rng()) / 2
   return { fishId: id, size: Math.round((a + (b - a) * t) * 10) / 10 }
+}
+// A bigger fish that comes for a small one on the line, or null. Common at sea, a surprise elsewhere. Never a legend:
+// those keep their own odds. rng as above.
+export const CHASERS={sea:.55,harbour:.35,rocks:.3,lake:.15,river:.12}
+export function rollChaser(habitat,small,ctx,rng=Math.random,always=false){
+  if(!always&&rng()>=(CHASERS[habitat]||0))return null
+  const least=Math.max(24,small.size*1.5),c=candidates(habitat,ctx).filter(([id])=>RARE[FISH[id].rarity]<3&&FISH[id].size[1]>=least)
+  if(!c.length)return null
+  let r=rng()*c.reduce((n,[,w])=>n+w,0),id=c.at(-1)[0];for(const [k,w] of c)if((r-=w)<0){id=k;break}
+  const [a,b]=FISH[id].size,from=Math.max(a,least)
+  return {fishId:id,size:Math.round((from+(b-from)*(rng()+rng())/2)*10)/10}
 }
 // Credit the named portion once. The journal counts all past catches independently.
 export function keepCatch(s,{fishId,size},credit){
@@ -58,15 +69,11 @@ export function recordCatch(log, fishId, size, day) {
 export function landingChoice(s,fishId){
   const stock=s.inv[fishId],serial=s.fish[fishId]?.count
   let done=false
-  return (action,donate,beforeRelease)=>{
+  return (action,donate)=>{
     if(done||!serial||!stock||s.fish[fishId]?.count!==serial||s.inv[fishId]!==stock)return false
-    done=true
-    if(action==='donate'){
-      if(!donate?.(fishId)){done=false;return false}
-    }else if(action==='release'){
-      if(beforeRelease&&!beforeRelease()){done=false;return false}
-      if(!--s.inv[fishId])delete s.inv[fishId]
-    }else if(action!=='keep'){done=false;return false}
-    return true
+    if(action==='release'){if(!--s.inv[fishId])delete s.inv[fishId]}
+    else if(action==='donate'){if(!donate?.(fishId))return false}
+    else if(action!=='keep')return false
+    return done=true
   }
 }
