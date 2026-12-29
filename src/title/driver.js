@@ -28,11 +28,12 @@ function stop() {
 async function fallback(error) {
   if (handlers.signal.aborted) return
   stop()
-  if (live) return host.fallback()
+  if (live && !host.retryGarden()) return
   host.watchGarden('importing')
   host.float(false)
   if (error) console.warn('Using local garden renderer', error)
-  main.replaceChildren()
+  // Keep the last composited frame until its replacement has drawn.
+  if (!live) main.replaceChildren()
   const canvas = document.createElement('canvas')
   main.append(canvas)
   canvas.dataset.renderer = 'local'
@@ -41,7 +42,12 @@ async function fallback(error) {
     if (!canvas.isConnected || !window.frameElement) return
     host.watchGarden('building')
     host.stage('garden', 2 / 3)
-    await mount(canvas, host)
+    const local = Object.create(host)
+    local.connect = api => {
+      for (const child of [...main.children]) if (child !== canvas) child.remove()
+      host.connect(api)
+    }
+    await mount(canvas, local)
   } catch (err) {
     console.warn('Garden unavailable', err)
     host.fallback()
@@ -100,13 +106,17 @@ function launch() {
   listen(window, 'resize', () => send('resize', size()))
   listen(window, 'blur', () => send('blur'))
   listen(window, 'keydown', e => host.key(e))
-  listen(document, 'visibilitychange', () => send('visibility', { hidden: document.hidden }))
+  const visibility = () => send('visibility', { hidden: document.hidden, ...size() })
+  listen(document, 'visibilitychange', visibility)
+  listen(window, 'pageshow', e => { if (e.persisted) visibility() })
   const surface = canvas.transferControlToOffscreen()
   const fx = overlay.transferControlToOffscreen()
-  worker.postMessage({ type: 'init', surface, fx, touch, reduced, theme: host.theme,
+  worker.postMessage({ type: 'init', surface, fx, touch, reduced, standalone: host.standalone, theme: host.theme,
     skies: host.skies, time: host.skyTime(), ...size() }, [surface, fx])
 }
-addEventListener('pagehide', stop, { once: true })
+// A cached page can return with the same iframe. Terminating its worker
+// here would leave a dead canvas when the installed app resumes.
+addEventListener('pagehide', e => { if (!e.persisted) stop() }, { signal: handlers.signal })
 try { launch() } catch (error) { fallback(error) }
 // Never put a canvas readback or PNG encoding ahead of the scene request.
 requestAnimationFrame(() => {

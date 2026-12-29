@@ -171,7 +171,15 @@ still waits for the interactive cottage or a confirmed fallback.
 
 The worker requests WebGL2 on the transferred canvas during scene import. The
 [context settings](../src/title/context.js) match the local renderer. Three reuses
-the same context, which is released with the worker. The [title yard](../src/title/yard.js)
+the same context, which is released with the worker. Standalone launches keep
+the title drawing buffer between idle frames. This setting never applies to
+the world. Resume and resize request a fresh draw. Keep the worker through
+a cached page hide. On a worker failure, stop it before one local attempt,
+including after the first frame. Keep the existing iframe, progress and world
+startup promise. Never start the game a second time. Test live recovery and
+touch after resume in the [mobile title checks](../tests/smoke/title-targets.mobile.spec.js).
+
+The [title yard](../src/title/yard.js)
 opts into `Builder`'s `keepIndices` for the cottage and trees. It paints transformed
 copies, retaining indices through the body and ink batches. Parts without normals
 and patterned surfaces use the original face and UV preparation. Leave editable

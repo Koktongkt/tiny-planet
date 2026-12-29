@@ -118,3 +118,44 @@ test('one touch release starts the game even without a browser click', async ({ 
   await expect(page.locator('#ld')).toHaveCount(0)
   expect(await page.evaluate(() => window.reveals)).toBe(1)
 })
+
+test('an installed title recovers from a worker failure after the first frame', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true })
+    if (window === parent) return
+    const Original = window.Worker
+    window.Worker = class extends Original {
+      constructor(...args) {
+        super(...args)
+        window.failGarden = () => this.dispatchEvent(new ErrorEvent('error', { message: 'lost title worker' }))
+      }
+    }
+  })
+  await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, r => r.fulfill({
+    contentType: 'text/javascript', body: 'window.__loader.stage("js", 1)'
+  }))
+  await page.goto('?nosave&t=day')
+  await expect(page.locator('#ld.live')).toBeVisible()
+  await expect(page.locator('#percent')).toHaveText('20%')
+  const garden = page.frameLocator('#garden')
+  const worker = garden.locator('canvas[data-renderer=worker]')
+  await worker.evaluate(() => {
+    for (const name of ['pagehide', 'pageshow']) dispatchEvent(new PageTransitionEvent(name, { persisted: true }))
+  })
+  await page.touchscreen.tap(179, 230)
+  await expect(worker).toHaveAttribute('data-reaction', 'wave')
+  await worker.evaluate(() => window.failGarden())
+  const local = garden.locator('canvas[data-renderer=local]')
+  await page.waitForFunction(() => performance.getEntriesByName('tp:garden-restored').length === 1)
+  await expect(garden.locator('canvas')).toHaveCount(1)
+  expect(await local.evaluate(c => c.getContext('webgl2').getContextAttributes().preserveDrawingBuffer)).toBe(true)
+  await expect(page.locator('#percent')).toHaveText('20%')
+  await expect(page.locator('#go')).toBeDisabled()
+  await page.touchscreen.tap(179, 230)
+  await expect(local).toHaveAttribute('data-reaction', 'wave')
+  expect(await page.evaluate(() => performance.getEntriesByName('tp:world-start').length)).toBe(1)
+  await page.evaluate(() => window.__loader.stage('ready', 1))
+  await page.locator('#go').tap()
+  await expect(page.locator('#garden')).toHaveCount(0)
+})
