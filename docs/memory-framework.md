@@ -169,6 +169,16 @@ generating the paper texture. Vite preloads its small helper modules in the ifra
 can overlap the first draw. Data Saver skips these speculative downloads. The world entry
 still waits for the interactive cottage or a confirmed fallback.
 
+The worker requests WebGL2 on the transferred canvas during scene import. The
+[context settings](../src/title/context.js) match the local renderer. Three reuses
+the same context, which is released with the worker. The [title yard](../src/title/yard.js)
+opts into `Builder`'s `keepIndices` for the cottage and trees. It paints transformed
+copies, retaining indices through the body and ink batches. Parts without normals
+and patterned surfaces use the original face and UV preparation. Leave editable
+game props on the default path. The [island base](../src/title/scene.jsx) reuses
+one rock and one shrub source shape. Both are private to the title. Verify the
+triangle stream with [painted batch tests](../tests/unit/painted-batch.test.mjs).
+
 The title gives a silent driver and worker eight seconds each, scene import 16 seconds and
 the first draw 20 seconds, all within a 25-second foreground deadline. Suspending the page
 pauses recovery and resuming gives the outstanding step fresh time. An unavailable worker

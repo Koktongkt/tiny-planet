@@ -12,6 +12,7 @@
 //   <Prop id="pouf" position={[x, 0, z]} />                          // React wrapper (props/Prop.jsx)
 import * as THREE from 'three'
 import { memory } from '../memory/index.js'
+import { mergeStaticParts, staticPart } from '../memory/staticBatch.js'
 import { indexPaintedBatch, pairStaticInk, weld } from '../memory/paintedBatch.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -227,7 +228,7 @@ const fitPill = r => r < 0.02 ? [12, 3] : r < 0.045 ? [18, 4] : [24, 6]
 const fitStick = r => r < 0.0075 ? [2, 6] : r < 0.014 ? [3, 9] : [5, 12]
 const fitBox = s => { const m = Math.min(...s); return m < 0.012 ? 1 : m < 0.03 ? 2 : 3 }
 class Builder {
-  constructor(pal, o = {}) { this.fit = !!o.fit; this.lo = !!o.lo; this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null; this.hinge = null /* [x, z, give]: which way the next parts hang, for plants that bend (home/leafBend.js) */ }
+  constructor(pal, o = {}) { this.keepIndices = !!o.keepIndices; this.fit = !!o.fit; this.lo = !!o.lo; this.pal = pal; this.parts = []; this.glow = []; this.pattern = {}; this.halos = []; this.fires = []; this.shadows = []; this.xf = null; this.hinge = null /* [x, z, give]: which way the next parts hang, for plants that bend (home/leafBend.js) */ }
   c(name) { return col(this.pal[name] ?? name) }
   // composition: run fn with every part it adds moved by matrix m (stacks), so many items bake into ONE prop
   within(m, fn) { const prev = this.xf; this.xf = prev ? prev.clone().multiply(m) : m.clone(); try { fn() } finally { this.xf = prev } return this }
@@ -242,7 +243,12 @@ class Builder {
   // add geometry g with transform; o: { rot, scale, out (outline? default true), glow, shade (0..1 bottom darkening),
   //   hi (0..1 sheen on up-facing surfaces), pattern ('gingham'), tile (pattern repeats across the part) }
   add(g, pos = [0, 0, 0], name = 'wood', o = {}) {
-    const keepUV = !!o.pattern, geo = g.index ? g.toNonIndexed() : g.clone(); for (const a of Object.keys(geo.attributes)) if (a !== 'position' && a !== 'normal' && !(keepUV && a === 'uv')) geo.deleteAttribute(a)
+    const keepUV = !!o.pattern
+    // Only static compositions opt in. Flat normals need the original faces,
+    // and patterned parts need the UVs that staticPart deliberately leaves out.
+    const compact = this.keepIndices && g.index && g.attributes.normal && !keepUV
+    const geo = compact ? staticPart(g, true) : g.index ? g.toNonIndexed() : g.clone()
+    for (const a of Object.keys(geo.attributes)) if (a !== 'position' && a !== 'normal' && !(keepUV && a === 'uv')) geo.deleteAttribute(a)
     if (!geo.attributes.normal) geo.computeVertexNormals()
     if (keepUV) { const uv = geo.attributes.uv; if (!uv) throw new Error('pattern part needs uvs'); const t = o.tile ?? 6; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * t, uv.getY(i) * t) }
     // The unused red channel keeps each original, Float32-rounded height
@@ -321,6 +327,7 @@ class Builder {
   bake(size, o = {}) {
     const g = new THREE.Group()
     const batch = parts => {
+      if (this.keepIndices) return mergeStaticParts(parts)
       const merged = mergeGeometries(parts)
       return memory.active ? indexPaintedBatch(merged) : merged
     }
@@ -330,10 +337,11 @@ class Builder {
     // Default ink uses a uniform colour. Keep painted RGB for custom shaders
     // only, and let the merge copy the borrowed attributes without textile UVs.
     const ink = o.outlineMaterial ?? OUTLINE
-    const paired = memory.active && o.pairedInk && ink === OUTLINE && !Object.keys(this.pattern).length
+    const paired = !this.keepIndices && memory.active && o.pairedInk && ink === OUTLINE && !Object.keys(this.pattern).length
     const outl = paired ? null : [...this.parts, ...Object.values(this.pattern).flat()].filter(p => p.out).map(({geo}) => {
       if (ink !== OUTLINE && !geo.attributes.uv) return geo
       const part = new THREE.BufferGeometry()
+      if (geo.index) part.setIndex(geo.index)
       part.setAttribute('position', geo.attributes.position)
       part.setAttribute('normal', geo.attributes.normal)
       if (geo.attributes.hinge) part.setAttribute('hinge', geo.attributes.hinge)

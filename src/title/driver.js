@@ -1,9 +1,9 @@
 function paperTexture() {
   let seed = 13;
   const paper = document.createElement('canvas');
-  paper.width = paper.height = 240;
+  paper.width = paper.height = 120;
   const ctx = paper.getContext('2d', { willReadFrequently: true }),
-    im = ctx.createImageData(240, 240);
+    im = ctx.createImageData(paper.width, paper.height);
   for (let i = 0; i < im.data.length; i += 4) {
     im.data[i] = im.data[i + 1] = im.data[i + 2] = (seed = seed * 16807 % 2147483647) / 2147483647 * 255;
     im.data[i + 3] = 255;

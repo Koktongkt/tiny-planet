@@ -1,3 +1,4 @@
+import { gardenContext } from './context.js';
 import { wings } from "./wings.js";
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import React from 'react';
@@ -52,6 +53,10 @@ function add(g, c, x, y, z, a, b, d) {
   m.scale.set(a, b, d);
   base.add(m);
 }
+// The bake below transforms private copies. Reuse the two source shapes
+// for every rock and shrub, and keep the seeded placement order intact.
+const rock = new THREE.DodecahedronGeometry(1, 1);
+const shrub = new THREE.IcosahedronGeometry(1, 1);
 let seed = 15;
 const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
 add(new THREE.LatheGeometry([[0, -1.38], [.45, -1.33], [1, -1.12], [1.45, -.88], [1.85, -.54], [2.1, -.31], [2.18, -.17], [2.15, -.06], [2.04, 0], [0, 0]].map(v => new THREE.Vector2(...v)), 90), '#98c94e', -.3, 0, .25, 1, 1, .86);
@@ -59,7 +64,7 @@ for (let [n, r, y, size] of [[11, .63, -1.01, .34], [16, 1.19, -.86, .42], [24, 
   for (let i = 0; i < n; i++) {
     let a = (i + rand() * .39) * Math.PI * 2 / n,
       sz = size * (.72 + rand() * .49);
-    add(new THREE.DodecahedronGeometry(1, 1), ['#807987', '#696373', '#aaa193', '#86838a', '#756f79'][i % 5], -.3 + r * Math.sin(a), Math.min(y + .08 * rand(), -sz * 1.16 - .07), .25 + r * .86 * Math.cos(a), sz * 1.17, sz * .9, sz);
+    add(rock, ['#807987', '#696373', '#aaa193', '#86838a', '#756f79'][i % 5], -.3 + r * Math.sin(a), Math.min(y + .08 * rand(), -sz * 1.16 - .07), .25 + r * .86 * Math.cos(a), sz * 1.17, sz * .9, sz);
     base.children.at(-1).rotation.set(rand(), rand(), rand());
   }
 }
@@ -67,14 +72,17 @@ for (let i = 0; i < 123; i++) {
   let a = i * 2.39996,
     r = 2.09 + .07 * rand(),
     b = .059 + rand() * .102;
-  add(new THREE.IcosahedronGeometry(1, 1), ['#749d38', '#90b53c', '#69a340', '#a0c94f'][i % 4], -.3 + r * Math.sin(a), -.114 - rand() * .215 + .043 * Math.sin(a * 9), .25 + r * .86 * Math.cos(a), b * 1.12, b, b);
+  add(shrub, ['#749d38', '#90b53c', '#69a340', '#a0c94f'][i % 4], -.3 + r * Math.sin(a), -.114 - rand() * .215 + .043 * Math.sin(a * 9), .25 + r * .86 * Math.cos(a), b * 1.12, b, b);
 }
 garden(yard, rand, flat);
 const pieces = base.children.map(mesh => {
   mesh.updateMatrix();
-  const geo = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  // Cloning a polyhedron constructs another polyhedron before copying it.
+  // Only positions and normals are used by this vertex-coloured batch.
+  const src = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+  const geo = new THREE.BufferGeometry();
+  for (const key of ['position', 'normal']) geo.setAttribute(key, src.attributes[key].clone());
   geo.applyMatrix4(mesh.matrix);
-  geo.deleteAttribute('uv');
   const colors = new Float32Array(geo.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i += 3) mesh.material.color.toArray(colors, i);
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -160,7 +168,7 @@ export async function mount(canvas, host) {
   const size = () => ({ width: innerWidth, height: innerHeight, top: 0, left: 0 })
   await root.configure({
     orthographic: flat, shadows: !flat, dpr: 1, frameloop: 'never', size: size(),
-    gl: { alpha: true, antialias: true, toneMapping: 0, preserveDrawingBuffer: false },
+    gl: { ...gardenContext, toneMapping: 0 },
     camera: { near: .01, far: 40, fov: 34 }
   })
   const state = root.render(<TitleScene host={host} />)

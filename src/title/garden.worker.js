@@ -1,3 +1,4 @@
+import { gardenContext } from './context.js'
 import { paintGarden } from './paint.js'
 
 let api, surface, hovered, loading = true, clouds = []
@@ -55,7 +56,15 @@ async function init(data) {
     fallback: () => fail('WebGL context lost')
   }
   send('importing')
-  const { mount } = await import('./scene.jsx')
+  // Start the download first. Bring up WebGL on the actual surface while
+  // the module is in flight. Three reuses this context on the same canvas.
+  const scene = import('./scene.jsx')
+  let gl
+  try {
+    gl = surface.getContext('webgl2', gardenContext)
+  } catch { /* Let Three attempt normal initialization on unsupported workers. */ }
+  const { mount } = await scene
+  if (gl?.isContextLost()) throw new Error('Garden context lost during import')
   send('building')
   await mount(surface, host)
 }
