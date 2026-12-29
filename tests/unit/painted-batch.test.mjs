@@ -1,13 +1,14 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Mesh, SphereGeometry } from 'three'
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, Matrix4, Mesh, SphereGeometry } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { memory } from '../../src/memory/index.js'
 import { indexPaintedBatch, mergeWithInk, weld } from '../../src/memory/paintedBatch.js'
 import { orbitDetail } from '../../src/world/orbitDetail.js'
-import { makeProp, MAT, OUTLINE } from '../../src/props/kit.js'
+import { Builder, makeProp, MAT, OUTLINE } from '../../src/props/kit.js'
 import '../../src/props/items/home.js'
+import '../../src/props/items/exterior.js'
 import '../../src/props/items/market.js'
 import { buildHouse } from '../../src/props/houses/buildHouse.js'
 import { tideSanctuary } from '../../src/world/tideSanctuary.js'
@@ -47,6 +48,29 @@ test('painted geometry preserves UVs, hard edges, vertex colours, ink and patter
       assert.ok(after < before)
     })
   } finally { memory.disposeWorld() }
+})
+
+test('title batches keep every painted triangle and ink edge with mixed geometry', () => {
+  const build = keepIndices => {
+    const k = new Builder({}, { keepIndices })
+    k.use('cottage', new Matrix4().makeScale(1.25, 1.25, 1.25), { shadow: false })
+    k.use('flowerBush', new Matrix4().makeTranslation(1, 0, 1), { flowers: 4 })
+    // Keep per-face normals and patterned UVs alongside smooth indexed parts.
+    k.add(new SphereGeometry().deleteAttribute('normal'))
+    k.add(new SphereGeometry(), [0, 1, 0], 'white', { pattern: 'grid' })
+    return k.bake(null, { shadow: false }).children
+  }
+  const original = build(false), compact = build(true)
+  assert.equal(compact.length, original.length)
+  for (const [i, mesh] of compact.entries()) {
+    assert.equal(mesh.material, original[i].material)
+    sameStream(original[i].geometry, mesh.geometry)
+  }
+  for (const material of [MAT, OUTLINE]) {
+    const layer = parts => parts.find(m => m.material === material).geometry
+    assert.equal(layer(original).index, null)
+    assert.ok(bytes(layer(compact)) < bytes(layer(original)))
+  }
 })
 
 test('the harbour pier retains its timber, ink, lamps and culling bounds', () => {

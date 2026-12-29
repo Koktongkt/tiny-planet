@@ -1,7 +1,16 @@
-import { compose } from '../props/index.js';
+import '../props/index.js';
+import { Builder } from '../props/kit.js';
 import { mat } from '../props/items/exterior.js';
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from '../home/yard.js';
 const S = HOME_S;
+
+// The title only draws these batches. Keep the source indices through
+// painting and ink, without changing editable props in the game.
+function compose(build) {
+  const k = new Builder({}, { keepIndices: true })
+  build(k)
+  return k.bake(null, { shadow: false })
+}
 // round parts of the yard's bushes and dog house: a middle sphere step (default 20x14; the daisy pots use 12x8)
 const BUSH_LO = (() => {
   const v = new URLSearchParams(location.search).get('bushlo');
