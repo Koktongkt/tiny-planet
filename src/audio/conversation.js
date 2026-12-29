@@ -165,6 +165,7 @@ export function delivery(lines, page, previous) {
   if (Object.hasOwn(giftReactions, lines?.gift)) return {feeling:giftReactions[lines.gift], level:1}
   const hint = lines?.emotions?.[page]
   if (emotions.includes(hint)) return {feeling:hint, level:1}
+  if (hint === 'soft') return {feeling:'chat', level:.86}
   if (page === (lines?.greetingPage ?? 0)) return {feeling:'hello', level:1}
   if (page === lines?.friendshipPage) return {feeling:'chat', level:.96}
 

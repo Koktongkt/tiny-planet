@@ -398,6 +398,11 @@ function pool(L, ...keys) {
   for (const k of keys) if (L[k]?.length) out.push(...L[k])
   return out.length ? out : (L.any || ['…'])
 }
+// They have already had a proper talk or two with her today: one passing remark about what they are doing.
+export function passingLine(key, ctx) {
+  const p = PROFILES[key], L = linesOf(p), own = ctx.stage && L[ctx.stage] || pool(L, ctx.period, 'any')
+  return { name: p.name, role: p.role, pages: [fresh(key, own)], greetingPage: -1 }
+}
 // returns an array of pages (strings) for one conversation
 export function buildLines(key, ctx) {
   const p = PROFILES[key] || { name: 'Villager', role: 'villager', mood: 'warm', fav: 'quiet days', lines: ['Nice weather.'] }

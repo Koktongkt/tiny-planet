@@ -139,6 +139,7 @@ test('villagers: Talk to and Give a gift share one bubble, one bubble at a time'
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(box.y).toBeGreaterThanOrEqual(0)
   expect(box.y + box.height).toBeLessThanOrEqual(800)
+  await page.waitForFunction(() => document.querySelector('.tk-rest')?.textContent === '', null, { timeout: 30_000 }) // the line has typed itself out
   await page.keyboard.press('e')
   await expect(dialog.locator('.tk-progress')).toHaveAttribute('aria-label', /^Page 2 of /)
   await dialog.getByRole('button', { name: 'Close' }).click()

@@ -2,7 +2,7 @@
 // E / tap / Enter advances, Esc or ✕ closes; gifting retains its existing G shortcut.
 // While it's open her movement keys are swallowed, the touch stick is unmounted and the villager stops and faces her.
 import * as THREE from 'three'
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { VIEW } from '../common.jsx'
 import { G, subscribe,emit } from '../game/store.js'
@@ -13,9 +13,12 @@ import { NPCS, TALK, talkActor, weatherFor, noteActivity, recentActivity, period
 import { Bubble } from '../game/prompt/WorldPrompt.jsx'
 import { placeBubble } from '../game/prompt/logic.js'
 import { placeDialogue } from './placement.js'
+import { schedule, shown } from './typing.js'
 import { REACH, talkReach } from './reach.js'
 import { Icon } from '../game/icons.jsx'
-import { buildLines, PROFILES } from './profiles.js'
+import { buildLines, passingLine, PROFILES } from './profiles.js'
+import { chatsOf, loadChats } from './chats/index.js'
+import { answer, openChat, pickChat, remember } from './chats/pick.js'
 import { HeartsBadge } from '../ui/gifts/Hearts.jsx'
 import './talk.css'
 
@@ -24,13 +27,30 @@ const NEAR = REACH, _w = new THREE.Vector3(), _h = new THREE.Vector3(), _up = ne
 const modal = () => !!(G.ui.panel || G.ui.place || G.ui.fish || G.ui.crafting)
 function close(finished = false) {
   if (!TALK.open) return
+  // a talk they only wanted heard counts once she has heard it to the end
+  if (finished === true && TALK.lines.chat && TALK.lines.chose === undefined && window.__sb) { remember(memoryOf(TALK.open.key, window.__sb), TALK.lines, G.s.day || 0); emit() }
   TALK.farewell = finished === true ? TALK.open.key : null
   TALK.open.w.talking = false; TALK.open = null; TALK.lines = null; setHideStick(false); bump() }
+// what they remember of their talks with her, kept on the friendship (docs/characters/village-talk.md)
+const memoryOf = (key, sb) => { const f = sb.Fr.friendOf(G.s.friends, key); return f.chats ||= {} }
+function conversation(key, ctx, day, sb) {
+  const chats = chatsOf(key); if (!chats || !sb) return null
+  const friend = G.s.friends.list[key]
+  const chat = pickChat(key, chats, { ...ctx, day, recent: ctx.recent?.kind, hearts: friend?.hearts || 0 }, friend?.chats)
+  return chat ? openChat(PROFILES[key], chat) : passingLine(key, ctx)
+}
+function reply(i) {
+  const L = TALK.lines, next = TALK.open && replying() && answer(L, i); if (!next) return
+  if (window.__sb) remember(memoryOf(TALK.open.key, window.__sb), next, G.s.day || 0)
+  TALK.lines = next; TALK.page++; TALK.choice = 0; emit(); bump()
+}
+const replying = () => !TYPING.finish && !!TALK.lines?.replies && TALK.page === TALK.lines.pages.length - 1 // they have finished and it is her turn
 function open(npc) {
   const rot = window.__rot || { a: 0.4 }
   const sb = window.__sb, friendship = sb?.Fr.heartLine(G.s.friends.list[npc.key])
-  const L = buildLines(npc.key, { period: periodAt(rot.a), weather: weatherFor(G.s.day || 0), recent: recentActivity(), stage: npc.stage, friendship })
-  TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
+  const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, friendship }
+  const L = conversation(npc.key, ctx, day, sb) || buildLines(npc.key, ctx)
+  TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; TALK.choice = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
 }
 // Stage B gifts: G near a villager or the Gift button in the dialogue opens Studio's GiftPicker (systems/Panels.jsx)
 function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.openGift(npc.key) }
@@ -38,7 +58,10 @@ function gift(npc) { if (!npc || !window.__sb) return; close(); window.__sb.open
 if (typeof window !== 'undefined') window.__sbSay = (key, r) => { const npc = talkActor(key); if (!npc) return
   const p = PROFILES[key] || {}, say = { love: `Oh! For me? I love this!`, like: `How thoughtful. Thank you!`, neutral: `Oh… thank you, I suppose.`, dislike: `Hmm. That's… not really for me.` }[r.kind]
   TALK.farewell = null; TALK.open = npc; TALK.lines = { name: p.name || 'Villager', role: p.role || '', gift: r.kind, greetingPage: -1, emotions: [r.emotion], pages: [r.line||say] }; TALK.page = 0; npc.w.talking = true; setHideStick(true); bump() }
-function advance() { if (!TALK.open) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close(true) }
+// A line types itself out; the first press shows all of it.
+const TYPING = { finish: null }
+const hurry = () => { const f = TYPING.finish; f?.(); return !!f }
+function advance() { if (!TALK.open || hurry() || replying()) return; if (TALK.page < TALK.lines.pages.length - 1) { TALK.page++; bump() } else close(true) }
 if (typeof window !== 'undefined') window.__openTalk = () => { const n = TALK.near || (window.__npcs || []).find(c => c.ready && c.obj); if (n) open(n) }
 const subs = new Set(); function bump() { for (const f of subs) f(); emitNear() } // + the phone Gather button's glow
 function useTalk() { const [, f] = useState(0); useEffect(() => { const g = () => f(x => x + 1); subs.add(g); return () => subs.delete(g) }, []) }
@@ -54,6 +77,11 @@ export function Talk({ P }) {
         if (e.code === 'Tab') return
         const button = ['Enter', 'Space'].includes(e.code) && e.target?.closest?.('.tk-box button')
         if (button) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) button.click(); return }
+        if (replying()) {
+          const n = TALK.lines.replies.length, digit = /^(?:Digit|Numpad)([1-3])$/.exec(e.code), step = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? n - 1 : 0
+          const pick = digit ? digit[1] - 1 : ['KeyE', 'Enter', 'Space'].includes(e.code) ? TALK.choice : -1
+          if (step || pick >= 0) { e.preventDefault(); e.stopImmediatePropagation(); if (step) { TALK.choice = (TALK.choice + step) % n; bump() } else if (!e.repeat) reply(pick); return }
+        }
         if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); advance(); return }
         if (e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); return }
         if (e.code === 'KeyG') { e.preventDefault(); e.stopImmediatePropagation(); gift(TALK.open); return }
@@ -78,7 +106,7 @@ export function Talk({ P }) {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = talkReach(c, P.n, _w.distanceTo(P.wPos)); if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = talkReach(c, P.n, _w.distanceTo(P.wPos)); if (d < 3) loadChats(c.key); if (d < bd) { bd = d; best = c } }
     // The keeper can be behind the counter. Use the serving edge for reach
     // and the character's actual head for the shared dialogue overlay.
     if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&TALK.keeper?.ready){
@@ -121,6 +149,23 @@ export function Talk({ P }) {
 }
 const BUBBLE = { el: null, box: null, sb: false }
 
+const still = () => G.s.settings?.reduceMotion || matchMedia('(prefers-reduced-motion:reduce)').matches
+// The whole line is laid out from the start and a screen reader gets it in one piece, so the box never grows while it types.
+function Typed({ text }) {
+  const said = useRef(null), rest = useRef(null)
+  useLayoutEffect(() => {
+    const show = n => { said.current.textContent = text.slice(0, n); rest.current.textContent = text.slice(n) }
+    if (still()) { show(text.length); return }
+    const times = schedule(text), start = performance.now()
+    let n = 0, frame = 0
+    const finish = () => { cancelAnimationFrame(frame); show(text.length); TYPING.finish = null; bump() }
+    const tick = () => { const now = shown(times, (performance.now() - start) / 1000, n); if (now === text.length) return finish(); if (now !== n) show(n = now); frame = requestAnimationFrame(tick) }
+    show(0); TYPING.finish = finish; frame = requestAnimationFrame(tick); bump()
+    return () => { cancelAnimationFrame(frame); if (TYPING.finish === finish) TYPING.finish = null }
+  }, [text])
+  return <><span className="tk-read">{text}</span><span aria-hidden="true"><span ref={said} /><span ref={rest} className="tk-rest" /></span></>
+}
+
 // The same unscaled wrapper anchors both states; the card (not the wrapper) respects HUD zoom.
 export function TalkOverlay() {
   useTalk()
@@ -133,7 +178,7 @@ export function TalkOverlay() {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const last = chatting && pg === L.pages.length - 1
+  const last = chatting && pg === L.pages.length - 1, replies = chatting && last && L.replies, yours = chatting && L.yours?.[pg]
   const friend = chatting && window.__sb && window.__sb.friend(TALK.open.key)
   const action = fn => e => { e.stopPropagation(); fn() }
   return <div className={'tp-ui tk-host' + (chatting ? ' tk-talking' : '')}>
@@ -145,10 +190,16 @@ export function TalkOverlay() {
           {friend && <button type="button" className="tk-gift" aria-label="Give a gift" title={TOUCH ? 'Give a gift' : 'Give a gift (G)'} onClick={action(() => gift(TALK.open))}><Icon id="gift" size={22} /><span>Gift</span></button>}
           <button type="button" className="tk-x" aria-label="Close" title="Close (Esc)" onClick={action(close)}>×</button>
         </header>
-        <p aria-live="polite"><span key={pg}>{L.pages[pg]}</span></p>
+        {yours && <div className={'tk-yours' + (yours.act ? ' tk-did' : '')}>{yours.you || yours.act}</div>}
+        <p aria-live="polite"><Typed key={pg + L.pages[pg]} text={L.pages[pg]} /></p>
+        {replies && <div className={'tk-replies' + (TYPING.finish ? ' tk-wait' : '')} role="group" aria-label="Your reply">
+          {replies.map((r, i) => <button key={r.you || r.act} type="button" className={'tk-reply' + (r.act ? ' tk-act' : '') + (!TOUCH && i === TALK.choice ? ' on' : '')}
+            onPointerEnter={() => { if (!TOUCH && TALK.choice !== i) { TALK.choice = i; bump() } }} onClick={action(() => reply(i))}>
+            {r.you || r.act}</button>)}
+        </div>}
         <footer className="tk-footer">
           <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>
-            {L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
+            {!L.chat && L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
           </div>
           {TALK.open?.key==='scholar'&&<button type="button" className="tk-gift" onClick={action(()=>{
             close()
@@ -164,10 +215,10 @@ export function TalkOverlay() {
             G.ui.panel='together'
             emit()
           })}>Together</button>}
-          <button type="button" className="tk-more" onClick={action(advance)}>
+          {!replies && <button type="button" className="tk-more" onClick={action(advance)}>
             {!TOUCH && <span className="tk-key" aria-hidden="true">E</span>}
             <span>{last ? 'Goodbye' : 'Continue'}</span><span className="tk-chevron" aria-hidden="true">▸</span>
-          </button>
+          </button>}
         </footer>
       </div> : TALK.near && <Bubble key={TALK.near.key + (BUBBLE.sb ? '+g' : '')} icon="talk" verb="Talk to" name={(PROFILES[TALK.near.key] || {}).name || 'Villager'}
         alt={BUBBLE.sb ? { key: 'G', icon: 'gift', verb: 'Give a gift' } : null} onAct={() => open(TALK.near)} onAlt={() => gift(TALK.near)} />}
