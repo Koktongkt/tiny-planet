@@ -49,10 +49,10 @@ export function fishPose(F, B, st, dt, t, L) {
     if(st.act!=='sit')st.footBack = wind * (1 - snap)
   } else if (P === 'wait') { rp = 0.45 + 0.04 * Math.sin(t * 1.7); head = 0.1 + 0.02 * Math.sin(t * 0.7)+.055*(F.nibble||0);rp-=.075*(F.nibble||0) }
   else if (P === 'bite') { const yank = .14* Math.exp(-k*6)+.035*Math.sin(t*8); rp = 0.2 - yank; lean = 0.1; head = 0.16; upR = -1.0; foR = -0.45; mood = 'wow' }
-  else if (P === 'reel' || P === 'lift') { // braced; the rod answers the thumb's side pull, the fish's weight and each turn of the reel
+  else if (P === 'reel' || P === 'lift') { // braced; the rod answers the thumb's side pull and each turn of the reel. Under load she lifts the butt, so the tip is dragged down into an arc
     const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),back=Math.max(0,H.drag||0),high=Math.max(0,-(H.drag||0)),pulled=(H.out||0)*(1-back),work=Math.min(1,Math.abs(lean2)+H.yank+back+high)
     const shake=H.run?(H.run.stamina??1)*.035*Math.sin(t*23):0 // the fish's own beats come up the rod
-    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); ry=-.72*lean2+((F.fx??.5)-.5)*.28
+    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.78*Math.max(0,Math.min(1.1,H.flex?.x||0))+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); ry=-.72*lean2+((F.fx??.5)-.5)*.28
     lean=-.05-.17*work-.12*back+.13*pulled+.02*beat; twist=-.42*lean2+.12; head=.05-.05*H.yank
     upR=-.95-.4*H.yank-.12*work-.35*high; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
     mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
@@ -86,9 +86,9 @@ export function rodGeo(id='willow') {
   if(cache.has(id))return cache.get(id)
   const {shaft,wrap,trim,grip,bands}=rods[id]
   const col = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(n), 1)); g.deleteAttribute('uv'); return g.toNonIndexed() }
-  const cyl = (r0, r1, len, z0, hex, seg = 8) => { const g = new THREE.CylinderGeometry(r1, r0, len, seg, 1); g.rotateX(Math.PI / 2); g.translate(0, 0, z0 + len / 2); return col(g, hex) }
+  const cyl = (r0, r1, len, z0, hex, seg = 8, rows = 1) => { const g = new THREE.CylinderGeometry(r1, r0, len, seg, rows); g.rotateX(Math.PI / 2); g.translate(0, 0, z0 + len / 2); return col(g, hex) }
   const parts=[cyl(.0068,.006,.074,-.037,grip),cyl(.007,.007,.006,-.04,trim),
-    cyl(.0062,.005,.029,.034,wrap),cyl(.0047,.00165,ROD_L-.063,.063,shaft,12)]
+    cyl(.0062,.005,.029,.034,wrap),cyl(.0047,.00165,ROD_L-.063,.063,shaft,8,10)] // rows along the shaft, so it can bend
   for(let i=0;i<bands;i++){
     const z=.064+i*(ROD_L-.08)/(bands-1), r=.00535-.003*i/(bands-1)
     parts.push(cyl(r,r,.011,z,wrap),cyl(r+.0002,r+.0002,.003,z+.011,trim))
@@ -147,7 +147,8 @@ function flexRod(FS,F,H,B,L){
   // Bend toward the float by how hard the line pulls. On the cast the tip lags behind the snap.
   let amount=0
   const P=F.phase
-  if(P==='reel'||P==='lift')amount=.025+.13*(F.tension||0)+.05*H.yank
+  if(H.flex&&P!=='cast'&&P!=='ready')amount=(P==='reel'||P==='lift'?.022:0)+.185*H.flex.x // the rod is a spring: it gives, and whips back (systems/handline.js)
+  else if(P==='reel'||P==='lift')amount=.025+.13*(F.tension||0)+.05*H.yank
   else if(P==='bite')amount=.035
   else if(P==='caught')amount=.045+.075*Math.min(1,(H.size||10)/70)+.018*struggle(F.t||0)*Math.sin((F.t||0)*21)
   if(P==='cast')_pull.set(0,1,0),amount=.075*H.power*Math.max(0,1-Math.abs(F.k-.53)/.1)
@@ -229,7 +230,7 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     _f.copy(_b).sub(FS.tgt).projectOnPlane(_up)
     FS.tgt.addScaledVector(_f,haul*session.prog-.3*(session.out||0)*(.35+.65*session.prog))
     _f.cross(_up).normalize()
-    FS.tgt.addScaledVector(_f,(session.fx-.5)*.29)
+    FS.tgt.addScaledVector(_f,(session.fx-.5)*.36)
     if(sp?.surface&&planetRef.current)keepAfloat(FS.tgt,sp)
   }
   if (P === 'cast' || P === 'ready') { const fly = THREE.MathUtils.clamp((k-.56)/.37,0,1)
