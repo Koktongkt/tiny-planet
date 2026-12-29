@@ -18,19 +18,19 @@ jobs:
       contents: read
       actions: read
     outputs:
-      reuse: ${{ steps.previous.outputs.reuse }}
+      skip_browser: ${{ steps.previous.outputs.skip_browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       # Let Git abort a stalled transfer so checkout can retry inside the step budget.
-      - &checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         timeout-minutes: 4
-        env:
+        env: &transfer
           GIT_HTTP_LOW_SPEED_LIMIT: '1024'
           GIT_HTTP_LOW_SPEED_TIME: '45'
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -44,14 +44,15 @@ jobs:
         run: npm run build
       - name: Startup gzip budget (no browser)
         run: npm run perf:budget -- --startup-only
-      - name: Identify the tested merge and check for matching browser results
+      - name: Check changed paths and previous browser results
         id: previous
         if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.head.repo.full_name == github.repository)
         env:
+          FULL_REGRESSION: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.body, '[full regression]') }}
           GH_TOKEN: ${{ github.event_name == 'push' && github.token || '' }}
         run: node tools/ci-browser-results.mjs
       - uses: actions/upload-artifact@v4
-        if: steps.previous.outputs.reuse != 'true'
+        if: steps.previous.outputs.skip_browser != 'true'
         with:
           name: ci-build
           path: dist/
@@ -67,7 +68,7 @@ jobs:
 
   essential-smoke:
     name: Essential smoke (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.total }})
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && needs.check.outputs.reuse != 'true')
+    if: (github.event_name == 'pull_request' || github.event_name == 'push') && needs.check.outputs.skip_browser != 'true'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -82,7 +83,12 @@ jobs:
           - { project: mobile, shard: 1, total: 2 }
           - { project: mobile, shard: 2, total: 2 }
     steps:
-      - *checkout
+      - &checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 4
+        env: *transfer
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/browser-check
       - name: Essential gameplay smoke tests
         run: npm run test:smoke -- --project=${{ matrix.project }} --grep @quick --fully-parallel --workers=1 --shard=${{ matrix.shard }}/${{ matrix.total }}
@@ -101,7 +107,7 @@ jobs:
 
   critical-render:
     name: Critical performance (${{ matrix.device }}.${{ matrix.view }})
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && needs.check.outputs.reuse != 'true')
+    if: (github.event_name == 'pull_request' || github.event_name == 'push') && needs.check.outputs.skip_browser != 'true'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -131,7 +137,7 @@ jobs:
           retention-days: 7
 
   mobile-memory:
-    if: github.event_name != 'push' || needs.check.outputs.reuse != 'true'
+    if: needs.check.outputs.skip_browser != 'true'
     name: Mobile memory (${{ matrix.suite }})
     needs: check
     runs-on: ubuntu-latest

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { identity, verifiedRun, required } from '../../tools/ci-browser-results.mjs'
+import { isolatedChanges, identity, verifiedRun, required } from '../../tools/ci-browser-results.mjs'
 
 const tree = '1'.repeat(40), base = '2'.repeat(40), head = '3'.repeat(40)
 const header = `tree ${tree}\nparent ${base}\nparent ${head}\nauthor CI\n\nMessage\nparent ${tree}`
@@ -61,5 +61,16 @@ test('no individual check, shard, view or memory job can be missing or skipped',
     assert.equal(await lookup({ jobs }), undefined)
     jobs.push({ name, conclusion: 'skipped' })
     assert.equal(await lookup({ jobs }), undefined)
+  }
+})
+
+test('only a complete list of isolated guides and unit specs may bypass browser checks', () => {
+  const safe = ['README.md', 'docs/characters/example.md', 'tests/unit/walk.test.mjs']
+  assert.ok(isolatedChanges(safe))
+  assert.equal(isolatedChanges([]), false)
+  for (const path of ['src/game.js', 'src/README.md', 'tests/unit/timing.mjs', 'tests/unit/fixtures/test.json',
+    'docs/guide.js', 'tests/smoke/game.spec.js', 'package-lock.json', '.github/workflows/ci.yml',
+    'public/a.md', 'src/old.js\nREADME.md', 'docs/../src/app.md']) {
+    assert.equal(isolatedChanges([...safe, path]), false, path)
   }
 })

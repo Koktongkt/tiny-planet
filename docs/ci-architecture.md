@@ -4,6 +4,8 @@
 
 On PR #287 the five desktop gameplay tests took 20.3 minutes on one software-rendering runner. The whole check took about 23 minutes. The same tests now run on four independent desktop runners. The three mobile tests run on two. GitHub queue times and the slowest browser job determine elapsed time. More runners can increase total billed minutes.
 
+Measured from the first CI job start to the last finish, excluding queue time before the first runner and the separate Pages workflow. [PR #287](https://github.com/Koktongkt/tiny-planet/actions/runs/52337171875) took 22m 59s across seven jobs. The [first split run](https://github.com/Koktongkt/tiny-planet/actions/runs/52417248700) took 10m 51s across eleven jobs. Total CI job time went from about 53 to 56 minutes. Both runs passed all eight quick cases. The commits and runner speeds differ, so use this comparison as a guide.
+
 ## Checks and triggers
 
 | Job | PR / push to main | Nightly / manual |
@@ -15,9 +17,15 @@ On PR #287 the five desktop gameplay tests took 20.3 minutes on one software-ren
 | Full smoke (8 desktop shards, 2 mobile shards) | No | Every smoke test |
 | Full rendering (one runner per device) | No | All nine budget views |
 
+### Which changes need a browser?
+
+Every PR and push to main runs lint, all unit tests, the production build and the startup size check. On same-repository PRs into main and on main pushes, `check` compares the checked-out commit to the event base. If the base is its first parent and every changed path is a Markdown guide in the repository root or under `docs/`, or a standalone `tests/unit/*.test.mjs` spec, the build checks suffice. A PR with `[full regression]` still runs everything. Check both paths of a rename. Shared fixtures, helpers, browser tests, workflows, game assets and mixed changes take the usual route. Empty, forced or uncertain comparisons never qualify.
+
+The rules below apply to all other changes.
+
 ### Reusing verified browser results on main
 
-Every PR runs the quick browser checks. A push to main always runs lint, all unit tests, the production build and the startup size check. [The reuse check](../tools/ci-browser-results.mjs) skips repeat browser work only for a normal two-parent merge of a verified same-repository PR into main.
+[The reuse check](../tools/ci-browser-results.mjs) skips repeat browser work only for a normal two-parent merge of a verified same-repository PR into main.
 
 1. Read the Git tree and both ordered parents directly from the shallow checkout. Fingerprint them together with the paths and bytes under `dist/`. Store this proof and run attempt in the startup report artifact name for seven days.
 2. On main, require the previous main tip as first parent. Look up the most recent CI pull request run on the second parent. Require the same repository, a successful run, the matching unexpired proof and all eleven successful jobs from that attempt. Only metadata is read. The job summary links to the reused run.
