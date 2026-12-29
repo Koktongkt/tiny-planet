@@ -117,7 +117,14 @@ const smoke = Array.from({
   yard.add(m);
   return m;
 });
+// Only the title has occasional visitors. Keep its initially empty group
+// in the scene so the first visit can use exactly the same path and rig.
+function GardenCat() {
+  React.useLayoutEffect(() => { performance.mark('tp:garden-cat-mounted') }, [])
+  return <Quadruped cfg={CAT_CFG} st={cat} />
+}
 function TitleScene({ host }) {
+  const [hasCat, setHasCat] = React.useState(false)
   const {
     camera,
     advance,
@@ -126,6 +133,7 @@ function TitleScene({ host }) {
   } = useThree();
   React.useEffect(() => animateTitle({
     host, world,
+    inviteCat: () => setHasCat(true),
     visitor,
     cat,
     grove,
@@ -143,7 +151,7 @@ function TitleScene({ host }) {
     watercolor
   }), []);
   return <><hemisphereLight args={['#fff9eb', '#ffe7dc', 1.96]} /><directionalLight position={[-4, 5, 4]} intensity={1.12} color="#fff0d1" />
- <primitive object={world}><primitive object={base} /><primitive object={yard} /><group position={[-.151, .018, 1.12]} scale={1.43} rotation-y={.08}><ChibiHer st={st} /></group><group position={[.205, .015, 1.215]} rotation-y={-1.1} scale={1.36}><Quadruped cfg={DOG_CFG} st={pet} /></group><primitive object={visitor}><Quadruped cfg={CAT_CFG} st={cat} /></primitive></primitive></>;
+ <primitive object={world}><primitive object={base} /><primitive object={yard} /><group position={[-.151, .018, 1.12]} scale={1.43} rotation-y={.08}><ChibiHer st={st} /></group><group position={[.205, .015, 1.215]} rotation-y={-1.1} scale={1.36}><Quadruped cfg={DOG_CFG} st={pet} /></group><primitive object={visitor}>{hasCat && <GardenCat />}</primitive></primitive></>;
 }
 export async function mount(canvas, host) {
   const { HemisphereLight, DirectionalLight, Group, Mesh, TorusGeometry, BoxGeometry } = THREE

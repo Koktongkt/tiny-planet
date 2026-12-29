@@ -70,7 +70,7 @@ collectible beyond a solid and confirm that its prompt and handoff still work.
 | --- | --- | --- |
 | [Player walk audit](../tools/player-walk-audit.mjs) | Projects the live scenery onto player steps, checks escape from corners and tests each pickup approach. Review `noAccess` for objects inside water or other solid surfaces. | With the production preview running, `BASE_URL=http://localhost:4173/ node tools/player-walk-audit.mjs` |
 | `tests/unit/blockers.test.mjs` | the maths: routes go round, push-out leaves nothing inside, usable rules, pace trimming | `npm run test:unit` |
-| `tests/smoke/footprints.spec.js` (`@quick`, runs on every PR) | every villager's plan spots, every routed walk between consecutive spots, every pace line, the path loop, pet spots (`window.__planAudit()`) | `npm run build && npm run test:smoke -- -g footprints` |
+| `tests/smoke/footprints.spec.js` (`@quick`, see [CI Phase E](ci-architecture.md#which-changes-need-a-browser)) | every villager's plan spots, every routed walk between consecutive spots, every pace line, the path loop, pet spots (`window.__planAudit()`) | `npm run build && npm run test:smoke -- -g footprints` |
 | `tools/footprint-audit.mjs` | the real thing: plays every villager through a few in-game days at 40x speed and checks every footstep (`?footprints`, `window.__footprintAudit()`) | `npm run dev`, then `npm run audit:footprints` |
 
 The live audit prints `hits` (steps inside a blocker: must be 0), `pushes` deeper than a 3 cm scrape (a routine

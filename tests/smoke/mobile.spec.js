@@ -1,6 +1,6 @@
 // iPhone 13 smoke: touch pads up, stick walks and faces the way she goes, minimap clear of the pads.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot, playerN, angDeg, startFacingSampler, facingStats } from './helpers.js'
+import { watchErrors, boot, playerN, angDeg, startFacingSampler, facingStats, expectTitleOrder } from './helpers.js'
 const box = (b) => b && [b.x, b.y, b.x + b.width, b.y + b.height]
 const overlap = (a, b) => a && b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]
 
@@ -65,6 +65,7 @@ test('first indoor movement after Start', { tag: '@quick' }, async ({ page, cont
     return playerMeshes
   })).toBeGreaterThan(0)
   await expect(page.locator('#ld.live')).toBeVisible()
+  await expectTitleOrder(page)
   await expect(page.locator('#go')).toHaveAccessibleName('Start the game')
   await expect(page.locator('#wait')).toBeHidden()
   await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')

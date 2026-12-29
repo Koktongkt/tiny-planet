@@ -43,6 +43,19 @@ function linksFrom(file) {
   return [...read(file).matchAll(/\]\(([^)\s]+)\)/g)].map(([, path]) => new URL(path, base))
 }
 
+test('shared project instructions and guides lead every editor to CI Phase E', () => {
+  const guide = 'docs/ci-architecture.md'
+  const target = new URL('../../' + guide + '#which-changes-need-a-browser', import.meta.url)
+  for (const file of ['AGENTS.md', 'README.md', 'docs/README.md', 'docs/blocking-framework.md', 'docs/memory-framework.md']) {
+    assert.ok(linksFrom(file).some(link => link.href === target.href), file + ' must link to CI Phase E')
+  }
+  const phase = read(guide).split(/^### Which changes need a browser\?$/m)[1]?.split(/^##+ /m)[0]
+  assert.match(phase ?? '', /CI Phase E/)
+  for (const path of ['tools/ci-browser-results.mjs', 'tests/unit/ci-browser-results.test.mjs']) {
+    assert.ok(linksFrom(guide).some(link => link.pathname.endsWith('/' + path)), 'Missing link to ' + path)
+  }
+})
+
 test('project, builder and CI guides point to the same A–D checklist', () => {
   const target = new URL('../../docs/memory-framework.md#memory-checklist', import.meta.url)
   for (const file of ['README.md', ...memoryGuides]) {

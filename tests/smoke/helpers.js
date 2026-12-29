@@ -9,6 +9,12 @@ export function watchErrors(page) {
   page.on('console', m => { if (m.type() === 'error' && !IGNORE.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)) })
   return { errs, check: () => expect(errs, errs.join('\n')).toEqual([]) }
 }
+export async function expectTitleOrder(page) {
+  const expected = ['tp:title-visible', 'tp:garden-interactive', 'tp:world-start']
+  const marks = await page.evaluate(names => performance.getEntriesByType('mark')
+    .map(mark => mark.name).filter(name => names.includes(name)), expected)
+  expect(marks).toEqual(expected)
+}
 // load a game URL and wait for the first scene frame, the loader gone and the game layer up
 export async function boot(page, qs = '?enter&nosave&t=day') {
   // Request the same fastboot path on desktop and touch. The default touch startup

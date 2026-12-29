@@ -1,22 +1,14 @@
 // Small kit for the chibi pets' smooth parts (round 10): soft-blended shapes described as signed distance functions,
 // turned into one smooth mesh each, and the pets' fur shader with a coat pattern spliced in. Used by Pip's head and body.
 import * as THREE from 'three'
+import { hitOf } from './shapeSampling.js'
 import { memory } from '../memory/index.js'
 import { fur, CEL_U } from '../GhibliPerson.jsx'
 
 export const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2]; return (Math.sqrt(a * a + b * b + d * d) - 1) * Math.min(r[0], r[1], r[2]) }
-export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
+export { hitOf, smin } from './shapeSampling.js'
 export const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 export const gradOf = (sdf) => (x, y, z, out) => { const e = 1e-3; return out.set(sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)).normalize() }
-// first surface crossing along a ray (o + t d), or null
-export const hitOf = (sdf) => (o, d, t0, t1, step = 0.01) => {
-  const at = (t) => sdf(o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t)
-  let prev = t0, sp = at(t0)
-  for (let t = t0 + step; t <= t1; t += step) { const s = at(t)
-    if (Math.sign(s) !== Math.sign(sp)) { let a = prev, b = t; for (let n = 0; n < 20; n++) { const m = (a + b) / 2; if (Math.sign(at(m)) === Math.sign(sp)) a = m; else b = m } return (a + b) / 2 }
-    prev = t; sp = s }
-  return null
-}
 // Mesh a (roughly star-shaped) SDF: shoot each sphere-vertex direction from an inside point out to the surface
 // (origin(d) may move the start point for awkward lobes like ears), weld, then relax: move each vertex toward its
 // neighbours' average and project it back onto the surface, which evens out the spacing. Normals from the gradient.

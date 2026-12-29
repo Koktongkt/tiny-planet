@@ -7,7 +7,8 @@ import * as THREE from 'three'
 import React from 'react'
 import { movingSurface, tailMotion } from './pipExpression.js'
 import { OUT } from '../home/kit.jsx'
-import { ell, smin, starMesh, patchFur } from './sdfKit.js'
+import { starMesh, patchFur } from './sdfKit.js'
+import { ellipsoid, legField, smin } from './shapeSampling.js'
 
 // ---------- torso, in body units (the rig scales x, y, z by cfg.body = half-width, half-height, half-length) ----------
 const T = { barrel: [[0, 0, 0], [0.92, 0.88, 0.98]], chest: [[0, 0.04, 0.5], [0.9, 0.96, 0.6]], rump: [[0, 0.06, -0.5], [0.94, 0.9, 0.58]], haunch: [[0.44, -0.14, -0.46], [0.56, 0.68, 0.52]], k: 0.3 }
@@ -15,10 +16,14 @@ const T = { barrel: [[0, 0, 0], [0.92, 0.88, 0.98]], chest: [[0, 0.04, 0.5], [0.
 // The animated leg carries on from inside the root's lower end. Positions match the leg groups in DogBody.
 export const ROOT = { y: -0.8, r: [0.32, 0.33, 0.235], k: 0.22, front: [0.5, 0.52], hind: [0.54, -0.5] }
 const ROOTS = [[ROOT.front[0], ROOT.front[1], 1], [-ROOT.front[0], ROOT.front[1], 1], [ROOT.hind[0], ROOT.hind[1], 1.08], [-ROOT.hind[0], ROOT.hind[1], 1.08]]
-const tsdf = (x, y, z) => { let d = smin(ell(x, y, z, ...T.barrel), ell(x, y, z, ...T.chest), T.k); d = smin(d, ell(x, y, z, ...T.rump), T.k)
-  const [c, r] = T.haunch; d = smin(d, Math.min(ell(x, y, z, c, r), ell(x, y, z, [-c[0], c[1], c[2]], r)), 0.2)
-  let rt = 9; for (const [lx, lz, k] of ROOTS) rt = Math.min(rt, ell(x, y, z, [lx, ROOT.y, lz], [ROOT.r[0] * k, ROOT.r[1], ROOT.r[2] * k]))
-  return smin(d, rt, ROOT.k) }
+const barrel = ellipsoid(T.barrel), chest = ellipsoid(T.chest), rump = ellipsoid(T.rump)
+const haunch = ellipsoid(T.haunch), legRoots = legField(ROOT, 1.08)
+const tsdf = (x, y, z) => {
+  let d = smin(barrel(x, y, z), chest(x, y, z), T.k)
+  d = smin(d, rump(x, y, z), T.k)
+  d = smin(d, haunch(Math.abs(x), y, z), 0.2)
+  return smin(d, legRoots(x, y, z), ROOT.k)
+}
 // rays aimed at a leg root start from inside it, so the lobes are sampled head-on
 const torsoGeo = (() => { const C = [0, 0, 0], RD = ROOTS.map(([x, z]) => { const v = new THREE.Vector3(x, ROOT.y - 0.2, z).normalize(); return [v, [x, ROOT.y + 0.15, z]] })
   const origin = (d) => { for (const [v, o] of RD) { const w = d[0] * v.x + d[1] * v.y + d[2] * v.z; if (w > 0.93) { const k = Math.min(1, (w - 0.93) / 0.05); return [o[0] * k, o[1] * k, o[2] * k] } } return C }

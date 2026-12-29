@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { watchErrors } from './helpers.js'
+import { expectTitleOrder, watchErrors } from './helpers.js'
 
 test('the start button waits for house and critical startup work before revealing the room', { tag: '@quick' }, async ({ page }) => {
   // SwiftShader CI startup is about 4 min and still climbing. The 240s suite default left no headroom
@@ -22,6 +22,7 @@ test('the start button waits for house and critical startup work before revealin
   expect(bakedVillagers, 'fastboot bakes no villager before ready').toEqual([])
   expect(state.marks.villagers, 'the villagers stage is not a reveal gate').toBeUndefined()
   await expect(page.locator('#ld.live')).toBeVisible()
+  await expectTitleOrder(page)
   await expect(page.locator('#go')).toHaveAccessibleName('Start the game')
   await expect(page.locator('#wait')).toBeHidden()
   await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')

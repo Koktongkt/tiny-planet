@@ -7,19 +7,27 @@ import * as THREE from 'three'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { OUT } from '../home/kit.jsx'
-import { ell, smin, starMesh, patchFur } from './sdfKit.js'
+import { starMesh, patchFur } from './sdfKit.js'
+import { ellipsoid, legField, smin, catTemplate } from './shapeSampling.js'
 import { legGeo, legOut } from './shibaBody.jsx'
 
 // ---------- torso, in body units (the rig scales x, y, z by cfg.body) ----------
 const T = { barrel: [[0, 0, 0], [0.9, 0.86, 1.0]], chest: [[0, 0.06, 0.52], [0.86, 0.94, 0.56]], rump: [[0, 0.02, -0.52], [0.92, 0.88, 0.56]], ruff: [[0, -0.12, 0.8], [0.5, 0.5, 0.32]], k: 0.3 }
 export const CROOT = { y: -0.8, r: [0.3, 0.33, 0.21], k: 0.22, front: [0.5, 0.58], hind: [0.5, -0.58] }
 const ROOTS = [[CROOT.front[0], CROOT.front[1]], [-CROOT.front[0], CROOT.front[1]], [CROOT.hind[0], CROOT.hind[1]], [-CROOT.hind[0], CROOT.hind[1]]]
-const tsdf = (x, y, z) => { let d = smin(ell(x, y, z, ...T.barrel), ell(x, y, z, ...T.chest), T.k); d = smin(d, ell(x, y, z, ...T.rump), T.k); d = smin(d, ell(x, y, z, ...T.ruff), 0.18) // fluffy chest
-  let rt = 9; for (const [lx, lz] of ROOTS) rt = Math.min(rt, ell(x, y, z, [lx, CROOT.y, lz], CROOT.r))
-  return smin(d, rt, CROOT.k) }
-const torsoGeo = (() => { const C = [0, 0, 0], RD = ROOTS.map(([x, z]) => { const v = new THREE.Vector3(x, CROOT.y - 0.2, z).normalize(); return [v, [x, CROOT.y + 0.15, z]] })
+const barrel = ellipsoid(T.barrel), chest = ellipsoid(T.chest), rump = ellipsoid(T.rump)
+const ruff = ellipsoid(T.ruff), legRoots = legField(CROOT)
+const tsdf = (x, y, z) => {
+  let d = smin(barrel(x, y, z), chest(x, y, z), T.k)
+  d = smin(d, rump(x, y, z), T.k)
+  d = smin(d, ruff(x, y, z), 0.18)
+  return smin(d, legRoots(x, y, z), CROOT.k)
+}
+export const prepareCatBody = catTemplate(() => {
+  const C = [0, 0, 0], RD = ROOTS.map(([x, z]) => { const v = new THREE.Vector3(x, CROOT.y - 0.2, z).normalize(); return [v, [x, CROOT.y + 0.15, z]] })
   const origin = (d) => { for (const [v, o] of RD) { const w = d[0] * v.x + d[1] * v.y + d[2] * v.z; if (w > 0.93) { const k = Math.min(1, (w - 0.93) / 0.05); return [o[0] * k, o[1] * k, o[2] * k] } } return C }
-  return starMesh(tsdf, { C, w: 72, h: 56, step: 0.008, far: 2.2, relax: 6, origin }) })()
+  return starMesh(tsdf, { C, w: 72, h: 56, step: 0.008, far: 2.2, relax: 6, origin })
+})
 const TORSO_GLSL = `vec3 p = vO; float ax = abs(p.x), w;
   // chest ruff: a near-white fluffy bib, a V pointing down the chest with spiky fur-tuft edges and a thin tan line
   float teeth = 0.1*abs(fract(ax*6. + .25) - .5)*2.;
@@ -47,6 +55,7 @@ const LEG_GLSL = `float d = -0.3 - vO.y; float w = fwidth(d)*1.2 + 1e-4; base = 
 const legMat = (c) => patchFur((c.coat || 'mochi')+'Leg', c.col.main, { glsl: LEG_GLSL, decl: 'uniform vec3 uDark;', uniforms: { uDark: { value: new THREE.Color(c.col.sock) } } })
 
 export function CatBody({ c, set, legs }) {
+  const torsoGeo = prepareCatBody()
   const [bw, bh, bl] = c.body, L = c.legH + bh * 0.2, tm = torsoMat(c), lm = legMat(c)
   const cut = -(bh * (-CROOT.y + CROOT.r[1] - 0.35 - 0.08)) / L // just above the bottom of the torso's leg root, in leg units
   return <>
