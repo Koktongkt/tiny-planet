@@ -7,7 +7,7 @@ import { book, carried, checklist, discovered, finds, group, known, uses, name, 
 
 test('v9 stacks keep their contents and unknown acquisition dates', () => {
   const s=migrate({v:9,day:9,seen:{wood:true},inv:{wood:2}})
-  assert.equal(s.v, 11)
+  assert.equal(s.v, 12)
   assert.equal(s.inv.wood,2)
   recordGain(s,'wood')
   assert.equal(discovered(s,'wood'),undefined)
