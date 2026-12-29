@@ -3,7 +3,7 @@
 import * as T from 'three'
 import {buildFishGeometry} from './geometry.js'
 import {fishMaterial,fishInkMaterial,fishHullGeometry} from './material.js'
-import {fishSwim,newSwim,struggle} from '../../systems/handline.js'
+import {fishSwim,newSwim,struggle,LEAP} from '../../systems/handline.js'
 import {makeSplash} from './splash.js'
 
 const WIGGLE='transformed.z += sw * 0.085; transformed.x += abs(sw) * 0.01;'
@@ -45,7 +45,7 @@ export function makeWaterView(id,size){
   hang.traverse(o=>{o.raycast=()=>{};o.frustumCulled=false})
 
   const splash=makeSplash(),v=newSwim(),at=new T.Vector3(),inverse=new T.Quaternion(),tail=new T.Vector3()
-  let beat=0,was='',mark='',last=-9,trail=0,drip=0,clock=0,thrash=.3,way=0,lineDrop=0
+  let beat=0,was='',mark='',last=-9,trail=0,drip=0,clock=0,thrash=.3,way=0,lineDrop=0,flew=false
   function water(bob,s,dt,L){
     clock+=dt
     at.copy(bob.position).sub(splash.root.position).applyQuaternion(inverse)
@@ -62,9 +62,16 @@ export function makeWaterView(id,size){
     }
     if(s.state==='wait'&&s.spook>.95&&clock-last>.5){splash.burst(tx,tz,.06*big,-nx,-nz,.7);last=clock}
     if(s.state==='wait'&&s.nibble>.85&&clock-last>.4){splash.swirl(at.x,at.z,.05);last=clock}
+    const up=s.air>.04
+    if(up!==flew){
+      // Out in a tall crown of water, and back in with a bigger one.
+      flew=up;const side=s.way==='left'?-1:1
+      splash.burst(at.x,at.z,(up?.1:.15)*big,0,0,0);splash.spray(at.x,at.z,(up?.12:.16)*big,up?14:24,side,0,.35);splash.swirl(at.x,at.z,.16*big);last=clock
+    }
+    if(up)return
     const step=Math.floor(v.phase/Math.PI),slap=step!==beat;beat=step
-    const left=s.run?.stamina??0,load=Math.max(0,s.flex?.x||0),g=s.run?.against||0,big2=big*(.85+.15*Math.min(2.5,s.heft||1))
-    const hard=s.run&&s.run.way!=='dive'?.6+.4*left:s.state==='lift'?1:s.state==='reel'?.3+.35*load:0
+    const left=s.run?.stamina??0,load=Math.max(0,s.flex?.x||0),g=s.run?.free?.4:s.run?.against||0,big2=big*(.85+.15*Math.min(2.5,s.heft||1))
+    const hard=s.run&&s.run.way!=='dive'?.6+.4*left:s.state==='lift'?1:s.state==='reel'&&!s.sham?.3+.35*load:0
     if(slap&&hard&&clock-last>(s.run||s.state==='lift'?.13:.34)){
       // Each beat of the tail throws water back and to that side, higher the harder she holds it.
       const side=step%2?1:-1
@@ -88,14 +95,14 @@ export function makeWaterView(id,size){
     if(lineDrop<=0&&s.state==='reel'&&load>.35){splash.drip(at.x,splash.level+.01,at.z,.05+.09*load);lineDrop=.11-.06*Math.min(1,load)}
     trail-=dt
     if(trail<=0){
-      if(s.run?.way==='dive'){splash.swirl(at.x,at.z,.075*big2);splash.spray(at.x,at.z,.02,2);trail=.17}
+      if(s.run?.way==='dive'){const early=s.run.t-(s.run.at||0)<.8;splash.swirl(at.x,at.z,(early?.075:.055)*big2);if(early)splash.spray(at.x,at.z,.02,2);trail=early?.17:.55} // then it sulks on the bottom
       else if(s.run||s.state==='slipped'&&s.t<.8){splash.trail(tx,tz,(.028+.024*Math.random())*big2);trail=.045}
       else if(s.state==='lift'){splash.trail(x,z,.05*big2);trail=.1}
       else if(s.state==='reel'&&s.rate>.2){splash.trail(x,z,.03*big);trail=.13}
     }
   }
   function draw(bob,s,dip,dt,yaw=-.9){
-    const scale=bob.scale.x,L=length*scale,land=s.state==='caught'
+    const scale=bob.scale.x,L=length*scale,land=s.state==='caught',up=s.air>.04
     if(root.parent!==bob){
       bob.add(root);bob.parent.add(splash.root)
       splash.root.position.copy(bob.position);splash.root.quaternion.copy(bob.quaternion);inverse.copy(bob.quaternion).invert()
@@ -109,18 +116,23 @@ export function makeWaterView(id,size){
     water(bob,s,dt,L)
     const t=s.t,kick=struggle(t)
     // In the air it whips from one side to the other rather than swimming.
-    u.uWide.value=land?1:WIDE;u.uPhase.value=land?t*24:v.phase;u.uAmp.value=land?.5*kick:v.amp;u.uBend.value=land?.62*kick*Math.sin(t*21):v.bend
+    u.uWide.value=land||up?1:WIDE;u.uPhase.value=land||up?t*24:v.phase;u.uAmp.value=land?.5*kick:up?.45:v.amp;u.uBend.value=land?.62*kick*Math.sin(t*21):up?.6*Math.sin(t*17):v.bend
     under.forEach(({mesh,opacity},i)=>{
       const top=i===1,deep=s.deep||0
-      mesh.visible=!land&&v.show>.02
+      mesh.visible=!land&&!up&&v.show>.02
       mesh.material.opacity=opacity*v.show
       mesh.position.set(v.x/scale-(top?0:.012),.005+dip/scale+(top?.004:0)+(s.state==='lift'?.012:0),v.z/scale+(top?0:.014))
       mesh.rotation.y=Math.PI/2-v.a
       mesh.scale.set(length,length*.16,length*WIDE).multiplyScalar(1-.22*deep)
     })
-    hang.visible=land
-    if(land){
-      hang.rotation.set(.13*kick*Math.sin(t*10.5+1),Math.atan2(-Math.sin(yaw),-Math.cos(yaw))+.65+.45*Math.sin(t*2.6)+.25*kick*Math.sin(t*15),.2*kick*Math.sin(t*10.5)+.2*Math.exp(-t*1.4)*Math.sin(t*6))
+    hang.visible=land||up
+    if(up){
+      // Nose up as it leaves the water, over the top, and down head first.
+      const k=(s.run.t-s.run.at-LEAP.rush)/LEAP.air,side=s.way==='left'?-1:1
+      hang.rotation.set(0,Math.atan2(-Math.sin(yaw),-Math.cos(yaw))+.18*Math.sin(t*17),-side*(.35+2.1*k))
+    }
+    if(land)hang.rotation.set(.13*kick*Math.sin(t*10.5+1),Math.atan2(-Math.sin(yaw),-Math.cos(yaw))+.65+.45*Math.sin(t*2.6)+.25*kick*Math.sin(t*15),.2*kick*Math.sin(t*10.5)+.2*Math.exp(-t*1.4)*Math.sin(t*6))
+    if(land||up){
       drip-=dt
       if(drip<=0){
         // Water runs off it, more at first and with every kick.

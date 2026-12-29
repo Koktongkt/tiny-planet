@@ -13,7 +13,26 @@ Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your
 | A run | Pull the other way: left, right, back or up | A / D / S / W or arrows | Leans and swings the rod the same way |
 | Lift | Flick up | E, Space or Enter | Lifts the fish out on the line, where it struggles |
 
+How a run goes depends on the fish; see [How each fish fights](#how-each-fish-fights).
+
 × or Escape stops before the landing. A cancelled cast or a miss credits nothing.
+
+## How each fish fights
+
+KT chose this on 29 December 2026 ("Each fish fights its own way"). `FIGHTS` in [handline.js](../src/systems/handline.js) names the way of each fish. A fish that is not listed is `steady`.
+
+| Way | Fish | What it does | The answer | Hint |
+| --- | --- | --- | --- | --- |
+| steady | Crucian, common carp, koi, sea bream, pufferfish | Runs one way, then another | Pull the other way | Pull left, right or back |
+| dart | Minnow, bitterling, sardine, dace, loach, ayu | Quick dashes left and right. One extra run, but it tires fast | Pull the other way | Pull left or right |
+| dive | Catfish, flounder, goby, rockfish, black bream | Goes down and sulks. It hardly tires by itself | Lift the rod and hold it | Lift up |
+| leap | Trout, mountain trout, char, golden char, flying fish, mahi mahi | Runs, rushes up and jumps clear of the water | Let go while it is in the air | Let go! |
+| bolt | Mackerel, horse mackerel, bonito, yellowtail, tuna | One long, hard run. The reel screams | Let it run, then wind | Let it run |
+| sham | Lord of the Lake, moonlit koi, silver wanderer | Floats as if beaten, then goes again, twice at most | Keep winding slowly. Hard winding jerks the line | Slowly…, from the second time |
+
+After a dive, a jump or a long run the fish is spent, and winding brings it in 1.6 times as fast for 1.7 seconds. That is the reward for the right answer. Letting go means no lean, no pull and no winding; a thumb resting on the glass counts.
+
+A new fish needs a line in `FIGHTS`, or it fights steadily. A new way needs its rules (`STYLE`, `legs`), its hint, its cue in [fishingCue.js](../src/ui/fish/fishingCue.js), her pose, the fish in the water and a test, in the same change.
 
 ## Where things live
 
@@ -29,7 +48,7 @@ Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your
 ## Rules to keep
 
 - **She mirrors the player.** Her hands, the rod and the fish all read the same numbers. A new move needs a pose in the same change.
-- **Difficulty.** Rarer and longer fish take more turns and run more often. The way of each run is random and never the same twice running. In a simulation of an average player 98 to 100% of casts land. Check a change to `HANDS`, `turns` or `runs` with KT.
+- **Difficulty.** Rarer and longer fish take more turns and run more often. A steady fish picks the way of each run at random, never the same twice running. In a simulation of an average player every fish lands 98 to 100% of the time. Check a change to `HANDS`, `turns` or `runs` with KT.
 - **Slow frames.** `handDt` caps each step so a stalled frame never skips a bite. A flick that starts and ends inside one frame still counts.
 - **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). Marked spots sit in [spotLayout.js](../src/game/spotLayout.js); keep their ids and random sequence, and move one the way `fish-harbour-0` is moved.
 - **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
@@ -40,7 +59,7 @@ Fishing by hand: the player's thumb is her hands. KT chose this direction ("Your
 
 ## Settings
 
-Auto-fish plays the whole cast with nothing to touch. Quiet fishing strikes and lifts on its own and never snaps the line. Longer timing windows gives 65% more time to strike and lift. Sound captions name the bite and each run.
+Auto-fish plays the whole cast with nothing to touch. Quiet fishing strikes and lifts on its own and never snaps the line. Longer timing windows gives 65% more time to strike and lift. Sound captions name the bite, each kind of run, the jump and the splash.
 
 ## Memory
 

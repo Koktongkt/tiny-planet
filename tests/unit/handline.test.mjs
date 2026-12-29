@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {handSession,handStep,thumb,fishSwim,newSwim,WAYS,autoHands} from '../../src/systems/handline.js'
+import {handSession,handStep,thumb,fishSwim,newSwim,WAYS,FIGHTS,LEAP,autoHands} from '../../src/systems/handline.js'
+import {FISH_IDS} from '../../src/systems/fish.js'
 
 const run=(s,seconds,i={})=>{for(let t=0;t<seconds;t+=1/60)handStep(s,1/60,{turn:0,lean:0,pull:0,...i})}
 
@@ -21,7 +22,7 @@ test('striking at a nibble scares the fish, and the third time it leaves',()=>{
   assert.equal(s.state,'slipped')
 })
 const against=s=>s.run?{lean:-s.run.dx,drag:-s.run.dy}:{}
-const hooked=(seed=1)=>Object.assign(handSession('minnow',seed,7),{state:'reel',tension:.4,prog:.6})
+const hooked=(seed=1)=>Object.assign(handSession('crucian',seed,20),{state:'reel',tension:.4,prog:.6})
 test('pulling against a run tires the fish, and ignoring it breaks the line',()=>{
   const good=hooked();run(good,1/60);assert.ok(good.run)
   for(let t=0;t<4&&good.run;t+=1/60)handStep(good,1/60,{turn:0,pull:0,lean:0,...against(good)})
@@ -52,7 +53,7 @@ test('the fish swims its own way on a run and turns back when she pulls',()=>{
   assert.ok(Math.cos(face('out',0))<-.9)
 })
 test('Auto-fish lands every fish with nothing touched',()=>{
-  for(const id of ['minnow','koi','catfish','lake_lord','tuna'])for(let seed=1;seed<9;seed++){
+  for(const id of FISH_IDS)for(let seed=1;seed<7;seed++){
     const s=handSession(id,seed)
     for(let t=0;t<120&&!['caught','slipped'].includes(s.state);t+=1/60)handStep(s,1/60,autoHands(s,1/60))
     assert.equal(s.state,'caught',id+' '+seed+' '+s.t)
@@ -82,4 +83,41 @@ test('a flick that starts and ends inside one slow frame still counts, once',()=
   // One that was already answered while held is not answered again on release.
   g.down(200,700,t);for(let i=0;i<8;i++)g.move(200,g.y-14,t+=16)
   assert.equal(g.flick(28,.35),true);g.up();assert.equal(g.flick(28,.35),false)
+})
+// Brings on a run, then answers it with `hands` until it is over.
+const fight=(id,size,hands,seed=1)=>{
+  const s=Object.assign(handSession(id,seed,size),{state:'reel',tension:.4,prog:.5,runs:[0]}),ways=[];let t=0,peak=0,air=0
+  do{handStep(s,1/60,{turn:0,pull:0,lean:0,drag:0,...hands(s)});if(s.run&&ways.at(-1)!==s.run.way)ways.push(s.run.way);peak=Math.max(peak,s.tension);air=Math.max(air,s.air);t+=1/60}while((s.run||s.sham)&&s.state==='reel'&&t<30)
+  return {s,ways,t,peak,air}
+}
+const wind=()=>({turn:1.2/60})
+test('each kind of fish fights its own way',()=>{
+  assert.deepEqual(new Set(fight('minnow',7,against).ways),new Set(['left','right']))
+  assert.deepEqual(fight('catfish',45,against).ways,['dive'])
+  assert.deepEqual(fight('trout',35,against).ways.slice(1),['leap'])
+  assert.deepEqual(fight('bonito',50,against).ways,['bolt'])
+  assert.ok(fight('minnow',7,against).t<fight('catfish',45,against).t)
+  for(const id of Object.keys(FIGHTS))assert.ok(FISH_IDS.includes(id),id)
+})
+test('letting go for a jump or a long run is easy on the line, and winding through it is not',()=>{
+  const open=s=>s.run?.free?{}:against(s)
+  for(const [id,size] of [['trout',35],['bonito',50]]){
+    const good=fight(id,size,open),bad=fight(id,size,s=>s.run?.free?wind():against(s))
+    assert.equal(good.s.state,'reel');assert.ok(bad.peak>good.peak+.2,id+' '+bad.peak+' '+good.peak)
+  }
+  assert.ok(fight('trout',35,open).air>.95);assert.equal(fight('koi',50,open).air,0)
+  assert.ok(LEAP.rush>=.45) // time to see it coming
+})
+test('a diver sulks until the rod is lifted',()=>{
+  assert.ok(fight('catfish',45,()=>({})).t>fight('catfish',45,against).t*3)
+})
+test('an old fish looks beaten, then goes again, and hard winding jerks the line',()=>{
+  const slow=fight('lake_lord',120,s=>s.run?against(s):{turn:.6/60}),hard=fight('lake_lord',120,s=>s.run?against(s):{turn:2.4/60})
+  assert.equal(slow.s.shams,1);assert.ok(slow.ways.length>3);assert.ok(hard.peak>slow.peak+.1)
+})
+test('a fish is only in the air during a jump, at any frame rate',()=>{
+  for(const id of ['trout','mahi_mahi'])for(const dt of [1/60,.031,.05]){
+    const s=Object.assign(handSession(id,3,60),{state:'reel',tension:.4,prog:.5,runs:[0]})
+    for(let t=0;t<12&&s.state==='reel';t+=dt){handStep(s,dt,{turn:0,pull:0,...against({run:s.run?.free?null:s.run})});if(s.air)assert.equal(s.run?.way,'leap')}
+  }
 })

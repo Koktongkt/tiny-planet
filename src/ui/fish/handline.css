@@ -29,6 +29,9 @@
 /* a quick dab, then a pause */
 .hl-hint .hl-tap .bead{animation:hl-tap 1.5s ease-out infinite}
 @keyframes hl-tap{0%,34%,100%{transform:scale(1)}14%{transform:scale(.62)}}
+/* the thumb comes away */
+.hl-hint .hl-free .bead{animation:hl-free 1.1s ease-out infinite}
+@keyframes hl-free{0%,20%{transform:none;opacity:1}75%,100%{transform:translateY(-30px) scale(1.35);opacity:0}}
 @keyframes hl-turn{to{transform:rotate(360deg)}}
 /* slow drag down, a held breath, then the flick */
 @keyframes hl-back{0%{transform:translateY(-34px)}55%,68%{transform:translateY(34px)}82%,100%{transform:translateY(-34px)}}

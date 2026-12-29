@@ -9,7 +9,7 @@ import {planetRef} from '../../common.jsx'
 import './handline.css'
 
 // One or two words, because the bead already shows the move. With a keyboard the key follows as a small tag.
-const PULL={right:['Pull left','A'],left:['Pull right','D'],out:['Pull back','S'],dive:['Lift up','W']}
+const PULL={right:['Pull left','A'],left:['Pull right','D'],out:['Pull back','S'],dive:['Lift up','W'],leap:['Let go!'],bolt:['Let it run']}
 const TEMPT={none:['Tap','S'],look:['Tap','S'],still:['Wait…'],scared:['Shh…']}
 function say(s){
   if(s.state==='caught')return ['Got it!']
@@ -18,7 +18,7 @@ function say(s){
   if(s.state==='ready')return ['Cast','E']
   if(s.state==='wait')return s.lure?TEMPT[s.lure.mood]||[]:s.spook>0?['Shh…']:['Wait…']
   if(s.state==='bite')return ['Flick up!','E']
-  if(s.state==='reel')return s.run?PULL[s.run.way]:['Wind','E']
+  if(s.state==='reel')return s.run?PULL[s.run.way]:s.sham&&s.shams>1?['Slowly…','E']:['Wind','E']
   return s.state==='lift'?['Flick up!','E']:[]
 }
 const PULLS=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
@@ -32,7 +32,7 @@ function follow(el,s,g,steady){
   const fill=el.querySelector('.fill'),bead=el.querySelector('.bead')
   if(!bead)return
   if(fill&&s.state==='reel'&&!s.run)fill.style.strokeDasharray=`${s.prog*CIRCLE} ${CIRCLE}`
-  if(s.state==='wait'||!live){bead.style.transform='';return}
+  if(s.state==='wait'||s.run?.free||!live){bead.style.transform='';return}
   if(s.state==='reel'&&!s.run)bead.style.transform=`rotate(${s.crank}rad)`
   else{
     const k=s.state==='ready'?1-2*Math.max(0,s.pull):s.run?-s.run.dx*s.lean-s.run.dy*s.drag:g.pull()<0?-g.pull()*2-1:-1
@@ -46,7 +46,7 @@ export default function Handline({cast,session:s,finish,cancel}){
     document.documentElement.classList.add('tp-handline')
     const g=thumb(Math.min(innerWidth,innerHeight),innerHeight),keys=new Set(),P=window.__player
     let base=cast.target,shown='',poke=false,swing=null
-    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false
+    let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false,airborne=false
     const cue=event=>{
       const {sound,level,caption}=fishingCue(event,s)
       activity(sound,level,caption,'fishing')
@@ -75,8 +75,10 @@ export default function Handline({cast,session:s,finish,cancel}){
         else if(s.state==='reel'){
           if(hold)i.turn=dt*1.55
           const run=s.run?s.runs.length+':'+s.run.n:false
-          if(run&&run!==hadRun){g.anchor();cue('run');buzz(24)}
+          if(run&&run!==hadRun){g.anchor();cue(['leap','bolt','dive'].includes(s.run.way)?s.run.way:'run');buzz(24)}
+          if(!!s.air!==airborne){airborne=!!s.air;cue(airborne?'jump':'splash');if(!airborne)buzz(34)}
           hadRun=run
+          if(s.run?.free&&g.still(t))g.anchor()
           i.lean=keys.has('KeyA')||keys.has('ArrowLeft')?-1:keys.has('KeyD')||keys.has('ArrowRight')?1:g.lean()
           i.drag=keys.has('KeyS')||keys.has('ArrowDown')?1:keys.has('KeyW')||keys.has('ArrowUp')?-1:g.drag()
         }
@@ -111,7 +113,7 @@ export default function Handline({cast,session:s,finish,cancel}){
           if(s.state==='caught')buzz(18)
         }
       }
-      const now=s.state+(s.run?.way||'')+(s.state==='wait'&&(s.lure?s.lure.mood:s.spook>0))
+      const now=s.state+(s.run?.way||'')+(s.sham?'sham':'')+(s.state==='wait'&&(s.lure?s.lure.mood:s.spook>0))
       if(now!==key){key=now;draw(now)}
       follow(hint.current,s,g,winding())
       if((s.state==='caught'||s.state==='slipped')&&s.t>=(s.state==='caught'?HANDS.landS:HANDS.missS)){ended=true;calls.current.finish(s.state==='caught');return}
@@ -148,10 +150,10 @@ export default function Handline({cast,session:s,finish,cancel}){
   },[s,cast])
   const [head,press]=say(s),done=['caught','slipped'].includes(s.state)
   const tempting=s.state==='wait'&&s.lure&&['none','look'].includes(s.lure.mood)
-  const kind=s.auto?null:tempting?'tap':s.state==='ready'?'back':s.state==='bite'||s.state==='lift'?'up':s.state==='reel'?(s.run?{right:'left',left:'right',out:'down',dive:'lift'}[s.run.way]:'circle'):null
+  const kind=s.auto?null:tempting?'tap':s.state==='ready'?'back':s.state==='bite'||s.state==='lift'?'up':s.state==='reel'?(s.run?{right:'left',left:'right',out:'down',dive:'lift',leap:'free',bolt:'free'}[s.run.way]:'circle'):null
   return <section className={'handline is-'+s.state+(s.run?' is-run':'')} aria-label="Fishing">
     <div className="hl-hint" ref={hint} aria-hidden="true">{kind&&<svg key={kind} className={'hl-'+kind} viewBox="-60 -60 120 120">
-      {kind==='tap'?<><circle className="track" r="24"/><circle className="groove" r="24"/><g className="bead"><circle r="13"/></g></>:kind==='circle'?<><circle className="track" r="36"/><circle className="groove" r="36"/><circle className="fill" r="36" transform="rotate(-90)" strokeDasharray={`0 ${CIRCLE}`}/>
+      {kind==='free'?<><circle className="track" r="24"/><circle className="groove" r="24"/><g className="bead"><circle r="13"/></g></>:kind==='tap'?<><circle className="track" r="24"/><circle className="groove" r="24"/><g className="bead"><circle r="13"/></g></>:kind==='circle'?<><circle className="track" r="36"/><circle className="groove" r="36"/><circle className="fill" r="36" transform="rotate(-90)" strokeDasharray={`0 ${CIRCLE}`}/>
         <g className="bead"><path className="tail" d="M31.2-18A36 36 0 0 1 36 0"/><circle cx="36" r="12"/></g></>
         :<g transform={{down:'rotate(180)',left:'rotate(-90)',right:'rotate(90)'}[kind]||''}><path className="track" d="M0-34V34"/><path className="groove" d="M0-34V34"/>
           <g className="hl-mark"><path className="mark" d="M-8-31 0-39 8-31"/></g><g className="bead"><circle r="12"/></g></g>}

@@ -36,7 +36,11 @@ function body(F,H,L,B,dt,t,w,standing){
     lean=-.24*H.yank-.07*load;squat=.35+.5*H.yank+.3*load
     // Winding is done with the shoulders and knees as well as the hand.
     lean+=.075*Math.sin(H.crank)*wind;turn+=.15*Math.cos(H.crank)*wind;side+=.045*Math.sin(H.crank+.8)*wind;squat+=.3*(.5+.5*Math.cos(H.crank*2))*wind;nod=.05*Math.sin(H.crank)*wind
-    if(H.run){
+    if(H.run?.free){
+      const st=H.run.stamina??1,air=H.air||0
+      if(H.run.way==='leap'){lean+=.06+.24*air;squat+=.45+.35*air;nod=-.24*air} // she bows to a jumping fish and watches it over
+      else{lean+=.1+.03*Math.sin(t*21)*st;squat+=.5;step=.3*st;turn+=.05*Math.sin(t*23)*st} // both hands on, and it takes the line
+    }else if(H.run){
       const g=H.run.against||0,left=1-g,st=H.run.stamina??1
       // Not pulling: it tows her toward the water on quick little steps. Pulling: heels in, hips low, all her weight against it.
       lean+=(.17*left-.1*g)*heavy;squat+=.75*g;step=left*(.5+.5*st)
@@ -99,7 +103,7 @@ export function fishPose(F, B, st, dt, t, L) {
   else if (P === 'reel' || P === 'lift') { // braced; the rod answers the thumb's side pull and each turn of the reel. Under load she lifts the butt, so the tip is dragged down into an arc
     const lean2=H.lean,beat=Math.sin(H.crank)*Math.min(1,H.rate),back=Math.max(0,H.drag||0),high=Math.max(0,-(H.drag||0)),pulled=(H.out||0)*(1-back),work=Math.min(1,Math.abs(lean2)+H.yank+back+high)
     const shake=H.run?(H.run.stamina??1)*.035*Math.sin(t*23):0 // the fish's own beats come up the rod
-    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.78*Math.max(0,Math.min(1.1,H.flex?.x||0))+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); ry=-.72*lean2+((F.fx??.5)-.5)*.28
+    rp=.72+.5*H.yank+.16*Math.abs(lean2)-.26*(F.tension||0)+.78*Math.max(0,Math.min(1.1,H.flex?.x||0))+.035*beat+shake+.3*back+.52*high-.3*pulled-.2*(H.deep||0)*(1-high); rp-=.45*(H.air||0);ry=-.72*lean2+((F.fx??.5)-.5)*.28
     lean=-.05-.1*work-.07*back+.13*pulled+.02*beat; twist=-.2*lean2+.12; head=.05-.05*H.yank
     upR=-.95-.4*H.yank-.12*work-.35*high; foR=-.8; zR=-.05; upL=-.95; foL=-1; zL=.4
     mood=H.run||(F.tension||0)>.6?'strain':H.yank>.3?'wow':null; st.brace=.55+.45*work }
@@ -297,7 +301,8 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     bp.lerp(_b,1-rise)
     sag=0
   }else{
-    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0);sag=.026-.024*(F.tension||0)}
+    if(P==='reel'||P==='lift'){dip=.008+.006*Math.sin(t*9)+.03*(H.deep||0);sag=.026-.024*(F.tension||0)
+      if(H.air){dip=-H.air*(.17+Math.min(.3,.09+.002*(H.size||10)));sag=.03}} // clear of the water, with the float at its mouth
     else if(P==='bite'){dip=.03+.004*Math.sin(t*11);sag=.009}
     else if(P==='slipped'){dip=-.003*Math.sin(k*9);sag=.092}
     else{const n=F?.nibble||0;dip=.012*n-.003*Math.sin(t*2.4)-.026*Math.sin((H.twitch||0)*Math.PI);if(session?.lure&&n)FS.tgt.addScaledVector(_f,.007*Math.sin(t*43)*n)}
