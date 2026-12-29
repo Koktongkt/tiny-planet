@@ -22,7 +22,7 @@
 #ld .slot{position:relative}
 #wait{position:absolute;top:50%;left:50%;transform:translate(-50%,-30%);width:min(90%,260px)}
 #ld .track{height:10px;background:#3275ad70;border-radius:12px;box-shadow:0 1px 0 #fff8,inset 0 1px 2px #22568946}
-#fill{position:relative;background:linear-gradient(#ffe69c,#ffc959);height:100%;border-radius:inherit;width:0;transition:width .22s ease-out}
+#fill{position:relative;background:linear-gradient(#ffe69c,#ffc959);height:100%;border-radius:inherit;width:0}
 #fill svg{position:absolute;bottom:6px;right:-13px;width:26px}
 #ld .caption{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font:400 clamp(14px,1.2vw,18px) tp;text-shadow:0 1px 4px #235c96}
 #percent{font-weight:600}
@@ -43,7 +43,6 @@
 @media(max-aspect-ratio:1/1){
  #wait{width:min(66vw,260px)}
 }
-@media(prefers-reduced-motion:reduce){#fill{transition:none}}
 
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) .caption{color:#573340;text-shadow:0 1px 3px #fff6cfad}
 #ld:is([data-light="Morning"],[data-light="Golden hour"]) .track{background:#8b534589}

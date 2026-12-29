@@ -425,7 +425,7 @@ export function animateTitle({
       requestAnimationFrame(tick);
       return;
     }
-    if (document.hidden || now - last < (host.worker && !host.touch ? 15 : 32)) {
+    if (document.hidden || !innerWidth || !innerHeight || now - last < (host.worker && !host.touch ? 15 : 32)) {
       requestAnimationFrame(tick);
       return;
     }
@@ -453,7 +453,16 @@ export function animateTitle({
       requestAnimationFrame(tick);
     }
   }
-  addEventListener('resize', () => { resized = true; wake(); });
+  function redraw() {
+    resized = true
+    slowFrames = 0
+    wake()
+  }
+  addEventListener('resize', redraw)
+  if (!host.worker) {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) redraw() })
+    addEventListener('pageshow', e => { if (e.persisted) redraw() })
+  }
   addEventListener('keydown', e => host.key(e), true);
   canvas.addEventListener('webglcontextlost', () => host.fallback());
   time = host.skyTime();

@@ -168,9 +168,11 @@ export async function mount(canvas, host) {
   const size = () => ({ width: innerWidth, height: innerHeight, top: 0, left: 0 })
   await root.configure({
     orthographic: flat, shadows: !flat, dpr: 1, frameloop: 'never', size: size(),
-    gl: { ...gardenContext, toneMapping: 0 },
+    gl: { ...gardenContext(host.standalone), toneMapping: 0 },
     camera: { near: .01, far: 40, fov: 34 }
   })
   const state = root.render(<TitleScene host={host} />)
-  addEventListener('resize', () => state.getState().setSize(innerWidth, innerHeight))
+  addEventListener('resize', () => {
+    if (innerWidth && innerHeight) state.getState().setSize(innerWidth, innerHeight)
+  })
 }
