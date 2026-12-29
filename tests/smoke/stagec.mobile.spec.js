@@ -1,7 +1,7 @@
 // Stage C smoke (iPhone 13 profile): the Stage C layer loads on touch, the tutorial note shows, the Journal + Photo chips
 // work, photo mode hides the touch pads, and a flick casts, a flick strikes and drawn circles wind the reel.
 import { test, expect } from '@playwright/test'
-import { watchErrors, boot } from './helpers.js'
+import { watchErrors, boot, temptBite } from './helpers.js'
 test('touch: tutorial note, journal + photo chips, photo mode hides the pads, fishing by touch', async ({ page }) => {
   test.setTimeout(420_000)
   const w = watchErrors(page); await boot(page, '?enter&nosave&t=day&out&at=lake&give=rod')
@@ -44,7 +44,7 @@ test('touch: tutorial note, journal + photo chips, photo mode hides the pads, fi
   await until(['ready']); await stroke(line(0, 130), { up: false })
   await page.waitForFunction(() => window.__fishSt.pull > .2, null, { timeout: 60_000, polling: 100 })
   await stroke(line(130, -20), { down: false }); await until(['cast', 'wait', 'bite'])
-  await until(['bite']); await stroke(line(0, -110)); await until(['reel'])
+  await temptBite(page, () => stroke([[0, 0]])); await stroke(line(0, -110)); await until(['reel'])
   const crank = await page.evaluate(() => window.__fishSt.crank)
   await stroke(Array.from({ length: 24 }, (_, i) => [44 * Math.cos(i * .3), 44 * Math.sin(i * .3)]))
   await page.waitForFunction((c) => Math.abs(window.__fishSt.crank - c) > .5, crank, { timeout: 60_000, polling: 100 })

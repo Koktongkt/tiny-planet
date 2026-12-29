@@ -82,16 +82,16 @@ test('all finds, workshop and meal recipes resolve to a real slice and a fallbac
   for(const m of meals)for(const step of steps(m).slice(1))check(cookingSound(m,step))
 })
 
-test('all species retain captions in quiet mode, and the old bobber does not double a handline event',()=>{
+test('all species retain captions in quiet mode, and the hooks leave a cast to the handline',()=>{
   const played=[],w={},h=hookGame({play:k=>played.push(k)},w)
   let t=0
   for(const id of FISH_IDS){
-    const s=w.__fishSt=handSession(id);s.activityAudio=true
+    const s=w.__fishSt=handSession(id)
     for(const state of ['cast','wait','bite','reel','run','caught','slipped']){
       s.state=state;h.tick({}, {},++t)
       const a=fishingCue(state,s),b=fishingCue(state,{...s,quiet:true})
-      assert.ok(a.caption&&b.caption===a.caption&&a.level>b.level&&b.level>0)
-      assert.ok(clips.has(a.sound)||spans[a.sound])
+      assert.ok(a.caption&&b.caption===a.caption&&(a.sound?a.level>b.level&&b.level>0:!a.level))
+      assert.ok(!a.sound||clips.has(a.sound)||spans[a.sound])
     }
   }
   assert.deepEqual(played,[])

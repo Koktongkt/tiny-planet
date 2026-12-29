@@ -62,20 +62,17 @@ test('museum door: on the museum region, path side, apart from its trench', () =
   for (const col of COLL) assert.ok(MUSEUM_DOOR.angleTo(col.n) > col.r, 'door inside a collider')
 })
 
-test('gather spots dry, fishing spots at shore', () => {
+test('gather spots dry, and no fixed fishing spots', () => {
   // App.jsx's blocked() without its tree colliders (scattered in JSX; they only reject more)
   const blocked = (n) => streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
   const spots = placeSpots(Zc, VILLAGE, blocked, Zc.meadow)
   assert.ok(spots.length > 100)
-  const lakeOrBay = (n) => waterAt(n) && seaDepth(n) === 0 && (n.angleTo(Zc.lake) < ZONES.lake.r * 1.2 || n.angleTo(Zc.harbour) < ZONES.harbour.r * 1.2)
-  for (const sp of spots) {
-    if (!sp.water) { assert.ok(dry(sp.n), `${sp.id} in water`); continue }
-    assert.ok(dry(sp.stand), `${sp.id} stands in water`)
-    assert.ok(lakeOrBay(sp.n) && seaDepth(sp.n) === 0, `${sp.id} not on lake or harbour water`)
-    let near = false; for (let t = 0; t <= 1.0001 && !near; t += 0.05) { const p = sp.stand.clone().lerp(sp.n, t).normalize(); near = p.angleTo(sp.stand) * R <= 0.5 && lakeOrBay(p) }
-    assert.ok(near, `${sp.id} stands over 0.5 from the water`)
+  for (const sp of spots) assert.ok(dry(sp.n), `${sp.id} in water`)
+  assert.ok(!spots.some(s => s.item === 'fish'), 'she fishes from any shore (castSites.js)')
+  for (const z of ['lake', 'harbour']) { // the ?at= start still finds a dry bank beside open water
+    const { stand, pn } = spots.banks[z]
+    assert.ok(dry(stand) && waterAt(pn) && seaDepth(pn) === 0 && stand.angleTo(pn) * R < 1.5, `${z} bank`)
   }
-  for (const z of ['lake', 'harbour']) assert.equal(spots.filter(s => s.water && s.zone === z).length, 3, `${z} fishing spots`)
   for (const z of ['ruins']) assert.ok(spots.filter(s => s.zone === z).length >= 8, 'ruins finds on the shore')
   for (let i = 0; i < DIG_SPOTS; i++) assert.ok(spots.every(s => s.n.angleTo(DIG_SITE_POS(i)) * R > 0.45), `a gatherable on dig site ${i}`)
 })
@@ -84,7 +81,7 @@ test('every gatherable row is laid out in full (spring water included)', () => {
   const blocked = (n) => streamDist(n) < 0.07 * K || distToCurve(n, pathDir, 140) < 0.035 * K || HOUSES.some(h => h.angleTo(n) < 0.14 * K)
   const spots = placeSpots(Zc, VILLAGE, blocked, Zc.meadow)
   assert.ok(!spots.some(s => s.item === 'firefly'), 'fireflies are caught in the air (collections/liveCatch.js), never placed')
-  for (const [zone, item, n] of SPAWNS.filter(([, item]) => item !== 'firefly')) assert.equal(spots.filter(s => s.zone === zone && s.item === item && s.forage === undefined && !s.id.includes('-show-')).length, n, `${item} in ${zone}`)
+  for (const [zone, item, n] of SPAWNS.filter(([, item]) => !['firefly', 'fish'].includes(item))) assert.equal(spots.filter(s => s.zone === zone && s.item === item && s.forage === undefined && !s.id.includes('-show-')).length, n, `${item} in ${zone}`)
   const spring = spots.find(s => s.item === 'water' && s.zone === 'cliff')
   assert.ok(streamDist(spring.n) < 0.6 * K, 'the spring sits beside the falls')
 })

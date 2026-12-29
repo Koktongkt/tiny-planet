@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test'
 import { FISH_IDS } from '../../src/game/fishTable.js'
 import { SAVE_VERSION } from '../../src/save/schema.js'
 import { ACTIVE_DIG_SITES } from '../../src/world/regions.js'
-import { watchErrors, boot, waitFrames } from './helpers.js'
+import { watchErrors, boot, waitFrames, temptBite } from './helpers.js'
 const scReady = (page) => page.waitForFunction(() => window.__scReady && window.__sc && window.__scLayout && window.__sbLayout, null, { timeout: 150_000, polling: 250 })
 const stand = (page, fn, arg) => page.evaluate(fn, arg)
 
@@ -37,7 +37,7 @@ test('fishing: cast, strike, wind and lift by keyboard, species logged; photo mo
   // The keyboard version of each move: hold E and let go to cast, press it to strike, hold it to wind, press it to lift.
   await until(['ready']); await page.keyboard.down('e')
   await page.waitForFunction(() => window.__fishSt.pull > .2, null, { timeout: 60_000, polling: 100 }); await page.keyboard.up('e')
-  await until(['wait', 'bite']); await until(['bite'])
+  await until(['wait', 'bite']); await temptBite(page, () => page.keyboard.press('s'))
   await page.keyboard.press('e'); await until(['reel'])
   await expect(page.locator('.handline .hl-hint svg')).toBeVisible()
   await page.keyboard.down('e')

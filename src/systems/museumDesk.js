@@ -3,7 +3,7 @@ import {galleries,seasonFor} from './exhibitions.js'
 import {SUMMER_ONLY} from './seasonMode.js'
 import {FISH_IDS} from '../game/fishTable.js'
 
-export const originals=[...new Set([...DONATABLE,...galleries.filter(g=>!['water','life'].includes(g.id)).flatMap(g=>g.items)])]
+export const originals=[...new Set([...DONATABLE,...galleries.filter(g=>g.id!=='life').flatMap(g=>g.items)])]
 export const eligible=(s,id)=>originals.includes(id)&&s.museum.donated[id]==null&&s.inv[id]>0&&!s.satchel.favourites.includes(id)
 export const offers=s=>originals.filter(id=>eligible(s,id))
 export function handOver(s,id,give){

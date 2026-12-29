@@ -39,7 +39,7 @@ async function setup() {
   const realFetch = globalThis.fetch
   globalThis.fetch = async (url) => { fetched.push(String(url)); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } }
   const rec = (name, gainDb) => ({ url: name, gainDb, take: () => null })
-  const M = createMusic(ctx, ctx.createGain(), { staged: false, warmMs: 0, recordings: { outdoor: rec('outdoor.mp3', -7.9), house: rec('house.mp3', -4.9) } })
+  const M = createMusic(ctx, ctx.createGain(), { warmMs: 0, recordings: { outdoor: rec('outdoor.mp3', -7.9), house: rec('house.mp3', -4.9) } })
   const scene = (loc, t) => { ctx.currentTime = t; M.setScene({ loc, period: 'day', season: 'spring', rain: 0, orbit: 0 }, t) }
   return { ctx, M, fetched, scene, done: () => { globalThis.fetch = realFetch; M.dispose() } }
 }
@@ -117,7 +117,7 @@ test('player: switching before the background decode has finished just waits for
   const ctx = mockCtx(), fetched = []; let release
   const realFetch = globalThis.fetch
   globalThis.fetch = async (url) => { fetched.push(String(url)); if (url === 'house.mp3') await new Promise(r => { release = r }); return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) } }
-  const M = createMusic(ctx, ctx.createGain(), { staged: false, warmMs: 0, recordings: { outdoor: { url: 'outdoor.mp3', gainDb: -7.9, take: () => null }, house: { url: 'house.mp3', gainDb: -4.9, take: () => null } } })
+  const M = createMusic(ctx, ctx.createGain(), { warmMs: 0, recordings: { outdoor: { url: 'outdoor.mp3', gainDb: -7.9, take: () => null }, house: { url: 'house.mp3', gainDb: -4.9, take: () => null } } })
   try {
     const sc = (loc, t) => { ctx.currentTime = t; M.setScene({ loc, period: 'day', season: 'spring', rain: 0, orbit: 0 }, t) }
     sc('outdoor', 0); await tick(); sc('outdoor', 0.1); sc('outdoor', 0.2); await tick(20) // house warm-up now in flight
@@ -133,7 +133,7 @@ function moodSetup() {
   ctx.decodeAudioData = async () => { ctx.decoded++; return ctx.createBuffer(2, 48000 * 180, 48000) } // a 3-minute song
   const rec = (id) => ({ url: id + '.mp3', gainDb: -6, take: () => null })
   const ids = ['house', 'outdoor', 'sunny', 'misty', 'puddle', 'glade', 'firefly']
-  const M = createMusic(ctx, ctx.createGain(), { staged: false, warmMs: 1e6, recordings: Object.fromEntries(ids.map(i => [i, rec(i)])),
+  const M = createMusic(ctx, ctx.createGain(), { warmMs: 1e6, recordings: Object.fromEntries(ids.map(i => [i, rec(i)])),
     moods: { outdoor: ['outdoor', 'sunny'], 'outdoor:rain': ['misty', 'puddle'], 'outdoor:night': ['glade', 'firefly'] } })
   const go = async (t, sc) => { ctx.currentTime = t; M.setScene({ loc: 'outdoor', period: 'day', season: 'spring', rain: 0, orbit: 0, ...sc }, t); await tick(); M.setScene({}, t); M.schedule(t + 0.6) }
   return { ctx, M, fetched, go, done: () => { globalThis.fetch = realFetch; M.dispose() } }
@@ -168,7 +168,7 @@ test('moods: a rain song that fails to load keeps the current song playing', asy
   const f = globalThis.fetch; globalThis.fetch = async (url) => { if (/misty|puddle/.test(url)) return { ok: false, status: 404 }; return f(url) }
   try {
     await go(0); await go(10, { rain: 0.9 }); await go(11, { rain: 0.9 })
-    assert.equal(M.deck, 'outdoor', 'no fall back to the procedural piece, no silence')
+    assert.equal(M.deck, 'outdoor', 'no silence')
   } finally { done() }
 })
 
@@ -211,7 +211,8 @@ test('streaming uses two slots, drops stale loads, pauses on hide and recovers f
     assert.equal(media[1].src,null)
     media[2].onerror()
     advance(5.1,'house')
-    assert.ok(M.stats.bars > 0)
+    assert.equal(M.deck,null,'quiet, never a stand-in')
+    assert.equal(M.stats.failed,1)
     assert.equal(ctx.decoded,0)
   } finally {
     M.dispose()
@@ -261,48 +262,33 @@ test('director releases completed media and does not load the next song during r
   }
 })
 
-test('the backup instruments are released once a recording plays again', async () => {
+test('a song that cannot start leaves quiet, then is asked for again, less often each time', async () => {
   const real = globalThis.Audio, media = [], ctx = mockCtx()
   ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  let broken = true
   globalThis.Audio = class {
     constructor() { media.push(this); this.duration = 90; this.currentTime = 0 }
-    play() { return Promise.resolve() }
+    play() { return broken ? Promise.reject(Error('NotAllowedError')) : Promise.resolve() }
     pause() {}
     removeAttribute() { this.src = null }
     load() {}
   }
-  const M = createMusic(ctx, ctx.createGain(), { streams: true, staged: false,
-    recordings: { outdoor: {url:'garden',gainDb:0}, house: {url:'room',gainDb:0} } })
-  const advance = async (t, loc) => {
-    ctx.currentTime = t
-    M.setScene({loc}, t)
-    M.schedule(t+.3)
-    await tick()
-  }
+  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(()=>0), recordings:{ '01':{url:'theme',gainDb:0} } })
+  const step = async t => { ctx.currentTime = t; M.setScene({loc:'outdoor',phase:0},t); M.schedule(t+.3); await tick() }
   try {
-    await advance(0,'outdoor')
-    await advance(.1,'outdoor')
-    assert.equal(M.instruments,0,'a recording needs none')
-    await advance(3,'house')
-    media[1].onerror()
-    await advance(3.1,'house')
-    await advance(3.2,'house')
-    assert.ok(M.stats.bars > 0,'the score stands in for the missing song')
-    const held = M.instruments
-    assert.ok(held > 0)
-    await advance(10,'house')
-    assert.equal(M.instruments,held,'kept while the score plays')
-    await advance(20,'outdoor')
-    await advance(20.1,'outdoor')
-    assert.equal(M.deck,'outdoor')
-    assert.equal(M.instruments,held,'kept while the last notes fade')
-    await advance(27,'outdoor')
-    assert.equal(M.instruments,0)
-    // The next failure renders them again.
-    await advance(30,'house')
-    media.at(-1).onerror()
-    await advance(30.1,'house')
-    assert.ok(M.instruments > 0)
+    for (let t = 0; t < 29; t += .5) await step(t)
+    assert.equal(media.length,2,'once at the start, once ten seconds later')
+    assert.equal(M.deck,null)
+    assert.equal(ctx.sources.length,0,'nothing is synthesised to fill the gap')
+    broken = false
+    for (let t = 29; t < 35; t += .5) await step(t)
+    assert.equal(media.length,3)
+    assert.equal(M.deck,'01')
+    media[2].onerror() // it breaks off part way through
+    await step(36)
+    assert.equal(M.deck,null)
+    for (let t = 36.5; t < 48; t += .5) await step(t)
+    assert.equal(M.deck,'01')
   } finally {
     M.dispose()
     if (real) globalThis.Audio = real
@@ -322,7 +308,7 @@ test('a frozen page does not count as a song that failed to start', t => {
   due()
   assert.equal(failed, 0, 'one long freeze leaves the song its time to start')
   for (let i = 0; i < 11; i++) due()
-  assert.equal(failed, 1, 'a song that never starts still hands over')
+  assert.equal(failed, 1, 'a song that never starts is given up')
   assert.equal(timers.size, 0)
   stream.close()
 })
