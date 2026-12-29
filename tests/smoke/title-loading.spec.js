@@ -133,3 +133,37 @@ for (const renderer of ['worker', 'local']) {
     await expect(canvas).toHaveAttribute('data-reaction', 'wave')
   })
 }
+
+test('progress moves through real milestones with a matching label and accessible value', async ({ page }) => {
+  await page.route(worldEntry, r => r.fulfill({ contentType: 'text/javascript', body: '' }))
+  await page.route('**/garden.html*', r => r.fulfill({ contentType: 'text/html', body: '<main></main>' }))
+  await page.goto('?nosave&t=day')
+  const result = await page.evaluate(async () => {
+    const loader = window.__loader
+    const fill = document.querySelector('#fill'), bar = document.querySelector('.track')
+    const label = document.querySelector('#percent')
+    loader.stage('world', .5)
+    const samples = []
+    do {
+      await new Promise(requestAnimationFrame)
+      const width = parseFloat(fill.style.width) || 0
+      if (Math.round(width) + '%' !== label.textContent || +bar.ariaValueNow !== Math.round(width)) throw Error('meter mismatch')
+      if (width < (samples.at(-1) || 0) || width > 15.5) throw Error('outside completed range')
+      samples.push(width)
+    } while (samples.at(-1) < 15.5)
+    return new Set(samples).size
+  })
+  expect(result).toBeGreaterThan(10)
+  await page.evaluate(() => {
+    const loader = window.__loader
+    for (const name of ['garden', 'js', 'fonts', 'world', 'bake', 'shaders', 'frame', 'shore']) loader.stage(name, 1)
+    loader.remaining(['shore', 'dog'], 0)
+  })
+  await expect(page.locator('#percent')).toHaveText('86%')
+  await page.evaluate(() => window.__loader.stage('dog', 1))
+  await expect(page.locator('#percent')).toHaveText('99%')
+  await expect(page.locator('#go')).toBeDisabled()
+  await page.evaluate(() => window.__loader.stage('ready', 1))
+  await expect(page.locator('#percent')).toHaveText('100%')
+  await expect(page.locator('#go')).toBeEnabled()
+})

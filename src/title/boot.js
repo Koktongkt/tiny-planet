@@ -1,3 +1,4 @@
+import { loadingMeter } from './meter.js'
 import { paintGarden } from './paint.js'
 import { dayPos, weatherAt } from '../systems/weather.js';
 import { START_PHASE, PRESET } from '../time/presets.js';
@@ -126,8 +127,9 @@ var W = {
     world: 31,
     bake: 7,
     shaders: 4,
-    frame: 27,
-    ready: 10
+    frame: 10,
+    finishing: 26,
+    ready: 1
   },
   L = {
     garden: "Waking the cottage",
@@ -137,10 +139,11 @@ var W = {
     bake: "Waking the traveller",
     shaders: "Mixing the paints",
     frame: "Painting the first light",
+    finishing: "Getting everything ready",
     ready: "Getting everything ready"
   },
-  O = ["garden", "js", "fonts", "world", "bake", "shaders", "frame", "ready"],
-  S = {};
+  O = Object.keys(W),
+  S = Object.create(null);
 var observerBytes;
 var CH = window.__titleChunks,
   tot = 0,
@@ -165,7 +168,9 @@ if (CH) {
     });
   } catch (x) {}
 }
-const mounted = new Set();
+const updateMeter = loadingMeter(ld, frozen || q.has('enter'))
+const mounted = new Set()
+let tasks = [], castSize = 0
 const frame = ld.querySelector('iframe'),
   auto = q.has('enter');
 let done = false,
@@ -221,19 +226,24 @@ function preloadWorld() {
 function stage(k, value) {
   if (done) return;
   if (k.startsWith('villager-') && value >= 1) mounted.add(k);
-  if (!Object.prototype.hasOwnProperty.call(W, k) && !k.startsWith('villager-')) return;
-  S[k] = Math.max(S[k] || 0, value);
+  // Several tasks finish before the first world frame tells us which gates
+  // this start uses. Keep their real marks and count each at most once.
+  S[k] = Math.max(S[k] || 0, value)
+  if (tasks.length) {
+    const castWeight = castSize ? 9 : 0
+    const completed = tasks.filter(key => S[key] >= 1).length
+    const cast = castSize ? (S.villagers || Math.min(1, mounted.size / castSize)) : 0
+    S.finishing = ((W.finishing - castWeight) * completed / tasks.length + castWeight * cast) / W.finishing
+  } else if (!Object.prototype.hasOwnProperty.call(W, k)) return
   const ready = k === 'ready' && value >= 1;
-  const percent = ready ? 100 : Math.min(99, Math.floor(O.reduce((n, key) => n + W[key] * (S[key] || 0), 0)) + Math.min(9, Math.floor(mounted.size * 9 / 24)));
-  const message = ready ? 'Ready' : S.frame && mounted.size ? 'Gathering villagers' :
-    L[O.find(key => !(S[key] >= 1))] || 'Getting ready';
+  const percent = ready ? 100 : Math.min(99, O.reduce((n, key) => n + W[key] * (S[key] || 0), 0))
+  const message = ready ? 'Ready' : S.frame && castSize && !S.villagers && mounted.size ? 'Gathering villagers' :
+    L[O.find(key => !(S[key] >= 1))] || 'Getting ready'
   const status = ld.querySelector('#status');
   if (status.textContent !== message) status.textContent = message;
   if (host.p === percent / 100 && !ready) return;
   host.p = percent / 100;
-  ld.querySelector('#fill').style.width = percent + '%';
-  ld.querySelector('.track').setAttribute('aria-valuenow', percent);
-  ld.querySelector('#percent').textContent = percent + '%';
+  updateMeter(percent)
   if (!ready) return;
   done = true;
   observerBytes?.disconnect();
@@ -323,8 +333,23 @@ function key(e) {
 const host = window.__loader = {
   gardenReady,
   watchGarden,
+  // iOS can discard the worker's surface after it has presented. Allow one
+  // local replacement in the same iframe. Keep the world's existing gate.
+  retryGarden() {
+    if (leaving || !frame.isConnected || !scene) return false
+    scene = null
+    performance.mark('tp:garden-retry')
+    if (!worldStarted) document.addEventListener('visibilitychange', armWatchdog)
+    return true
+  },
+  standalone: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
   preloadWorld,
   stage,
+  remaining(stages, count) {
+    tasks = stages.filter(key => key !== 'villagers')
+    castSize = stages.includes('villagers') ? count : 0
+    stage('frame', 1)
+  },
   p: 0,
   P: S,
   skies,
@@ -352,6 +377,11 @@ const host = window.__loader = {
     // Keep the opaque cover through that paint, then present the complete title.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (leaving || scene !== api) return
+      if (ld.classList.contains('live')) {
+        performance.mark('tp:garden-restored')
+        if (done) pauseCoveredGame()
+        return
+      }
       ld.classList.remove('preview')
       ld.classList.add('live')
       stage("garden", 1)

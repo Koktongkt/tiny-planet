@@ -5,6 +5,7 @@ let api, surface, hovered, loading = true, clouds = []
 const send = (type, data) => self.postMessage({ type, ...data })
 const fail = error => send('error', { message: String(error?.stack || error) })
 function resize({ width, height }) {
+  if (!width || !height) return
   self.innerWidth = width
   self.innerHeight = height
   self.dispatchEvent(new Event('resize'))
@@ -38,7 +39,7 @@ async function init(data) {
   let motion
   const host = {
     get loading() { return loading },
-    worker: true, touch: data.touch, fx: data.fx, theme: data.theme, skies: data.skies,
+    worker: true, standalone: data.standalone, touch: data.touch, fx: data.fx, theme: data.theme, skies: data.skies,
     paintGarden, skyTime: () => data.reduced ? 0 : data.time + (performance.now() - start) / 1000,
     float: active => send('float', { active }),
     get clouds() { return clouds },
@@ -61,7 +62,7 @@ async function init(data) {
   const scene = import('./scene.jsx')
   let gl
   try {
-    gl = surface.getContext('webgl2', gardenContext)
+    gl = surface.getContext('webgl2', gardenContext(data.standalone))
   } catch { /* Let Three attempt normal initialization on unsupported workers. */ }
   const { mount } = await scene
   if (gl?.isContextLost()) throw new Error('Garden context lost during import')
@@ -76,7 +77,10 @@ self.onmessage = ({ data }) => {
     case 'ready': loading = false; break
     case 'enter': api?.enter(); break
     case 'blur': self.dispatchEvent(new Event('blur')); break
-    case 'visibility': document.hidden = data.hidden; break
+    case 'visibility':
+      document.hidden = data.hidden
+      if (!data.hidden) resize(data)
+      break
     case 'pointer': {
       const { type, ...fields } = data.event
       hovered = type !== 'pointerleave' && type !== 'pointercancel'

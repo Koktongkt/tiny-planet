@@ -2621,6 +2621,7 @@ function Boot({ onLive, player = true }) {
       // villager slot now waits for its actual lazy subtree to commit.
       if (startingInside) {
         const stages = indoorReadyStages({ fastboot: startup.mobile || fastBootOn(location.search), oldWorld: OLD_WORLD, vegOld: VEG_OLD, gameOn: GAMEON })
+        window.__loader?.remaining?.(stages, NPCS.length)
         await Promise.all(stages.map(name => new Promise(r => onBoot(name, r))))
         if (startup.mobile) {
           bootStage('roomCommitted')
