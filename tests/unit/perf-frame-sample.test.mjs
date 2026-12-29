@@ -123,3 +123,14 @@ test('desktop outdoor stability waits for loaded frames, includes shadow refresh
   }
   assert.equal(page.__settle.recent.length, 6)
 })
+
+test('a delayed first shadow cycle counts once and cannot establish stability alone', () => {
+  const page = { __groundReady: true, __shoreReady: true, __loadMarks: { villagers: 1 }, __samples: [] }
+  const cycle = () => Array.from({ length: FRAME_COUNT }, (_, i) => ({ calls: 450, tris: i ? 1500000 : 2800000 }))
+  page.__samples.push(...cycle())
+  assert.equal(sceneSettled(true, page), false)
+  assert.deepEqual(page.__settle.recent, [[450, 1500000]])
+  for (let i = 0; i < 10; i++) assert.equal(sceneSettled(true, page), false)
+  page.__samples.push(...cycle())
+  assert.equal(sceneSettled(true, page), true)
+})

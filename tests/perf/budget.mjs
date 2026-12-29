@@ -77,6 +77,10 @@ for (const dev of ['desktop', 'mobile']) {
             throw Error(`outdoor loading (ground, shore, bakes) ${progress}: ${e.message}`)
           })
         await p.evaluate(installFrameProbe, Infinity)
+        // The final bake can block the renderer. Keep these first five
+        // frames in the stability sample, including any shadow refresh.
+        await p.waitForFunction(n => window.__samples.length >= n, FRAME_COUNT,
+          { timeout: 6 * 60_000, polling: 500 })
       }
       const settled = await p.waitForFunction(sceneSettled, outdoor,
         { timeout: 180_000, polling: 1000 })

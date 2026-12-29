@@ -110,7 +110,7 @@ jobs:
     if: (github.event_name == 'pull_request' || github.event_name == 'push') && needs.check.outputs.skip_browser != 'true'
     needs: check
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ matrix.device == 'desktop' && 50 || 25 }}
+    timeout-minutes: ${{ matrix.device == 'desktop' && 60 || 25 }}
     strategy:
       fail-fast: false
       matrix:
