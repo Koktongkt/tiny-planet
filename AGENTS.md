@@ -97,7 +97,7 @@ unit test. Old saves must still load.
 
 ## Checks before you finish
 
-Use the [CI/CD A–I checklist](docs/ci-architecture.md#ci-and-deployment-checklist) in every coding tool.
+Use the [CI/CD A–K checklist](docs/ci-architecture.md#ci-and-deployment-checklist) in every coding tool.
 Before opening a PR, check the entire diff, including both paths of a rename, against [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser).
 Before merging, verify the latest target and passing checks for the exact PR head. Recheck after any update.
 After merging, verify the merged commit's CI and Pages runs separately. Report what ran, what was skipped or

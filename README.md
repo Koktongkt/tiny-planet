@@ -168,7 +168,7 @@ New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the sta
 
 ## CI and deploy
 
-Start with the [CI/CD A–I checklist](docs/ci-architecture.md#ci-and-deployment-checklist) before opening or merging a PR.
+Start with the [CI/CD A–K checklist](docs/ci-architecture.md#ci-and-deployment-checklist) before opening or merging a PR.
 Every coding tool uses the same [project instructions](AGENTS.md). If your tool does not load them automatically, open them alongside the [framework index](docs/README.md).
 
 - Every PR and push to `main` runs lint, all unit tests, the Vite build and the startup gzip check. Browser checks use one shared production build. The eight quick gameplay tests run across four desktop and two mobile runners, alongside three rendering checks and mobile startup memory.
