@@ -147,13 +147,37 @@ export async function tapWorldBubble(page,name){
   await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
 }
 // Work the float the way a player does until a fish takes it: one twitch when none has come or one stops to look.
-export async function temptBite(page, twitch, maxMs = 180_000) {
-  const end = Date.now() + maxMs
-  while (Date.now() < end) {
-    const now = await page.evaluate(() => { const s = window.__fishSt, l = s?.lure; return s?.state === 'bite' ? 'bite' : l && ['none', 'look'].includes(l.mood) && l.twitched > 1.1 && l.landed > 1 ? 'twitch' : '' })
-    if (now === 'bite') return
+// A wary fish can take a minute of game time, and software rendering draws 3 s of it in one real minute. So once a
+// twitch has reached the float, the nearest fish comes over with its looks and false bites already spent. How long each
+// kind takes to tempt is tests/unit/shoal.test.mjs. The limit counts rendered frames, never seconds.
+export function helpBite(page = globalThis) {
+  const s = page.__fishSt, l = s?.lure, shoal = page.__game.G.shoal
+  if (s?.state === 'bite') return 'bite'
+  if (!l?.on || s.state !== 'wait') return ''
+  if (l.twitched < l.landed) {
+    if (!l.near) {
+      const f = shoal.fish.filter(f => f.state === 'roam').sort((a, b) => a.n.distanceTo(l.n) - b.n.distanceTo(l.n))[0]
+      if (f) { f.state = 'come'; f.t = 0; l.near = f }
+    }
+    if (l.near) { l.near.interest = 1; l.near.looks = l.near.bluffs = 0; if (l.near.state === 'look') { l.near.state = 'come'; l.near.t = 0 } }
+    return ''
+  }
+  return ['none', 'look'].includes(l.mood) && l.twitched > 1.1 && l.landed > 1 ? 'twitch' : ''
+}
+export async function temptBite(page, twitch, frames = 600) {
+  await page.evaluate(() => {
+    const w = window.__biteFrames = { n: 0 }
+    const tick = () => { if (window.__biteFrames === w) { w.n++; requestAnimationFrame(tick) } }
+    requestAnimationFrame(tick)
+  })
+  let n = 0
+  while (n < frames) {
+    const now = await page.evaluate(helpBite)
+    if (now === 'bite') { await page.evaluate(() => { window.__biteFrames = null }); return }
     if (now) await twitch()
     await page.waitForTimeout(150)
+    n = await page.evaluate(() => window.__biteFrames.n)
   }
-  throw new Error('no fish took the float')
+  const end = await page.evaluate(() => { const s = window.__fishSt, l = s?.lure; return { state: s?.state, mood: l?.mood, landed: l?.landed, twitched: l?.twitched, fish: window.__game.G.shoal?.fish.map(f => f.state) } })
+  throw new Error(`no fish took the float in ${n} frames: ${JSON.stringify(end)}`)
 }
