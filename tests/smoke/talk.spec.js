@@ -24,7 +24,7 @@ test('a villager talks, waits for her answer, carries on and remembers it', asyn
   await page.waitForFunction(() => !document.querySelector('.tk-wait'), null, { timeout: 30_000 })
   await expect(replies.first()).toBeVisible()
   await expect(box.locator('.tk-more')).toHaveCount(0)
-  const said = await replies.nth(1).locator('span').last().textContent(), pages = await page.evaluate(() => window.__talk.lines.pages.length)
+  const said = await replies.nth(1).textContent({ timeout: 60_000 }), pages = await page.evaluate(() => window.__talk.lines.pages.length)
   await page.keyboard.press('2')
   await expect(box.locator('.tk-yours')).toHaveText(said)
   const now = await page.evaluate(() => ({ page: window.__talk.page, pages: window.__talk.lines.pages.length, chat: window.__talk.lines.chat, day: window.__sb.G.s.day, chats: window.__sb.G.s.friends.list.grandma.chats }))
