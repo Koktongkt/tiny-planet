@@ -39,7 +39,7 @@ function ShapedWaterCapL({ L, c, r, level, segs = [72, 14] }) {
       const p=window.__player
       const n=p?.rowing ? p.n : berth
       u.uBoat.value.copy(n).multiplyScalar(waterRadius)
-      u.uHeading.value.copy(p?.rowing ? p.fwd : forward).projectOnPlane(n).normalize()
+      u.uHeading.value.copy(p?.rowing ? p.rowing.bow || p.fwd : forward).projectOnPlane(n).normalize()
     }
   })
   return <mesh geometry={geo} material={mat} />

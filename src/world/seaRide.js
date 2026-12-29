@@ -4,6 +4,7 @@ import {R,SEA_W,height} from '../world.js'
 import {harbourLift} from './harbourPlan.js'
 import {swell,waveHeight,vesselHeave} from './harbourSwell.js'
 import {WATER_DROP} from './shoreSetting.js'
+import {turnBack} from './boatTurn.js'
 import {docks,normal,voyage,heading} from './seaHelm.js'
 export const waterline=R+SEA_W-WATER_DROP
 export {heading}
@@ -70,7 +71,9 @@ export function seaRide(save,changed){
    const n=normal(p.x,p.z),f=heading(p,n)
    seat.copy(n).multiplyScalar(waterline+.11+waveHeight(n,swell)+vesselHeave(n,swell)).addScaledVector(f,-.259)
    player.n.copy(seat).normalize()
-   player.fwd.copy(f).projectOnPlane(player.n).normalize()
+   f.projectOnPlane(player.n).normalize()
+   if(p.bow){p.bow.copy(f);player.fwd.projectOnPlane(player.n).normalize();turnBack(player,p,dt)}
+   else player.fwd.copy(f)
    player.h=seat.length()-R-height(player.n)
  }
  return {p,g,step,prompt,save,get seated(){return p.mode!=='ashore'&&!transfer},

@@ -93,7 +93,7 @@ export function updateBrood(b,t,day,sky,p){
   const cx=x+.37-px,cz=b.z-pz
   const gap=boat?Math.hypot(cx,cz):99
   if(gap<2.05&&!b.side){
-    const ax=-facing.dot(p.fwd),az=side.dot(p.fwd)
+    const bow=p.rowing.bow||p.fwd,ax=-facing.dot(bow),az=side.dot(bow)
     let sign=cx*ax+cz*az>0?1:-1
     if(Math.abs(ax)>.7&&Math.abs(px)>.8)sign=px*ax>0?-1:1
     b.ax=sign*ax;b.az=sign*az;b.side=1
