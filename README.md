@@ -169,6 +169,6 @@ New systems should be lazy-loaded (`React.lazy` / dynamic `import()`) so the sta
 ## CI and deploy
 
 - Every PR and push to `main` runs lint, all unit tests, the Vite build and the startup gzip check. Browser checks use one shared production build. The eight quick gameplay tests run across four desktop and two mobile runners, alongside three rendering checks and mobile startup memory.
-- Isolated guide and unit-test edits can finish after the build checks. For a merge to `main`, CI can reuse passing browser results when the Git tree, both parents and production bytes match. See [CI architecture](docs/ci-architecture.md) for the exact conditions and fallback.
+- [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser) lets eligible guide and unit-test edits finish after the build checks. Separately, merges to `main` can [reuse verified browser results](docs/ci-architecture.md#reusing-verified-browser-results-on-main) when the Git tree, both parents and production bytes match.
 - Full regression runs nightly at 03:17 Singapore time and on request in **Actions → CI → Run workflow**. This covers every smoke test, all rendering views and all four memory suites. Use the full run before major releases.
 - Pushes to `main` run `.github/workflows/pages.yml` (`npm ci`, `npm run build`) and deploy `dist/` to GitHub Pages. Vite uses `base: './'`, so assets resolve under `/tiny-planet/`.

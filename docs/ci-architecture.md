@@ -19,9 +19,17 @@ Measured from the first CI job start to the last finish, excluding queue time be
 
 ### Which changes need a browser?
 
-Every PR and push to main runs lint, all unit tests, the production build and the startup size check. On same-repository PRs into main and on main pushes, `check` compares the checked-out commit to the event base. If the base is its first parent and every changed path is a Markdown guide in the repository root or under `docs/`, or a standalone `tests/unit/*.test.mjs` spec, the build checks suffice. A PR with `[full regression]` still runs everything. Check both paths of a rename. Shared fixtures, helpers, browser tests, workflows, game assets and mixed changes take the usual route. Empty, forced or uncertain comparisons never qualify.
+**CI Phase E** applies across coding tools. Every PR and push to `main` runs lint, all unit tests, the production build and the startup size check. On same-repository PRs into `main` and pushes to `main`, Phase E skips browser jobs when the entire change qualifies under the [path rules](../tools/ci-browser-results.mjs). No special label or commit message is needed.
 
-The rules below apply to all other changes.
+| Changed paths | Phase E decision |
+| --- | --- |
+| Root Markdown such as `AGENTS.md` or `README.md`, or Markdown anywhere under `docs/` | Four checks suffice |
+| Standalone `tests/unit/*.test.mjs` files, alone or together with eligible Markdown | Four checks suffice |
+| Any other path, including `src/README.md`, editor configuration, shared test helpers, fixtures, smoke specs, game assets or workflows | Keep browser checks |
+
+Compare the full change with the target, including both paths of renames. Eligible names use ASCII letters, digits, dots, underscores and hyphens. For example, editing `docs/meadow.md` and `tests/unit/meadow-animals.test.mjs` together qualifies. Adding a change to `src/world/MeadowLife.jsx` requires browser checks.
+
+The event base must be the first parent of the checked-out commit. Empty, forced or uncertain comparisons do not qualify. A same-repository PR requesting `[full regression]` runs the full suite even for eligible paths. Scheduled and manual checks remain comprehensive. See the [selector tests](../tests/unit/ci-browser-results.test.mjs) and the `check` job summary for the decision.
 
 ### Reusing verified browser results on main
 

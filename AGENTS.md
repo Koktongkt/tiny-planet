@@ -96,17 +96,21 @@ unit test. Old saves must still load.
 
 ## Checks before you finish
 
-`npm run lint`, `npm run test:unit`, `npm run build`, `npm run perf:budget -- --startup-only`, and the smoke tests
-for what you touched (`npm run test:smoke -- --grep @quick` at least). See `docs/ci-architecture.md` for what CI runs.
+Follow [CI Phase E](docs/ci-architecture.md#which-changes-need-a-browser) in every coding tool.
+Check the entire diff against the target branch, including both paths of a rename.
 
-Pull request CI runs only the `@quick` smoke tests; the rest wait for the night. When a change touches a menu, an
-animation's timing, saves, fishing or gathering, run the full specs for it before merging, or put `[full regression]`
-in the pull request's description before you push. In a smoke test, wait for game time with `waitFrames`, never seconds.
+- Always run `npm run lint`, `npm run test:unit`, `npm run build` and `npm run perf:budget -- --startup-only`.
+- When Phase E confirms that every change is an eligible Markdown guide or standalone unit spec, those four
+  checks suffice. CI selects this automatically. Report skipped browser checks as skipped.
+- For any other change or uncertain diff, run `npm run test:smoke -- --grep @quick` and the relevant checks below.
+  For menus, animation timing, saves, fishing or gathering, run the full affected specs before merging or include
+  `[full regression]` in the same-repository PR description before opening it or pushing the next commit.
+  In a smoke test, wait for game time with `waitFrames`, never seconds.
 
 For changes that affect memory, serve the production build with `npx vite preview --port 4173 --strictPort`.
 Run `npm run perf:memory -- http://localhost:4173/ --suite startup` and the relevant suites from the
 [memory framework](docs/memory-framework.md). Report changes against the baseline and distinguish browser
 measurements from real iPhone checks in Safari and the Home Screen app.
 
-Look at the change in the game (`?out&at=<place>`, `?t=day|dusk|night`, `?view=orbit`, touch with `?touch=1`).
+For in-game changes, inspect the result (`?out&at=<place>`, `?t=day|dusk|night`, `?view=orbit`, touch with `?touch=1`).
 Update the docs your change touches, in the same change.

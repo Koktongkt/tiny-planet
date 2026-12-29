@@ -205,7 +205,7 @@ npm run perf:memory -- http://localhost:4173/ --suite lifecycle
 
 | Run | Checks |
 | --- | --- |
-| Every PR, main push and overnight run | `startup` waits for the real Continue button, taps once, verifies the title release, room reveal and first exit, then checks the fully prepared outdoor world. |
+| [PR and main browser checks](ci-architecture.md#which-changes-need-a-browser), overnight and manual runs | `startup` waits for the real Continue button, taps once, verifies the title release, room reveal and first exit, then checks the fully prepared outdoor world. |
 | Overnight and manual | `journey` repeats startup, enters and exits twice more, samples eleven island views, turns the camera, enters orbit, resumes follow, rides the bike, boards and exits the train, changes the weather and time, crosses a seasonal boundary and tests pause and resume. |
 | Overnight and manual | `regions` tracks WebGL storage while revisiting five areas. It compares two village and cottage views with the same camera, lighting and fixed pixel ratio. |
 | Overnight and manual | `lifecycle` compares four indoor returns after twelve wardrobe changes, four photos and four skiff trips. Increase `--laps` for a longer soak. |

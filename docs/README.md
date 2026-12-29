@@ -34,6 +34,7 @@ Start with the [project instructions](../AGENTS.md). Find the task below, then o
 | Change fishing: casting, reeling, fish in the water, the fishing camera | [Fishing](fishing.md) | [Rules](../src/systems/handline.js) · [Controls](../src/ui/fish/Handline.jsx) · [Her pose](../src/art/chibi/fishing.js) · [Fish and water](../src/art/fish/waterView.js) · [Camera](../src/world/fishingCamera.js) · [Rule tests](../tests/unit/handline.test.mjs) · [Cast tests](../tests/unit/angling.test.mjs) |
 | Work on the harbour | [Harbour and lighthouse](harbour.md) | [Layout](../src/world/harbourPlan.js) · [Scene](../src/world/HarbourScene.jsx) |
 | Match colours, outlines, sky and shadows | [Art direction](../ART_DIRECTION.md) · [Outdoor lighting](outdoor-lighting.md) | [Materials](../src/props/kit.js) · [Sky](../src/world/sky.jsx) |
+| Decide whether a change needs browser tests | [CI Phase E](ci-architecture.md#which-changes-need-a-browser) | [Path rules](../tools/ci-browser-results.mjs) · [Tests](../tests/unit/ci-browser-results.test.mjs) |
 | Check a change or prepare a release | [CI and verification](ci-architecture.md) | [Workflow](../.github/workflows/ci.yml) · [Performance limits](../tests/perf/budget.json) |
 
 ## Changes that cross systems
