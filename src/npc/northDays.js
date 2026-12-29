@@ -1,4 +1,5 @@
 import {forestRounds} from './forestDays.js'
+import {due} from './trips.js'
 import {entranceRoad,inSquare,SLOTS,spot} from '../world/square.js'
 import {R,pathDir} from '../world.js'
 import {northWalks,northWood,northTimber,SHRINE_CLEARING,at} from '../world/northWood.js'
@@ -106,19 +107,19 @@ export function northernRoute(from,to,route){
 
 // Only fill unclaimed time. The lake, market, remedies and lessons take
 // priority. The two children stop separately, within sight of one another.
+// Ishi leaves early, for his shorter stride on the long road from the square.
+const ume='old lady',momo='toddler',natsu='big sister'
+export const northTrips=[
+  ['shrine','day',d=>d%6===5,.05,1.17,{grandpa:quiet}],
+  ['west path','day',d=>d%6===3,.4,.68,{[ume]:west}],
+  ['moss','day',d=>d%6===3,.68,.94,{[ume]:moss}],
+  ['acorns','day',d=>d%6===0,.4,.61,{[momo]:acorn,[natsu]:sister}],
+  ['log','day',d=>d%6===0,.61,.82,{[momo]:log,[natsu]:watch}],
+  ['northern insects','day',d=>d%6===1,.4,1.17,{'cap boy':insects}],
+  ['northern flowers','day',d=>d%6===4,.4,.82,{'basket girl':flowers}],
+  ['shrine notes','day',d=>d%6===1,.68,1.17,{scholar:notes}],
+]
 export function northSlot(key,day,period,angle,wet){
   if(!northWood||wet||period!=='day')return null
-  const a=((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI)
-  // Leave time for Ishi's shorter stride on the long road from the square.
-  if(key==='grandpa')return day%6===5&&a>.05&&a<1.17?quiet:null
-  if(a<.4||a>1.17)return null
-  switch(key){
-    case 'old lady':return day%6===3&&a<.94?(a<.68?west:moss):null
-    case 'toddler':return day%6===0&&a<.82?(a<.61?acorn:log):null
-    case 'big sister':return day%6===0&&a<.82?(a<.61?sister:watch):null
-    case 'cap boy':return day%6===1?insects:null
-    case 'basket girl':return day%6===4&&a<.82?flowers:null
-    case 'scholar':return day%6===1&&a>.68?notes:null
-    default:return null
-  }
+  return due(northTrips,key,day,period,((angle%(2*Math.PI))+2*Math.PI)%(2*Math.PI))
 }

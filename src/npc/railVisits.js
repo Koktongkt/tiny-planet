@@ -1,15 +1,19 @@
 import {R} from '../world.js'
 import {stationPlatforms} from '../world/stationFloor.js'
 import {halts} from '../world/railReview.js'
+import {due} from './trips.js'
 import {railBehind,railPoint} from '../world/railway.js'
 
 // Replace only a solo activity. The caller has already resolved deliveries,
 // paired work, social plans and weather. Return control to the normal market commute at .54.
+// Here `from` and `until` count through that part of the day (harbourLife's fraction), and a stop is a station.
+export const railTrips=[
+  ['morning train','morning',d=>d%3===0,.48,.54,{fishwife:2}],
+  ['night train','night',d=>d%2===1,.31,.59,{scholar:1}],
+]
+const alone={fishwife:'mendNet',scholar:'ammonite'}
 export function visitIndex(key,stage,period,day,f,wet){
-  if(wet)return -1
-  if(key==='fishwife' && stage==='mendNet' && period==='morning' && day%3===0 && f>=.48 && f<.54)return 2
-  if(key==='scholar' && stage==='ammonite' && period==='night' && day%2===1 && f>=.31 && f<.59)return 1
-  return -1
+  return !wet && alone[key] && stage===alone[key] ? due(railTrips,key,day,period,f) ?? -1 : -1
 }
 const visits=[]
 export function railVisit(index){

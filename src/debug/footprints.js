@@ -12,12 +12,17 @@ import {entersWater} from '../world/playerWater.js'
 import {navRoute} from '../world/blockers.js'
 import {stops as lakeStops,sisterSpot} from '../npc/lakeVisits.js'
 import {dockCompanion} from '../world/lakeRide.js'
+import {parties} from '../npc/diary.js'
+import {outings,settle,WALK} from '../meadow/meadowCompany.js'
+import {crossesYardFence} from '../home/fenceWorld.js'
+import {meadowRoute,soaked} from '../meadow/visitRoute.js'
+import {millYard} from '../world/meadowLayout.js'
 import {OLD_WORLD} from '../world/flag.js'
 import * as THREE from 'three'
 import { R, pathDir } from '../world.js'
 import { BLOCKERS, AUDIT_SPOTS, usedBy, insideBlocker, legBlocked, depth as blockerDepth } from '../world/blockers.js'
 
-export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, teaSeats }) {
+export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, routeVillager, farmTrip, teaSeats }) {
   window.__footprintAudit = ({ grow = 0 } = {}) => {
   const rows = new Map(), uses = new Map(), tag = b => ({ id: b.id, what: b.what, n: b.n.toArray().map(v => +v.toFixed(5)), r: b.r && +(b.r * R).toFixed(3), hw: b.hw, hd: b.hd })
   for (const [key, f] of FOOT) for (const p of f) for (const b of BLOCKERS) {
@@ -102,6 +107,27 @@ export function installFootprintAudit({ FOOT, PUSHES, PACE_TRIMS, NEW_WALKERS, r
         const skip = new Set([...used, ...usedBy(nx.n, { who })]), pts = [st.n, ...(st.entry ? [st.entry] : []), ...(w.mill || w.route ? (w.mill?.route || w.route)(st.n,nx.n,(from,to)=>routeVillager(from,to,skip)) : routeVillager(st.entry ?? st.n, nx.entry ?? nx.n, skip)), ...(nx.entry ? [nx.n] : [])]
         for (let j = 1; j < pts.length; j++) { const hit = legBlocked(pts[j - 1], pts[j], { who, skip }); if (hit) { out.badLegs.push({ villager: key, round, from: st.act, to: nx.act, blocker: tag(hit), at: id(pts[j - 1]) }); break } }
       })
+    }
+  }
+  // The booked meadow visits: there and back from every stop of the visitors' days, on foot, in the time the booking allows.
+  if(!OLD_WORLD)for(const {who:people,visits} of parties)for(const [name,minutes] of visits)for(const sheep of [millYard(-1.34,-.52).n,millYard(-2.7,1.47).n]){
+    const marks=settle(outings[name](sheep))
+    for(const key of people){
+      const w=NEW_WALKERS.find(o=>(o.key||o.cfg.name)===key),mark=marks[key].n
+      const own=w.farmDay?[0,1,2,3].flatMap(d=>w.farmDay(d,'day')):['morning','day','evening'].flatMap(per=>w.plan?.[per]||[])
+      if(w.n)own.push({n:w.n})
+      for(const st of new Set(own.filter(s=>s.n&&!s.teaSeat)))for(const back of [false,true]){
+        const [from,to]=back?[mark,st.n]:[st.n,mark],skip=new Set([...usedBy(from,{who}),...usedBy(to,{who})])
+        let n=from,far=0,blocker=null
+        for(const next of meadowRoute(from,to,w.farm||w.familyChild?(a,b)=>farmTrip(a,b,st.entry?st:null):routeVillager)){
+          const hit=legBlocked(n,next,{who,skip})
+          blocker??=hit?tag(hit):crossesMarketFence(n,next)?'market fence':crossesYardFence(n,next)?'the player\'s yard':soaked(n,next)?'water':null
+          far+=n.distanceTo(next)*R;n=next
+        }
+        const longest=(out.meadowMinutes??={});longest[name]=Math.max(longest[name]||0,Math.ceil(far/WALK/2.5))
+        if(far/WALK/2.5>minutes)blocker??=`${(far/WALK/2.5).toFixed(0)} minutes on foot, ${minutes} booked`
+        if(blocker)out.badLegs.push({villager:key,round:'meadow '+name+(back?' back':''),from:st.stage||st.act,blocker,at:id(from)})
+      }
     }
   }
   if(!OLD_WORLD){

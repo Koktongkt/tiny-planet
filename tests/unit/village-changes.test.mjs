@@ -22,7 +22,8 @@ test('an outing on another day names who goes', () => {
   const w = by('toddler'), was = w.visitOn; w.visitOn = 0
   const changes = changed(); w.visitOn = was
   assert.match(report(changes), /momo\n {2}\d+ of 84 dry days differ\. Day 0: 09:24 was plan, now market/)
-  assert.deepEqual([...changes.keys()], ['momo'])
+  assert.deepEqual([...changes.keys()], ['momo', 'natsu']) // the two go to the meadow together
+  assert.ok(changes.get('natsu').every(l => l.startsWith('booked')))
 })
 test('someone new at the end changes nobody, and someone new in the middle shifts everyone after them', () => {
   const extra = { ...by('baker'), key: 'visitor', cfg: { name: 'visitor' } }

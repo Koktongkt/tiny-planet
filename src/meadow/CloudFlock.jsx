@@ -9,10 +9,13 @@ import {R,height} from '../world.js'
 import {wind} from '../world/wind.js'
 import {meadowGust} from '../world/meadowBloom.js'
 import {millYard,WIND_DIR,WIND_SIDE} from '../world/meadowLayout.js'
-import {rot} from '../time/clock.js'
+import {rot,fixed} from '../time/clock.js'
 import {T} from '../common.jsx'
-import {WEATHER} from '../talk/state.js'
-import {available} from '../game/store.js'
+import {WEATHER,NPCS} from '../talk/state.js'
+import {G,available} from '../game/store.js'
+import {diary,minuteAt} from '../npc/diary.js'
+import {isWet} from '../npc/dayChoice.js'
+import {pendingRemedy} from '../world/forestStops.js'
 import {cloudSheep} from './cloudSheep.js'
 import {bindSheep} from './cloudMotion.js'
 import {makeFlock,turning} from './cloudFlock.js'
@@ -22,6 +25,20 @@ function slope(n,d,r){
   const a=height(probe.copy(n).addScaledVector(d,r/R).normalize())
   const b=height(probe.copy(n).addScaledVector(d,-r/R).normalize())
   return (a-b)/(2*r)
+}
+// The visitors' clock. With a pinned time of day (?t=, ?phase=) nobody is booked, because nobody could ever leave.
+const busy=key=>key==='old lady'&&pendingRemedy(G.s.taken) // somebody is waiting for their remedy
+const now={day:0,minute:0,visits:[],wet:false,busy}
+let book=null
+function villageClock(){
+  if(fixed)return null
+  if(!book){
+    if(!NPCS.some(o=>o.key==='yui')||!NPCS.some(o=>o.key==='genji'))return null // the walkers are still arriving
+    book=diary(NPCS.map(o=>({...o.w,key:o.key})))
+  }
+  now.day=G.s.day;now.minute=minuteAt(rot.a);now.wet=isWet(T.rain,WEATHER.kind)
+  now.visits=book.visitsOn(now.day)
+  return now
 }
 const review=import.meta.env.VITE_FLOCK_REVIEW==='1' && new URLSearchParams(location.search).has('flockCam')
 export default function CloudFlock({sheep,game}){
@@ -79,7 +96,7 @@ export default function CloudFlock({sheep,game}){
       visits.animate(s,model)
       life.company.care(s,model)
     }
-    life.update(dt,hour,rain)
+    life.update(dt,hour,rain,review?null:villageClock())
     if(review&&window.snapFlock){
       window.snapFlock=false
       queueMicrotask(()=>window.saveFlock(gl.domElement.toDataURL()))

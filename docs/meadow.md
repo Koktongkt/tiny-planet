@@ -78,7 +78,7 @@ Regular play and the [review build](../studios/CloudSheep.md) use the same flock
 
 - meadowWildlife.js and meadowMotion.js own the small animals, their shared model templates, articulated parts, contact shadows and ground footprints. A bird in flight leaves the ground collision set. The passenger lands on and follows the sheep's animated coat.
 - wildlife.js coordinates the five encounters with sheep reservations, Pip's follow controller, weather and the clock. Rain cancels outdoor encounters. At night look by the Wind Compass. A visitor cannot borrow a sheep already in use.
-- meadowCompany.js supplies the mill family and visiting parties. One party is active at a time. During free play they borrow the existing walkers, then return to their previous positions. The family outing pairs Yui with Sachi. The siblings share a visit. The player can join grain scattering, sheep brushing, watching Momo and sitting with Ishi. Brushing uses the normal daily wool limit.
+- meadowCompany.js supplies the mill family and visiting parties. The mill family takes turns while the player is in the meadow. Visitors come by booking ([the village diary](characters/village-diary.md)) and several parties can be there at once. They borrow the existing walkers, then return to their previous positions. The family outing pairs Yui with Sachi. The siblings share a visit. The player can join grain scattering, sheep brushing, watching Momo and sitting with Ishi. Brushing uses the normal daily wool limit.
 
 ### Five rabbits and six songbirds · 23 December 2026
 
@@ -104,7 +104,7 @@ Run `node --test tests/unit/meadow-animals.test.mjs tests/unit/bird-motion.test.
 
 ## Phase 11 • Regular play
 
-[World](../src/game/World.jsx) loads [CloudFlock](../src/meadow/CloudFlock.jsx) as a separate chunk. Its [runtime modules](../src/meadow/) register care prompts, drive Pip and reserve villagers for one outing at a time. Far sheep retain routes, grazing schedules and collision footprints while skipping pose and slope work. Small animals leave the collision set outside the active area. Grass bends around grounded animals and gusts affect the windmill sails.
+[World](../src/game/World.jsx) loads [CloudFlock](../src/meadow/CloudFlock.jsx) as a separate chunk. Its [runtime modules](../src/meadow/) register care prompts, drive Pip and follow the visitors' bookings. Far sheep retain routes, grazing schedules and collision footprints while skipping pose and slope work. Small animals leave the collision set outside the active area. Grass bends around grounded animals and gusts affect the windmill sails.
 
 The studio config enables a camera for selecting scenes. Normal builds ignore flockCam. The family visit looks for a clear pair of spots around the sheep before setting off. Check Sachi's footing when a second sheep grazes nearby.
 
