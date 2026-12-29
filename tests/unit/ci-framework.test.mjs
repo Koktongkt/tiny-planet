@@ -4,13 +4,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { load } from 'js-yaml'
 import { required } from '../../tools/ci-browser-results.mjs'
+import { balance, verify } from '../../tools/full-smoke.mjs'
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
 const ci = load(read('.github/workflows/ci.yml'))
 const pages = load(read('.github/workflows/pages.yml'))
 const { jobs } = ci
 
-test('all editor entry points reach the A–F checklist through the shared project instructions', () => {
+test('all editor entry points reach the A–I checklist through the shared project instructions', () => {
   // agent-docs also checks the individual editor imports and Cursor activation.
   for (const file of ['AGENTS.md', 'README.md', 'docs/README.md']) {
     const prefix = file.startsWith('docs/') ? '' : 'docs/'
@@ -18,7 +19,7 @@ test('all editor entry points reach the A–F checklist through the shared proje
   }
   const guide = read('docs/ci-architecture.md')
   const section = guide.split(/^## CI and deployment checklist$/m)[1]?.split(/^## /m)[0] ?? ''
-  assert.deepEqual([...section.matchAll(/^\| ([A-F]) \| .+/gm)].map(m => m[1]), [...'ABCDEF'])
+  assert.deepEqual([...section.matchAll(/^\| ([A-I]) \| .+/gm)].map(m => m[1]), [...'ABCDEFGHI'])
   for (const title of ['Before opening a PR', 'Before merging', 'After merging', 'When changing this framework']) {
     assert.ok(section.includes('### ' + title), title)
   }
@@ -78,4 +79,23 @@ test('F retains scheduled, manual and extended PR checks', () => {
     for (const trigger of ["'schedule'", "'workflow_dispatch'", '[full regression]']) assert.ok(condition.includes(trigger))
   }
   assert.ok(jobs['installed-app'].if.includes('[full regression]'))
+})
+
+test('G and H use the verified list for each full runner, including new and renamed tests', () => {
+  const job = jobs['full-smoke']
+  const rows = job.strategy.matrix.include
+  assert.equal(rows.length, 10)
+  const command = job.steps.find(s => s.run?.includes('tools/full-smoke.mjs')).run
+  assert.match(command, /full-smoke\.mjs \$\{\{ matrix.project \}\} \$\{\{ matrix.shard \}\} \$\{\{ matrix.total \}\} "\$RUNNER_TEMP\/selected.txt"/)
+  assert.match(command, /--workers=1 --forbid-only --test-list "\$RUNNER_TEMP\/selected.txt"/)
+  assert.doesNotMatch(command, /--grep|--shard/)
+  const names = ['small', 'long', 'new', 'medium']
+  const weights = { small: 20, long: 400, medium: 200, removed: 500 }
+  const bins = balance(names, 2, weights)
+  assert.deepEqual(bins.map(b => b.seconds), [400, 400])
+  verify(names, bins.flatMap(b => b.tests))
+  for (const bad of [names.slice(1), [...names, 'extra'], ['small', 'long', 'new', 'new']]) {
+    assert.throws(() => verify(names, bad), /Missing, extra or duplicate/)
+  }
+  assert.throws(() => verify(['same', 'same'], ['same', 'same']), /ambiguous/)
 })

@@ -6,7 +6,7 @@
 // Writes perf-report.json and perf-report.md (CI uploads them / posts the table to the job summary).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'
 import { chromium, devices } from 'playwright'
-import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, summarizeFrames } from './frame-sample.mjs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, summarizeFrames } from './frame-sample.mjs'
 const B = JSON.parse(fs.readFileSync(new URL('./budget.json', import.meta.url)))
 const args = process.argv.slice(2), base = args.find(a => /^https?:/.test(a)) || 'http://localhost:4173/'
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
@@ -63,7 +63,7 @@ for (const dev of ['desktop', 'mobile']) {
     const ctx = await browser.newContext(dev === 'mobile' ? devices['iPhone 13'] : { viewport: { width: 1280, height: 800 } })
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message))
     await p.addInitScript(() => { window.__snap = 1; window.__cb = []; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { const s = performance.now(); try { f(t) } finally { window.__cb.push(performance.now() - s) } }) })
-    let m
+    let m, stability
     try {
       await p.goto(base + qs + (shore ? `&shore=${shore}` : ''))
       // House views pass ?fastboot, so the title lifts before the serial villager bakes. Allow the same 300 s for software GL startup as the smoke suite.
@@ -71,13 +71,13 @@ for (const dev of ['desktop', 'mobile']) {
       // The look-A ground, shore kit and villager bakes arrive in idle slots after the first frame, for a minute or
       // more on SwiftShader. Measure the loaded scene, not whatever a slow or fast runner has reached by a fixed time:
       // wait for ground + shore, then for calls/tris to hold within 2% over 6 s (villagers and pets still move).
-      const settled = await p.waitForFunction(() => {
-        const h = window.__settle ??= []; h.push([window.__calls, window.__tris]); if (h.length > 6) h.shift()
-        if (!window.__groundReady || !window.__shoreReady || h.length < 6) return false
-        const flat = (i) => { const v = h.map(x => x[i]), hi = Math.max(...v); return hi - Math.min(...v) <= hi * 0.02 }
-        return flat(0) && flat(1)
-      }, null, { timeout: 180_000, polling: 1000 }).then(() => true, () => false)
-      if (!settled) warns.push(`${dev}.${v}: scene did not settle in 180 s (ground ${await p.evaluate(() => !!window.__groundReady)}, shore ${await p.evaluate(() => !!window.__shoreReady)}); measured as is`)
+      const settled = await p.waitForFunction(sceneSettled, undefined, { timeout: 180_000, polling: 1000 })
+        .then(() => true, e => { if (e.name !== 'TimeoutError') throw e; return false })
+      stability = { settled, ...await p.evaluate(() => window.__settle) }
+      if (!settled) {
+        const { ground, shore, villagers, readyPolls, polls, recent } = stability
+        warns.push(`${dev}.${v}: unsettled after 180 s (ground ${ground}, shore ${shore}, villagers ${villagers}, ready ${readyPolls}/${polls} polls, calls/tris ${JSON.stringify(recent)}). Measured as is.`)
+      }
       // Five rendered frames, not a 4s wall clock. At ~0.2 fps that window is one frame, so one spike fails the job.
       await p.evaluate(installFrameProbe, FRAME_COUNT)
       const ready = await p.waitForFunction(n => window.__samples && window.__samples.length >= n, FRAME_COUNT, { timeout: FRAME_TIMEOUT_MS, polling: 200 }).then(() => true, () => false)
@@ -103,8 +103,8 @@ for (const dev of ['desktop', 'mobile']) {
     if (errs.length) bad.push('page errors: ' + errs.join('; ').slice(0, 300))
     const over = calls > cap.calls || tris > cap.tris
     if (bad.length) fails.push(`${key}: ${bad.join(', ')}`); else if (over) warns.push(`${key}: over cap within tolerance (calls ${calls}/${cap.calls}, tris ${tris}/${cap.tris})`)
-    report[key] = { calls, tris, cap, fps: +fps.toFixed(1), jsMs: +js.toFixed(2), errs }
-    rows.push(`| ${key} | ${calls} calls, ${(tris / 1000).toFixed(0)}k tris | ≤ ${cap.calls}, ≤ ${(cap.tris / 1000).toFixed(0)}k${B.overrides[key] ? ' (override)' : ''} | ${bad.length ? 'FAIL' : over ? 'warn' : 'ok'} · ${fps.toFixed(1)} fps, ${js.toFixed(2)} ms JS/frame (info) |`)
+    report[key] = { calls, tris, cap, stability, fps: +fps.toFixed(1), jsMs: +js.toFixed(2), errs }
+    rows.push(`| ${key} | ${calls} calls, ${(tris / 1000).toFixed(0)}k tris | ≤ ${cap.calls}, ≤ ${(cap.tris / 1000).toFixed(0)}k${B.overrides[key] ? ' (override)' : ''} | ${bad.length ? 'FAIL' : !stability.settled ? 'unsettled' : over ? 'warn' : 'ok'} · ${fps.toFixed(1)} fps, ${js.toFixed(2)} ms JS/frame (info) |`)
     console.log(key, JSON.stringify(report[key]))
   }
 }
