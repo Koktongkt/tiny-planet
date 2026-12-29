@@ -1,18 +1,33 @@
 import { test, expect } from '@playwright/test'
 import { rainDayOfBlock, rainWindow } from '../../src/systems/weather.js'
 
-// Hold the world entry back to inspect the actual title during a slow download.
-test('rain stays simple and the garden requests its scene before the first world frame', async ({ page }) => {
+const worldEntry = /\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/
+
+// Leave the driver pending. Playwright's visibility check alone also passes
+// when the old opaque black cover hides the entire title.
+test('the rainy title shows real progress before the cottage and keeps the sky on fallback', async ({ page }) => {
   const day = rainDayOfBlock(0)
   const [start, end] = rainWindow(day)
   const phase = (day + (start + end) / 48) * 2 * Math.PI - Math.PI / 2
-  await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, r => r.fulfill({ contentType: 'text/javascript', body: '' }))
+  await page.route(worldEntry, r => r.fulfill({ contentType: 'text/javascript', body: '' }))
   await page.route('**/garden.html*', r => r.fulfill({ contentType: 'text/html', body: '<main></main>' }))
   await page.goto('?nosave&phase=' + phase)
+  await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
   await expect(page.locator('#garden')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute('content', 'black')
+  const loader = page.locator('#ld')
+  const cloud = page.locator('#sky div').first()
   const rain = page.locator('#title-rain canvas')
+  await expect(loader).toHaveAttribute('data-light', 'Light rain')
+  await expect(page.locator('#tt h1')).toBeVisible()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
+  await expect(page.locator('#status')).toHaveText('Waking the cottage')
+  await expect(page.locator('#percent')).toHaveText('0%')
+  await expect(cloud).toHaveCSS('animation-play-state', 'paused')
+  await expect(page.locator('#fill svg')).toHaveCSS('animation-play-state', 'paused')
   await expect(rain).toHaveCount(1)
+  await expect(rain).toHaveCSS('animation-play-state', 'paused')
   for (const [width, height] of [[390, 844], [1200, 720]]) {
     await page.setViewportSize({ width, height })
     await expect(rain).toHaveAttribute('width', String(width))
@@ -24,19 +39,56 @@ test('rain stays simple and the garden requests its scene before the first world
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await expect(page.locator('#poster, #early')).toHaveCount(0)
-  const cover = () => page.locator('#ld').evaluate(el => getComputedStyle(el,'::before').backgroundColor)
-  expect(await cover()).toBe('rgb(0, 0, 0)')
-  await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
+  const sky = await loader.evaluate(el => getComputedStyle(el).backgroundImage)
+  expect(sky).toContain('linear-gradient(')
+  expect(await loader.evaluate(el => getComputedStyle(el, '::before').backgroundImage)).toBe(sky)
+  expect(await page.evaluate(() => performance.getEntriesByName('tp:world-start'))).toHaveLength(0)
+  for (const percent of [1, 2]) {
+    await page.evaluate(n => window.__loader.stage('garden', n / 3), percent)
+    await expect(page.locator('#percent')).toHaveText(percent + '%')
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(percent))
+  }
+  await expect(page.locator('#go')).toBeDisabled()
+  await page.evaluate(() => window.__loader.fallback())
+  await expect(page.locator('#ld.fallback')).toBeVisible()
+  await expect(page.locator('#garden')).toHaveCount(0)
+  await expect(loader).toHaveCSS('background-image', sky)
+  await expect(cloud).toHaveCSS('animation-play-state', 'running')
+  await expect(rain).toHaveCSS('animation-play-state', 'running')
   await expect(page.locator('#go')).toBeDisabled()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(rain).toHaveCSS('animation-name', 'none')
-  await page.evaluate(() => window.__loader.fallback())
-  await expect(page.locator('#ld.fallback')).toBeVisible()
-  await expect(page.locator('#garden')).toBeHidden()
   await page.evaluate(() => window.__loader.stage('ready', 1))
   await expect(page.locator('#go')).toBeEnabled()
   await page.locator('#go').click()
   await expect(page.locator('#ld')).toHaveCount(0)
+})
+
+test('a silent garden is released after eight seconds and a late renderer cannot take over', async ({ page }) => {
+  await page.clock.install()
+  await page.route(worldEntry, r => r.fulfill({
+    contentType: 'text/javascript', body: 'window.worldStarted = true'
+  }))
+  await page.route('**/garden.html*', r => r.fulfill({ contentType: 'text/html', body: '<main></main>' }))
+  await page.goto('?nosave&t=day')
+  await expect(page.locator('#garden')).toHaveAttribute('src', './garden.html?nosave')
+  expect(await page.evaluate(() => window.worldStarted)).toBeUndefined()
+  // Advance the watchdog without spending real time waiting for network failure.
+  await page.clock.fastForward(8001)
+  // Check synchronously so Playwright's retry window cannot mask a longer delay.
+  expect(await page.locator('#ld.fallback').isVisible()).toBe(true)
+  expect(await page.locator('#garden').count()).toBe(0)
+  await page.waitForFunction(() => window.worldStarted)
+  const late = await page.evaluate(() => {
+    const events = []
+    window.__loader.connect({ start() { events.push('start') }, dispose() { events.push('dispose') } })
+    return { events, interactive: window.__loader.interactive }
+  })
+  expect(late).toEqual({ events: ['dispose'], interactive: false })
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(page.locator('#go')).toBeDisabled()
+  await page.evaluate(() => window.__loader.stage('ready', 1))
+  await expect(page.locator('#go')).toBeEnabled()
 })
 
 for (const renderer of ['worker', 'local']) {
@@ -49,12 +101,17 @@ for (const renderer of ['worker', 'local']) {
       window.requestAnimationFrame = callback => setTimeout(() => raf(callback), 150)
     })
     await page.setViewportSize({ width: 900, height: 540 })
-    await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, route => route.fulfill({
+    await page.route(worldEntry, route => route.fulfill({
       contentType: 'text/javascript', body: 'window.liveAtGameStart = document.querySelector("#ld").classList.contains("live")'
     }))
     await page.goto('?nosave&t=day')
     await page.waitForFunction(() => window.liveAtGameStart !== undefined)
     expect(await page.evaluate(() => window.liveAtGameStart)).toBe(true)
+    const order = ['tp:title-visible', 'tp:garden-driver', 'tp:garden-worker',
+      'tp:garden-importing', 'tp:garden-building', 'tp:garden-interactive', 'tp:world-start']
+    expect(await page.evaluate(names => performance.getEntriesByType('mark')
+      .map(mark => mark.name).filter(name => names.includes(name)), order)).toEqual(order)
+    await expect(page.locator('#sky div').first()).toHaveCSS('animation-play-state', 'running')
     await expect(page.locator('#garden')).toHaveCSS('transition-duration', '0s')
     expect(await page.locator('#ld').evaluate(el => getComputedStyle(el,'::before').content)).toBe('none')
     await expect(page.locator('#garden')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')

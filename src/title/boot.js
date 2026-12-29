@@ -173,13 +173,36 @@ let done = false,
   scene;
 // Let the garden accept input before the game module evaluates. A blocked
 // iframe, disabled WebGL or failed worker must never prevent game startup.
-let worldStarted = false, release, watchdog
+let worldStarted = false, release, watchdog, allowance, deadline
+// A failed navigation should not cost the player the full WebGL startup
+// budget. Only real renderer milestones extend the deadline. A suspended
+// tab gets a fresh opportunity to finish its current step on resume.
+function armWatchdog() {
+  clearTimeout(watchdog)
+  if (document.hidden) {
+    deadline = undefined
+    return
+  }
+  const now = performance.now()
+  deadline ??= now + 25000
+  watchdog = setTimeout(() => host.fallback(), Math.min(allowance, deadline - now))
+}
+function watchGarden(step) {
+  if (scene || worldStarted || !frame.isConnected) return
+  performance.mark('tp:garden-' + step)
+  allowance = { driver: 8000, worker: 8000, importing: 16000, building: 20000 }[step]
+  armWatchdog()
+}
+function stopWatching() {
+  clearTimeout(watchdog)
+  document.removeEventListener('visibilitychange', armWatchdog)
+}
 const gardenReady = new Promise(resolve => { release = resolve })
 function startWorld() {
   if (worldStarted) return
   worldStarted = true
   stage("garden", 1)
-  clearTimeout(watchdog)
+  stopWatching()
   performance.mark('tp:world-start')
   release()
 }
@@ -299,6 +322,7 @@ function key(e) {
 }
 const host = window.__loader = {
   gardenReady,
+  watchGarden,
   preloadWorld,
   stage,
   p: 0,
@@ -315,19 +339,20 @@ const host = window.__loader = {
   get interactive() { return !!scene; },
   float(active) { ld.classList.toggle('garden-float', active); },
   connect(api) {
-    if (leaving) {
-      try { api.dispose() } catch { /* Late local fallback during entry. */ }
+    if (leaving || !frame.isConnected || scene) {
+      try { api.dispose() } catch { /* Ignore a late or duplicate renderer. */ }
       return
     }
+    stopWatching()
     scene = api;
     scene.start();
-    // Let the transparent garden composite over the sky behind the black cover.
+    // The garden composites behind the same sky and title the player sees.
     frame.contentDocument?.documentElement.classList.add('painted')
     // The worker can report its draw before the iframe has composited it.
     // Keep the opaque cover through that paint, then present the complete title.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (leaving || scene !== api) return
-      ld.classList.remove('fallback')
+      ld.classList.remove('preview')
       ld.classList.add('live')
       stage("garden", 1)
       performance.mark('tp:garden-interactive')
@@ -336,11 +361,14 @@ const host = window.__loader = {
     }))
   },
   fallback() {
-    if (leaving) return;
+    if (leaving || !frame.isConnected) return
+    performance.mark('tp:garden-fallback')
+    // Removing the frame also cancels an unfinished navigation or worker.
+    // A late callback must never start a second renderer behind the world.
+    releaseGarden()
+    ld.classList.remove('preview', 'live', 'garden-float')
+    ld.classList.add('fallback')
     startWorld()
-    scene = null;
-    ld.classList.remove('live', 'garden-float');
-    ld.classList.add('fallback');
   }
 };
 stage('js', 0);
@@ -364,9 +392,13 @@ button.addEventListener('pointerup', e => {
 button.addEventListener('click', enter);
 if (auto) startWorld()
 else {
-  watchdog = setTimeout(() => {
-    if (!scene) host.fallback()
-    else startWorld()
-  }, 30000)
-  frame.src = './garden.html?nosave'
+  ld.classList.add('preview')
+  // Give the static title a render opportunity before any renderer work.
+  requestAnimationFrame(() => {
+    if (worldStarted || !frame.isConnected) return
+    performance.mark('tp:title-visible')
+    document.addEventListener('visibilitychange', armWatchdog)
+    watchGarden('driver')
+    frame.src = './garden.html?nosave'
+  })
 }

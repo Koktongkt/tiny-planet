@@ -162,6 +162,26 @@ lower retained memory for additional uploads. Check frame pacing on hardware.
 
 ## Startup sequence
 
+The [inline title](../src/title/boot.js) shows the [styled sky and real progress](../src/title/title.css)
+before starting the cottage. The [driver](../src/title/driver.js) launches the worker before
+generating the paper texture. Vite preloads its small helper modules in the iframe. Once the
+[worker](../src/title/garden.worker.js) has imported the scene, low-priority world preloads
+can overlap the first draw. Data Saver skips these speculative downloads. The world entry
+still waits for the interactive cottage or a confirmed fallback.
+
+The title gives a silent driver and worker eight seconds each, scene import 16 seconds and
+the first draw 20 seconds, all within a 25-second foreground deadline. Suspending the page
+pauses recovery and resuming gives the outstanding step fresh time. An unavailable worker
+or early failure gets one local attempt within the same deadline. On timeout, remove the
+iframe and continue with the sky and meter. Dispose late connections. Start and Continue
+still depend on the real game gates below.
+
+For a cold launch, compare the first paint with `tp:title-visible` (the first title render
+opportunity), `tp:garden-interactive` or `tp:garden-fallback`, `tp:world-start` and
+`window.__loadMarks.ready`. Measure iOS Home Screen launch images separately. Verify
+the [driver and failure paths](../tests/smoke/title-loading.spec.js) and
+[portrait and touch behaviour](../tests/smoke/title-targets.mobile.spec.js) with a production build.
+
 1. [App](../src/App.jsx) snapshots the start location and device. The
    [scheduler](../src/memory/scheduler.js) selects staged preparation on ordinary
    touch starts in the current-world house. Desktop, explicit outdoor or placed

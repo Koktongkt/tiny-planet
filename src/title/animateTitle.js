@@ -40,6 +40,7 @@ export function animateTitle({
   host,
   world,
   visitor,
+  inviteCat,
   cat,
   grove,
   camera,
@@ -103,7 +104,10 @@ export function animateTitle({
     };
   function run(k, age = 0) {
     if (k === 'bird' && time - birdStart >= duration.bird) birdStart = time - age;
-    if (k === 'mochi' && time - catStart >= duration.mochi) catStart = time - age;
+    if (k === 'mochi' && time - catStart >= duration.mochi) {
+      if (catStart === -99) inviteCat()
+      catStart = time - age
+    }
     seq++;
     if (k === 'star' && theme !== 'Night') choose('Night');
     if (['mochi', 'bird', 'tree', 'smoke', 'star', 'cloud', 'wind'].includes(k)) target = 0;
