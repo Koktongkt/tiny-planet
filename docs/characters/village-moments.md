@@ -62,6 +62,7 @@ All 12 as pictured, chosen the same day.
 | Momo | leaf `mask`, giant leaf `umbrella` | a stone `tower` that falls | a squirrel `friend` on his cap |
 
 - Ume grinds at her workbench only. The mortar is the one from the bench, which is empty while she holds it.
+  She turns to the path for it, since from there her back would hide everything.
 - Her cane is always somewhere: over her arm while both hands are busy, and in the air for the jig. In `Pilot.jsx` her
   moment is laid over the cane pose, so her arms ease from one to the other.
 - Natsu has no stops of her own. `stand` is wherever Momo has stopped, or her own door. A stall, a lesson or a helping hand
