@@ -9,6 +9,8 @@ test('bike: lazy GLB, mounts on R, ride pose, hop off', async ({ page }) => {
   // Boot can use the 300 s ceiling. The hop is 0.42 s of game time, many wall-clock seconds at ~0.2 fps.
   test.setTimeout(720_000)
   const w = watchErrors(page)
+  // The browser remembers only the first 250 files by default, and the game is about that many before the bike's last one.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(2000))
   await boot(page, '?enter&nosave&t=day&out&at=village&give=bike')
   // Let Pip finish loading before timing his response to the bike.
   await page.waitForFunction(() => !!window.__bike && !!window.__dog?.obj, null, { timeout: 120_000, polling: 250 })
