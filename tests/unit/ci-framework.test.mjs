@@ -117,3 +117,24 @@ test('K reports after full checks without deciding their outcome', () => {
   assert.ok(job.steps.some(s => s.run === 'node tools/ci-trends.mjs'))
   assert.equal(job.steps.at(-1).with.path, 'ci-trends.json')
 })
+
+test('full rendering covers each configured scene exactly once and feeds the trend report', async () => {
+  const { renderReports } = await import('../../tools/ci-trends.mjs')
+  const { views } = JSON.parse(read('tests/perf/budget.json'))
+  const files = {}, expected = [], seen = []
+  for (const [device, scenes] of Object.entries(views)) {
+    for (const view of Object.keys(scenes)) expected.push(device + '.' + view)
+  }
+  for (const { device, view, label } of jobs['full-render'].strategy.matrix.include) {
+    const report = {}
+    for (const name of view ? [view] : Object.keys(views[device])) {
+      const key = device + '.' + name
+      report[key] = key
+      seen.push(key)
+    }
+    files['reports/full-render-' + label + '/perf-report.json'] = { report }
+  }
+  assert.deepEqual(seen.sort(), expected.sort())
+  const renders = renderReports(path => files[path])
+  for (const key of expected) assert.equal(renders[key.split('.')[0]].report[key], key)
+})
