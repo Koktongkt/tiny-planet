@@ -118,6 +118,15 @@ for (const renderer of ['worker', 'local']) {
     await expect(page.frameLocator('#garden').locator('html')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     const canvas = page.frameLocator('#garden').locator('canvas[data-renderer]')
     await expect(canvas).toHaveAttribute('data-renderer', renderer)
+    const paper = page.locator('#paper')
+    await expect(paper).toHaveCSS('opacity', '0.038')
+    await expect(paper).toHaveCSS('background-image', /data:image\/png/)
+    expect(await paper.evaluate(async el => {
+      const tile = new Image()
+      tile.src = getComputedStyle(el).backgroundImage.slice(5, -2)
+      await tile.decode()
+      return [tile.naturalWidth, tile.naturalHeight]
+    })).toEqual([120, 120])
     await expect(page.locator('#go')).toBeDisabled()
     if (renderer === 'local') await expect(page.locator('#garden')).toHaveCSS('animation-name', 'titleFloat')
     await page.mouse.move(616, 242)
