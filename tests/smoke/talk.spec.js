@@ -1,0 +1,35 @@
+import { test, expect } from '@playwright/test'
+import { watchErrors, boot } from './helpers.js'
+import chats from '../../src/talk/chats/fuku.js'
+import { asks } from '../../src/talk/chats/pick.js'
+
+test('a villager talks, waits for her answer, carries on and remembers it', async ({ page }) => {
+  test.setTimeout(900_000)
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=day&out&at=village')
+  await page.waitForFunction(() => window.__sb && window.__npcs?.find(o => o.key === 'grandma')?.ready, null, { timeout: 240_000 })
+  // she has heard every talk of Fuku's that asks nothing, so the next one waits for an answer
+  const heard = chats.filter(c => !asks(c) || c.after).map(c => c.id)
+  await page.evaluate(ids => {
+    const s = window.__sb.G.s, f = window.__sb.Fr.friendOf(s.friends, 'grandma'); s.day = Math.max(s.day, 3); f.chats = Object.fromEntries(ids.map(id => [id, [s.day - 1, -1]]))
+    const o = window.__npcs.find(o => o.key === 'grandma'), P = window.__player, d = o.obj.position.clone().normalize(), side = P.fwd.clone().cross(d).normalize()
+    P.n.copy(d).addScaledVector(side, .035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1
+  }, heard)
+  await page.waitForFunction(() => window.__talk.near?.key === 'grandma', null, { timeout: 90_000 })
+  await page.getByRole('button', { name: /^Talk to / }).click({ timeout: 90_000 })
+  const box = page.getByRole('dialog', { name: 'Talking with Grandma Fuku' }), replies = box.locator('.tk-reply')
+  await expect(box).toBeVisible()
+  for (let i = 0; i < 8 && !(await replies.count()); i++) await page.keyboard.press('e') // shows the line, or turns the page
+  await page.waitForFunction(() => !document.querySelector('.tk-wait'), null, { timeout: 30_000 })
+  await expect(replies.first()).toBeVisible()
+  await expect(box.locator('.tk-more')).toHaveCount(0)
+  const said = await replies.nth(1).locator('span').last().textContent(), pages = await page.evaluate(() => window.__talk.lines.pages.length)
+  await page.keyboard.press('2')
+  await expect(box.locator('.tk-yours')).toHaveText(said)
+  const now = await page.evaluate(() => ({ page: window.__talk.page, pages: window.__talk.lines.pages.length, chat: window.__talk.lines.chat, day: window.__sb.G.s.day, chats: window.__sb.G.s.friends.list.grandma.chats }))
+  expect(now.page).toBe(pages); expect(now.pages).toBeGreaterThan(pages)
+  expect(now.chats[now.chat]).toEqual([now.day, 1])
+  await box.getByRole('button', { name: 'Close' }).click()
+  await expect(box).toBeHidden()
+  w.check()
+})

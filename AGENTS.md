@@ -61,6 +61,8 @@ Full rules: `docs/blocking-framework.md`.
   written in the villager's own file (`src/npc/villagers/`), never by name in the walker. New villagers go at the end of
   the walker list. Shared trips and visits are booked, never started over somebody's plans
   (`docs/characters/village-diary.md`).
+- What a villager says is in their own file (`src/talk/chats/`). A line must be true when it is said, and talk never
+  changes anybody's day (`docs/characters/village-talk.md`).
 - After routine or layout changes, run `npm run audit:footprints` (with `npm run dev` running) and report the result.
 
 ## Shadows and light

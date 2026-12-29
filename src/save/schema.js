@@ -5,7 +5,7 @@ import { personal } from '../home/personal.js'
 // Every save carries an explicit `v`. A save without `v` is a v1 save (the original Gather & Craft format).
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
 import { newRecords } from '../ui/bag/records.js'
-export const SAVE_VERSION = 11
+export const SAVE_VERSION = 12
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -59,6 +59,8 @@ export const MIGRATIONS = [
     if (bridge) for (const [id, n] of [['wood', 6], ['reed', 6], ['stone', 4], ...(chest ? [] : [['skyseed', 1], ['crystal', 3]])]) inv[id] = (Number.isFinite(inv[id]) ? inv[id] : 0) + n
     return { ...rest, inv, seen, unlocked }
   } },
+  // v12: a friend may hold `chats`, what they remember of their talks with her (talk/chats/pick.js). Nobody remembers any yet.
+  { from: 11, up: s => s },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)

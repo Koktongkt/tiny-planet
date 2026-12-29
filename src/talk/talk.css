@@ -20,13 +20,23 @@
 .tk-meta>span:first-child{text-transform:capitalize}
 .tk-hearts{flex:none}
 .tk-box p{margin:10px 0 8px;font-size:18px;line-height:1.28;font-weight:400;color:var(--t1);overflow-wrap:anywhere}
-.tk-box p span{display:inline-block;animation:tk-line .2s ease-out}
+.tk-rest{opacity:0}
+.tk-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tk-yours{width:fit-content;max-width:85%;margin:9px 0 0 auto;padding:4px 13px;border-radius:16px 16px 5px 16px;background:#e3efd8;font-size:15px;line-height:1.25;animation:tk-line .2s ease-out}
+.tk-did{background:none;padding-right:2px;font-style:italic;color:var(--t2)}
 .tk-box button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:4px 12px;
   border:0;border-radius:22px;background:#ffefc4;font:600 14px/1.15 Fredoka,sans-serif;color:var(--t1)}
 .tk-box button:hover{background:var(--g-on)}
 .tk-box button:focus-visible{outline:3px solid #a8641f;outline-offset:2px}
 .tk-box .tk-gift{flex:none}
 .tk-box .tk-x{flex:none;padding:0;width:34px;background:none;font-size:22px;color:var(--t2)}
+.tk-replies{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px;transition:opacity .15s}
+.tk-wait{opacity:0;pointer-events:none}
+.tk-box .tk-reply{justify-content:flex-start;text-align:left;gap:9px;padding:6px 14px 6px 8px;font-size:15px;font-weight:500}
+.tk-box .tk-reply.on{background:var(--g-on);box-shadow:inset 0 0 0 2px #d9a24e}
+.tk-reply .tk-key{background:#fffaf0}
+.tk-box .tk-act{font-style:italic;background:none;box-shadow:inset 0 0 0 1.5px #ecd9ae}
+html.tp-touch .tk-box .tk-reply{padding:6px 14px}
 .tk-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
 .tk-progress{display:flex;align-items:center;gap:5px}
 .tk-progress span{height:5px;width:5px;border-radius:999px;background:var(--g-track)}
@@ -39,7 +49,8 @@
 @keyframes tk-line{from{opacity:0;translate:0 3px}}
 html.tp-touch .tk-box.g-glass{width:340px;padding:12px 14px 10px}
 html.tp-touch .tk-box p{font-size:16px;margin:7px 0 4px}
+html.tp-touch .tk-yours{margin-top:5px;font-size:14px}
 html.tp-touch .tk-box button{min-height:calc(44px / var(--tpts,1));min-width:calc(44px / var(--tpts,1))}
 html.tp-touch .tk-box .tk-x{width:calc(44px / var(--tpts,1))}
 html.tp-touch .tk-key{display:none}
-@media (prefers-reduced-motion:reduce){.tk-bubble,.tk-box.g-glass,.tk-box p span{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.tk-bubble,.tk-box.g-glass,.tk-yours{animation:none;transition:none}}

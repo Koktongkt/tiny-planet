@@ -1,0 +1,125 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
+import { answer, asks, fits, line, openChat, pickChat, PER_DAY, remember } from '../../src/talk/chats/pick.js'
+import { files } from '../../src/talk/chats/index.js'
+import { schedule, shown } from '../../src/talk/typing.js'
+import { PROFILES } from '../../src/talk/profiles.js'
+import { emotions } from '../../src/audio/villagerVoices.js'
+import { delivery } from '../../src/audio/conversation.js'
+
+const now = { day: 10, period: 'day', weather: 'clear', stage: 'sell', hearts: 0 }
+const list = x => Array.isArray(x) ? x : [x]
+const all = await Promise.all(Object.entries(files).map(async ([key, load]) => [key, (await load()).default]))
+
+test('a chat only starts when what it says is true', () => {
+  assert.ok(fits({ id: 'a', stage: ['sell', 'knead'], weather: 'clear' }, now, {}))
+  assert.ok(!fits({ id: 'a', stage: 'knead' }, now, {}))
+  assert.ok(!fits({ id: 'a', weather: 'rain' }, now, {}))
+  assert.ok(!fits({ id: 'a', hearts: 2 }, now, {}))
+  assert.ok(fits({ id: 'a', hearts: 2 }, { ...now, hearts: 2.5 }, {}))
+  assert.ok(!fits({ id: 'a' }, now, { a: [10, 0] }), 'not twice on one day')
+})
+
+test('a callback follows the reply she gave, on a later day, once', () => {
+  const back = { id: 'b', after: ['a', 1] }
+  assert.ok(!fits(back, now, {}))
+  assert.ok(!fits(back, now, { a: [10, 1] }), 'not on the same day')
+  assert.ok(!fits(back, now, { a: [8, 0] }), 'she said something else')
+  assert.ok(fits(back, now, { a: [8, 1] }))
+  assert.ok(!fits(back, now, { a: [8, 1], b: [9, 0] }))
+  assert.equal(pickChat('x', [{ id: 'a' }, { id: 'n', stage: 'sell' }, back], now, { a: [8, 1] }).id, 'b')
+})
+
+test('nothing comes back within a week while something else fits', () => {
+  const chats = Array.from({ length: 16 }, (_, i) => ({ id: 'c' + i })), memory = {}
+  for (let day = 0; day < 30; day++) for (let n = 0; n < PER_DAY; n++) {
+    const chat = pickChat('x', chats, { ...now, day }, memory), last = memory[chat.id]
+    if (last) assert.ok(day - last[0] >= 7, `${chat.id} after ${day - last[0]} days`)
+    memory[chat.id] = [day, 0]
+  }
+  assert.equal(pickChat('x', chats, { ...now, day: 29 }, memory), null, 'two talks a day, then a passing remark')
+})
+
+test('the same day deals the same talk, another day another', () => {
+  const chats = Array.from({ length: 12 }, (_, i) => ({ id: 'c' + i }))
+  assert.equal(pickChat('x', chats, now, {}), pickChat('x', chats, now, {}))
+  assert.ok(new Set(Array.from({ length: 12 }, (_, day) => pickChat('x', chats, { ...now, day }, {}).id)).size > 5)
+})
+
+test('a reply adds what they say back, may ask once more, and is remembered', () => {
+  const chat = { id: 'a', say: ['laugh: One.', 'Two?'], replies: [{ you: 'Yes', back: 'happy: Good.', replies: [{ you: 'Why?', back: 'Because.' }] }, { you: 'No', back: ['Oh.', 'Well.'] }] }
+  let L = openChat({ name: 'N', role: 'r' }, chat)
+  assert.deepEqual([L.pages, L.emotions], [['One.', 'Two?'], ['laugh', undefined]])
+  L = answer(L, 0)
+  assert.deepEqual([L.pages.at(-1), L.emotions.at(-1), L.replies.length], ['Good.', 'happy', 1])
+  L = answer(L, 0)
+  assert.equal(L.replies, null)
+  assert.deepEqual(remember({}, L, 4), { a: [4, 0] })
+  assert.deepEqual(remember({}, answer(openChat({}, chat), 1), 4), { a: [4, 1] })
+  assert.equal(answer(L, 0), null)
+})
+
+test('they carry on after her answer, and some talks never ask', () => {
+  const long = { id: 'a', say: ['One.', 'Two?'], replies: [{ you: 'Yes', back: 'Good.' }, { you: 'No', back: 'Oh.', replies: [{ you: 'Well', back: 'Quite.' }, { act: 'Shrug', back: 'Ha.' }] }], next: { say: ['And then.', 'And you?'], replies: [{ you: 'Me too', back: 'There.' }], next: { say: 'Bye now.' } } }
+  let L = answer(openChat({}, long), 0)
+  assert.deepEqual(L.pages, ['One.', 'Two?', 'Good.', 'And then.', 'And you?'])
+  assert.equal(L.yours[2].you, 'Yes', 'her words stand over the page that answers them')
+  L = answer(L, 0)
+  assert.deepEqual([L.pages.slice(5), L.replies, L.chose], [['There.', 'Bye now.'], null, 0])
+  L = answer(openChat({}, long), 1); assert.deepEqual([L.pages.at(-1), L.replies.length], ['Oh.', 2])
+  L = answer(L, 1); assert.deepEqual([L.pages.slice(3), L.replies.length, L.chose], [['Ha.', 'And then.', 'And you?'], 1, 1])
+  const quiet = openChat({}, { id: 'q', say: ['So.', 'And so.'], next: { say: 'The end.' } })
+  assert.deepEqual([quiet.pages, quiet.replies], [['So.', 'And so.', 'The end.'], null])
+  assert.deepEqual([asks({ say: 'x' }), asks(long)], [0, 3])
+})
+
+test('a talk that asks is followed by one that does not', () => {
+  const chats = [{ id: 'a', replies: [] }, { id: 'b', replies: [] }, { id: 'c' }, { id: 'd' }], seen = {}
+  let last = null
+  for (let day = 0; day < 4; day++) { const chat = pickChat('x', chats, { ...now, day }, seen); seen[chat.id] = [day, 0]; if (day === 1) assert.notEqual(asks(chat), asks(last)); last = chat }
+})
+
+test('a quiet cue is an ordinary take, said softly', () => {
+  assert.deepEqual(line('soft: Hush.'), { text: 'Hush.', feel: 'soft' })
+  assert.deepEqual(delivery({ pages: ['Hush.'], emotions: ['soft'] }, 0), { feeling: 'chat', level: .86 })
+})
+
+test('a line types itself out quickly, with a breath at the stops', () => {
+  const times = schedule('Hm. Well, yes.')
+  assert.equal(shown(times, 0), 1)
+  assert.equal(shown(times, 10), 14)
+  assert.equal(shown(times, .1, 3), Math.max(3, shown(times, .1)))
+  assert.ok(times[3] - times[2] > 3 * (times[1] - times[0]), 'a pause after the full stop')
+  for (const [, chats] of all) for (const c of chats) for (const t of list(c.say)) { const at = schedule(line(t).text); assert.ok(at.at(-1) <= 2.4, t) }
+  assert.ok(schedule('Did I ever tell you about me and the bear?').at(-1) < 1)
+})
+
+test('every file is listed and belongs to a villager', () => {
+  const found = readdirSync(new URL('../../src/talk/chats/', import.meta.url)).filter(f => !['index.js', 'pick.js'].includes(f))
+  assert.equal(found.length, all.length)
+  for (const [key] of all) assert.ok(PROFILES[key], key)
+})
+
+const PERIODS = ['morning', 'day', 'evening', 'night'], SKIES = ['clear', 'breezy', 'cloudy', 'drizzle', 'rain']
+for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole and can be reached`, () => {
+  const ids = new Set(chats.map(c => c.id)), lines = []
+  assert.equal(ids.size, chats.length, 'ids are used once')
+  const said = x => { for (const t of list(x)) { const l = line(t); lines.push(l.text); assert.ok(l.text && !CUE_LEFT.test(l.text), t); assert.ok(l.text.length <= 130, `fits the box: ${t}`); if (l.feel) assert.ok(l.feel === 'soft' || emotions.includes(l.feel)) } }
+  const replies = (rs, depth) => { if (!rs) return; assert.ok(rs.length >= 2 && rs.length <= 3 && depth < 2); for (const r of rs) { const label = r.you || r.act; assert.ok(label && !(r.you && r.act) && label.length <= 34, label); assert.ok(r.back, `${label} leads somewhere`); said(r.back); replies(r.replies, depth + 1) } }
+  for (const c of chats) {
+    for (let part = c, turn = 0; part; part = part.next, turn++) { said(part.say); replies(part.replies, 0); assert.ok(turn < 4) }
+    assert.ok(c.replies || list(c.say).length >= 2, `${c.id} is more than a remark`)
+    for (const p of list(c.period || [])) assert.ok(PERIODS.includes(p), p)
+    for (const p of list(c.weather || [])) assert.ok(SKIES.includes(p), p)
+    if (c.after) { const [id, reply] = list(c.after), first = chats.find(x => x.id === id); assert.ok(first, `${c.id} follows ${id}`); if (reply !== undefined) assert.ok(first.replies[reply]) }
+  }
+  assert.equal(new Set(lines).size, lines.length, 'no line is said in two chats')
+  // enough that fit any time, so a player who always comes at the same hour still hears something new
+  assert.ok(chats.filter(c => !c.after && !c.hearts && !c.stage && !c.weather && !c.recent).length >= 4)
+  assert.ok(chats.length >= 12)
+  // a balance: some talks only want listening to, some ask once, some go back and forth
+  const share = n => chats.filter(c => Math.min(asks(c), 2) === n).length / chats.length
+  for (const n of [0, 1, 2]) assert.ok(share(n) >= .2 && share(n) <= .5, `${n}: ${share(n)}`)
+})
+const CUE_LEFT = /^\w+: /
