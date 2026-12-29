@@ -195,7 +195,7 @@ export function TalkOverlay() {
         {replies && <div className={'tk-replies' + (TYPING.finish ? ' tk-wait' : '')} role="group" aria-label="Your reply">
           {replies.map((r, i) => <button key={r.you || r.act} type="button" className={'tk-reply' + (r.act ? ' tk-act' : '') + (!TOUCH && i === TALK.choice ? ' on' : '')}
             onPointerEnter={() => { if (!TOUCH && TALK.choice !== i) { TALK.choice = i; bump() } }} onClick={action(() => reply(i))}>
-            {!TOUCH && <span className="tk-key" aria-hidden="true">{i + 1}</span>}<span>{r.you || r.act}</span></button>)}
+            {r.you || r.act}</button>)}
         </div>}
         <footer className="tk-footer">
           <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>

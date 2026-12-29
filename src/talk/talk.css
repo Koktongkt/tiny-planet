@@ -32,11 +32,9 @@
 .tk-box .tk-x{flex:none;padding:0;width:34px;background:none;font-size:22px;color:var(--t2)}
 .tk-replies{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px;transition:opacity .15s}
 .tk-wait{opacity:0;pointer-events:none}
-.tk-box .tk-reply{justify-content:flex-start;text-align:left;gap:9px;padding:6px 14px 6px 8px;font-size:15px;font-weight:500}
+.tk-box .tk-reply{justify-content:flex-start;text-align:left;padding:6px 14px;font-size:15px;font-weight:500}
 .tk-box .tk-reply.on{background:var(--g-on);box-shadow:inset 0 0 0 2px #d9a24e}
-.tk-reply .tk-key{background:#fffaf0}
 .tk-box .tk-act{font-style:italic;background:none;box-shadow:inset 0 0 0 1.5px #ecd9ae}
-html.tp-touch .tk-box .tk-reply{padding:6px 14px}
 .tk-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
 .tk-progress{display:flex;align-items:center;gap:5px}
 .tk-progress span{height:5px;width:5px;border-radius:999px;background:var(--g-track)}
