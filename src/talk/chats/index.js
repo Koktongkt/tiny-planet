@@ -9,6 +9,9 @@ export const files = {
   mother: () => import('./aiko.js'),
   postman: () => import('./tanabe.js'),
   scholar: () => import('./hoshino.js'),
+  'old lady': () => import('./ume.js'),
+  'big sister': () => import('./natsu.js'),
+  toddler: () => import('./momo.js'),
 }
 const ready = {}
 export const chatsOf = key => ready[key]

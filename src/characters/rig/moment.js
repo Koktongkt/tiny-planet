@@ -10,18 +10,29 @@ import { carrying, momentAt } from '../../npc/moments.js'
 import { VIEW } from '../../common.jsx'
 import { memory } from '../../memory/index.js'
 import { R } from '../../world.js'
-import { WEATHER } from '../../talk/state.js'
+import { onHouse } from '../../world/village.js'
+import { periodAt, WEATHER } from '../../talk/state.js'
+import { forestSlot } from '../../npc/forestDays.js'
 import { poseLayer } from './poseLayer.js'
 import { villageItems, villagePoses } from './villagePoses.js'
 
-const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan']) // left out when motion is reduced
-const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase']) // over as soon as somebody talks to them
+const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan', 'jig', 'twirl', 'sneeze']) // left out when motion is reduced
+const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase', 'sneeze', 'jig', 'yawn', 'twirl']) // over as soon as somebody talks to them
 const carried = new Set(['laundry', 'groceries', 'parcel', 'read'])
 const seen = 9 // units: further off is over the horizon, where nobody would see it
+// Ume turns from her bench to the path with the mortar, so that what she does is seen. The walker does the turning.
+const outward = { name: 'grind', u: 0, target: onHouse(10, -.1, 1.9) }
 const settle = 1.1 // seconds in place before anything starts
 const _s = new Vector3()
-const stageOf = (npc, st) => {
+// Natsu has no stops of her own: she stands by her door or near Momo, or keeps one of the forest's appointments
+const besideMomo = (npc, wet) => {
+  const lead = window.__npcs?.find(o => o.key === npc.w.follow), a = window.__rot.a
+  if (npc.st.sisterAct === 'help' || lead?.visitHost) return 'visit' // helping, or both at somebody's stall
+  return forestSlot(npc.key, dayFromPhase(a), periodAt(a), a, wet)?.stage || 'stand'
+}
+const stageOf = (npc, st, wet) => {
   if (st.move > .12) return 'walk'
+  if (npc.w.follow) return besideMomo(npc, wet)
   if (npc.w.mode !== 'path') return st.act ? npc.stage : 'walk' // the stage is where they are bound for until they get there
   return npc.visitHost ? 'visit' : st.act === 'sit' ? 'bench' : 'pause'
 }
@@ -31,13 +42,13 @@ export function installMoments(st, name, reduced = false) {
   const poses = villagePoses[name], under = st.stepIdle, hobby = { pose: 'free', t: 0, u: 0, turn: 0, talking: false, heard, felt }
   let npc = null, now = null, layer = null, last = null, still = 0, hands = null, basket = null, unregister = null, size = 0
   const end = () => {
-    now = null; delete st.hobby; st.dally = false; still = 0
+    now = null; if (st.woodCue === outward) delete st.woodCue; delete st.hobby; st.dally = false; still = 0
     const L = st.life
     if (L) { L.arc = L.blush = L.squint = 0; L.mood = 'happy'; if (basket != null) L.basket = basket }
     basket = null
   }
   const start = (pose, secs, stage, key) => {
-    now = { secs, stage, key }; hobby.pose = pose; hobby.t = 0; st.hobby = hobby
+    now = { secs, stage, key }; hobby.pose = pose; hobby.t = 0; st.hobby = hobby; if (pose === 'grind') st.woodCue = outward
     st.dally = stage === 'pause' && !carried.has(pose) // the round waits, as any other stop does
     if (name === 'Hana' && st.life) { basket = !!st.life.basket; st.life.basket = false }
   }
@@ -45,12 +56,12 @@ export function installMoments(st, name, reduced = false) {
     npc ??= window.__npcs?.find(o => o.st === st)
     const a = window.__rot?.a
     if (!npc || a == null) return under?.(dt, busy, near, stage, daylight)
-    const talking = !!npc.w.talking, here = stageOf(npc, st), pinned = window.__moment?.[name], wet = /rain|drizzle|storm/.test(WEATHER.kind)
+    const talking = !!npc.w.talking, wet = /rain|drizzle|storm/.test(WEATHER.kind), here = stageOf(npc, st, wet), pinned = window.__moment?.[name]
     const her = window.__player?.n, unseen = VIEW.mode === 'orbit' || her && npc.n && npc.n.distanceTo(her) * R > seen + (now ? 3 : 0)
-    const taken = unseen || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || npc.trip || npc.w.event
+    const taken = unseen || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || npc.trip && !npc.w.leads || npc.w.event || st.woodCue && st.woodCue !== outward // Momo is on a trip all day: it only means that his sister follows
     if (now) {
       if (!talking || hobby.t < 3) hobby.t += dt * (reduced ? .5 : 1)
-      hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking
+      hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking; hobby.wet = wet
       const load = carried.has(hobby.pose), moved = load ? here === 'visit' || hobby.pose === 'read' && here !== 'walk' : here !== now.stage
       if (taken || moved || talking && alone.has(hobby.pose) || !talking && hobby.t > now.secs || pinned && pinned !== hobby.pose) end()
       else if (load && !now.pinned && !talking && here === 'pause' && hobby.pose !== 'parcel') { // puts it down where she stops
@@ -68,7 +79,7 @@ export function installMoments(st, name, reduced = false) {
         else if (load) start(load, 1e4, here, 'carry')
       }
     }
-    if (now) { if (st.act !== 'sit') st.actW *= 1 - smooth(hobby.t / .35); if (name === 'Ishi') st.courtRest = true } // his cane and pipe wait
+    if (now) { if (st.act !== 'sit') st.actW *= 1 - smooth(hobby.t / .35); if (name === 'Ishi') st.courtRest = true; st.sisterAct = null } // his cane and pipe wait
     under?.(dt, busy || !!now && !carried.has(hobby.pose), near, stage, daylight)
   }
   const pose = st.momentPose = (B, S) => {

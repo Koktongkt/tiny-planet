@@ -228,6 +228,7 @@ function camphor(k){
     rosette(k,x,y,z,.081,x*9,6)
   }
 }
+export const MORTAR=[-.22,.232,.429]
 function workshop(k){
   bar(k,[-.389,.276,.278],[.546,.374,.078],bark)
   k.add(new BoxGeometry(.467,.247,.018),[-.4,.328,.321],'#f5d596',{glow:true})
@@ -247,7 +248,7 @@ function workshop(k){
   rosette(k,-.394,.148,.424,.045,1)
   bar(k,[-.391,.184,.492],[.562,.039,.022],bark)
   rosette(k,-.601,.237,.416,.078,0)
-  // Copper alembic, receiver and stone mortar.
+  // Copper alembic and receiver.
   orb(k,[-.493,.297,.421],[.077,.064,.064],copper,true)
   orb(k,[-.524,.324,.469],[.011,.007,.004],'cream')
   disc(k,[-.493,.304,.421],.077,.014,gold)
@@ -255,11 +256,8 @@ function workshop(k){
   tube(k,[[-.493,.375,.421],[-.458,.403,.421],[-.389,.371,.421],[-.336,.36,.421],[-.336,.317,.421]],.012,copper,true)
   orb(k,[-.336,.269,.421],.034,'#83bf67',true)
   disc(k,[-.336,.304,.421],.015,.029,'leafLight')
-  k.add(new CylinderGeometry(.052,.028,.06,10),[-.22,.265,.429],'stoneDark')
-  disc(k,[-.22,.295,.429],.041,.003,'#8b7158')
+  // Her mortar stands at MORTAR: she takes it up, so it is its own piece (ForestKeep.jsx).
   disc(k,[-.493,.242,.421],.056,.014,bark)
-  ring(k,[-.22,.294,.429],.048,.008,'cream',true)
-  bar(k,[-.203,.324,.426],[.018,.098,.019],'stone',-.6)
   tube(k,[[-.694,-.088,.406],[-.67,.243,.436],[-.645,.438,.437],[-.51,.56,.419],[-.301,.583,.404],[-.126,.633,.39]],.038,bark,true,.52,12)
   for(let j=0;j<3;j++){
     const x=-.51+j*.074

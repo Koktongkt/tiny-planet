@@ -98,7 +98,7 @@ Follow the [A–D memory checklist](memory-framework.md#memory-checklist). A ses
 ## Check a change
 
 1. `node --test tests/unit/{handline,angling,fishing-h,fishing-dial,fishing-waters,fishing-every-fish,boat-fishing,shoal,stagec,stagec-art}.test.mjs` covers the rules, every species in every water it lives in, both boats, cleanup, the camera framing and where she can cast.
-2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch.
+2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch. Both work the float with `temptBite`. After the first real twitch it brings the nearest fish over, because a wary one can need more game time than a software renderer draws in ten minutes. How long each kind takes to tempt is checked in `shoal.test.mjs`.
 3. Look at phone size: lake bank, pier, river, waterfall pool, harbour, lighthouse rocks, rowboat and skiff. `window.__fishPause = true` freezes the cast, `window.__fishSt` is its state, and `__game.G.ui.fish.view.rating.best` is 0 when nothing hides the fish or her.
 4. Try it on a real iPhone. Browser emulation cannot show how a flick feels.
 

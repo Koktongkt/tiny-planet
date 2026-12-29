@@ -54,6 +54,16 @@
    "day 156 08:30 to 10:30 meadow discover"
   ]
  },
+ "chance": {
+  "mayDo": [
+   "crown 27s at stand or flowers or shelter",
+   "whistle 18s at stand or flowers or shelter",
+   "yawn 7s at stand or flowers {\"to\":360}",
+   "twirl 8s at stand or flowers"
+  ],
+  "rareDays": "8 10 56 61 103 115 134 165 175 183 245 255 267 271 282 293 355 357 366 413 416 428 432 450 474 499 503 521 615 621 660 714 715 720 746 758 759 764 771 779 781 792 821",
+  "all": "b0e3b43"
+ },
  "days": {
   "dry": {
    "repeats": 12,

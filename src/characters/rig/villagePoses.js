@@ -5,8 +5,9 @@
 // drawn for. Heads and chests add to the breathing and the glances underneath; hands always reach for the item.
 import { arm, crouch, hold, HUG, lerp, put } from './poseLayer.js'
 import * as I from './villageItems.js'
+import { Vector3 } from 'three'
 import { smooth } from '../../animation/hobby.js'
-import { CARVE, CLICK, FLUTTER, POUR, SLURP, SNORE, TOSS, WHISK, beat, between, blowing, dealing, eating, growling, loop, pouring, sipping, tossing, turning, whisking } from '../../animation/moments.js'
+import { CARVE, CLICK, FLUTTER, GRIND, HOP, POUR, SLURP, SNORE, STEP, TOSS, TOWER, WHISK, beat, between, blowing, dealing, eating, grinding, growling, loop, pouring, sipping, tossing, turning, whisking } from '../../animation/moments.js'
 
 const { sin, cos, PI, max, min, abs } = Math
 const SEAT = 0.085
@@ -20,6 +21,13 @@ function sit(B, S, h, swing = 0) {
   B.root.position.y = -lapY(S, h)
   for (const [k, s] of [['L', -1], ['R', 1]]) { B['th' + k].rotation.set(-1.45, 0, s * 0.06); B['sh' + k + 'n'].rotation.set(1.4 + s * swing, 0, 0); B['ft' + k].rotation.set(0.05, 0, 0) }
 }
+// Ume's cane hangs by its handle from her left forearm while both hands are busy
+const _c = new Vector3()
+function hangCane(B, S, cane) {
+  B.foL.updateWorldMatrix(true, false); B.foL.localToWorld(_c.subVectors(S.hdL, S.elL).multiplyScalar(0.62)); cane.parent.worldToLocal(_c)
+  put(cane, _c.x, _c.y + 0.012, _c.z, 0.06)
+}
+const PILE = [0, 0.022, 0.0425, 0.06, 0.0745] // how high each stone of Momo's tower sits
 const show = (it, k) => { it.visible = k > 0.03; it.scale.setScalar(max(0.03, k)) }
 
 export const villagePoses = {
@@ -196,6 +204,87 @@ export const villagePoses = {
         chest(B, -0.1, 0.12 * side * hop, -0.08 * side * hop); head(B, h, -0.2, 0.3 * side, 0); B.root.position.y += 0.028 * hop; B.root.rotation.x += 0.05
         arm(B, side > 0 ? 'R' : 'L', lerp(-1.2, -2.35, hop), 0.38, lerp(-0.7, -0.1, hop)); arm(B, side > 0 ? 'L' : 'R', -0.7, 0.75, -0.5, 0.1)
         const [up, down] = side > 0 ? ['L', 'R'] : ['R', 'L']; B['th' + up].rotation.x = 0.5 * hop; B['sh' + up + 'n'].rotation.x = 0.75 * hop; B['th' + down].rotation.x = -0.2 * hop; B['sh' + down + 'n'].rotation.x = 0.15 * hop; B['ft' + down].rotation.x = 0.35 * hop } },
+  },
+  // The forest: Granny Ume at her bench and door, Natsu, and Momo
+  Ume: {
+    // round and round in the mortar on her workbench, then a pinch to smell
+    grind: { items: ['pestle', 'mortar', 'cane'], face: { mood: 'happy', gy: -0.4 },
+      pose(B, S, { pestle, mortar, cane }, h) { const { t } = h, a = t * 2 * PI / GRIND, k = grinding(t), bob = 0.004 * sin(a * 2) * k
+        put(mortar, 0.004, S.bellyY - 0.022, 0.13); put(pestle, 0.006 + 0.016 * cos(a) * k, S.bellyY + 0.014 + bob, 0.13 + 0.012 * sin(a) * k, 0.2 * sin(a) * k + 0.1, 0, -0.22 - 0.2 * cos(a) * k)
+        chest(B, 0.12, 0.03 * cos(a) * k); head(B, h, 0.24, 0.05, 0.05 + 0.03 * sin(a) * k)
+        hold(B, S, 'R', pestle, 0, 0.056, 0, HUG); hold(B, S, 'L', mortar, -0.042, 0.03, 0.012, HUG); hangCane(B, S, cane) } },
+    // a good deep sniff of the dried bunch. Too good
+    sneeze: { items: ['herbs', 'achoo', 'cane'], face: h => h.t < 2 ? { mood: 'happy', shut: 1 } : h.t < 3 ? { mood: 'focus', squint: 1 } : h.t < 3.7 ? { mood: 'laugh', shut: 1 } : { mood: 'happy' },
+      pose(B, S, { herbs, achoo, cane }, h) { const { t } = h, sniff = between(t, 0.4, 2, 0.5), wind = between(t, 2.1, 3, 0.35), choo = beat(t, 3, 0.7), after = smooth((t - 3.8) / 0.6)
+        put(herbs, 0.03 + 0.05 * choo + 0.03 * after, mouth(S) - 0.03 - 0.03 * choo - 0.05 * after, face(S) + 0.045 + 0.04 * choo, 0.15, 0.2, PI - 0.25)
+        achoo.position.set(-0.01, mouth(S) - 0.012, face(S) + 0.075); achoo.children.forEach((c, i) => { const k = min(1, max(0, (t - 3.02 - i * 0.03) / 0.9)); c.position.set(0.055 * sin(i * 2.4) * k, 0.03 * cos(i * 1.7) * k + 0.01 * k, 0.12 * k ** 0.6 + 0.01 * i); show(c, sin(PI * k) * (0.7 + 0.2 * (i % 3))) })
+        chest(B, 0.03 * sniff - 0.17 * wind + 0.24 * choo); head(B, h, 0.1 * sniff - 0.26 * wind + 0.32 * choo, 0, 0.05 * after); B.root.position.y += 0.008 * choo
+        hold(B, S, 'R', herbs, 0.004, 0.022, 0, [-1.1, 0.3, -1.5, -0.4]); arm(B, 'L', lerp(-0.3, 0.25, choo), 0.2 + 0.4 * choo, -1.25, -0.2); hangCane(B, S, cane) } },
+    // her own medicine: the whole face goes, then she nods. It works
+    bitter: { items: ['cup', 'cane'], face: h => loop(h.t, 7) < 1.6 ? { mood: 'happy', gy: -0.2 } : loop(h.t, 7) < 4.2 ? { mood: 'focus', shut: 1, squint: 1 } : { mood: 'happy' },
+      pose(B, S, { cup, cane }, h) { const { t } = h, k = loop(t, 7), sip = between(k, 0.7, 1.8, 0.4), yuck = between(k, 1.9, 4, 0.25), shiver = yuck * sin(t * 26), nod = between(k, 4.6, 6.2, 0.4) * abs(sin(t * 4))
+        put(cup, 0.004, lerp(S.chestY + 0.004, mouth(S) - 0.036, sip) - 0.006 * yuck, lerp(0.135, face(S) + 0.026, sip) + 0.02 * yuck, -0.5 * sip)
+        chest(B, 0.04 - 0.08 * sip, 0.03 * shiver); head(B, h, 0.08 - 0.12 * sip + 0.14 * yuck + 0.12 * nod, 0.06 * shiver, 0.16 * yuck); B.root.position.y += 0.004 * yuck
+        hold(B, S, 'R', cup, 0.02, 0.014, 0.002, HUG); hold(B, S, 'L', cup, -0.02, 0.014, 0.002, HUG); hangCane(B, S, cane) } },
+    // nobody is looking: the cane goes up and her knees remember
+    jig: { items: ['cane'], face: h => ({ mood: 'laugh', shut: loop(h.t, 3) > 1.5 ? 1 : 0, blush: 1 }),
+      pose(B, S, { cane }, h) { const { t } = h, s = sin(t * PI / STEP), up = abs(s), k = 1 - h.talk, l = max(0, s) * k, r = max(0, -s) * k
+        const z = -0.35 - 0.25 * s * k; put(cane, 0.118 - 0.135 * sin(z), S.chestY + 0.05 + 0.135 * cos(z) + 0.012 * up * k, 0.095, 0.12, 0, z); chest(B, -0.06, 0.1 * s * k, 0.06 * s * k); head(B, h, -0.06, 0.1 * s, -0.09 * s); B.root.position.y += 0.011 * up * k; B.root.rotation.z = 0.05 * s * k
+        hold(B, S, 'R', cane, 0, -0.135, 0, [-1.6, 0.6, -1.0, 0.2]); arm(B, 'L', 0.35, 0.6, -1.35, -1.0)
+        B.thL.rotation.x = -0.75 * l; B.shLn.rotation.x = 0.85 * l; B.thR.rotation.x = -0.75 * r; B.shRn.rotation.x = 0.85 * r } },
+  },
+  Natsu: {
+    // weaves leaves into a ring, holds it up to see if it is round
+    crown: { items: ['crown'], face: h => loop(h.t, 9) > 6 ? { mood: 'excited' } : { mood: 'happy', gy: -0.3 },
+      pose(B, S, { crown }, h) { const { t } = h, up = between(loop(t, 9), 6, 8.5, 0.6), w = (1 - up) * sin(t * 3.4)
+        put(crown, 0, S.chestY + 0.004 + 0.052 * up, 0.145 + 0.02 * up, 0.55 + 0.75 * up, 0.35 * loop(t, 9) + 0.06 * w, 0.05 * w); chest(B, 0.03 - 0.08 * up); head(B, h, 0.2 - 0.18 * up, 0, 0.1 * up)
+        crown.updateMatrix(); for (const [k, s] of [['R', 1], ['L', -1]]) { const a = crown.rotation.y; hold(B, S, k, crown, 0.05 * s * cos(a) , 0, 0.05 * s * sin(a), HUG) } } },
+    // a blade of grass between her thumbs: one squeak, and then a real tune
+    whistle: { items: ['blade', 'notes'], face: h => loop(h.t, 6) < 4.4 ? { mood: 'focus', shut: loop(h.t, 6) > 1.6 ? 1 : 0, blush: 1 } : { mood: 'happy' },
+      pose(B, S, { blade, notes }, h) { const { t } = h, k = loop(t, 6), blow = between(k, 0.4, 4.4, 0.4), sway = sin(t * 2.2) * blow
+        put(blade, 0, lerp(S.chestY + 0.02, mouth(S) - 0.004, blow), lerp(0.13, face(S) + 0.022, blow), -0.1, 0, 0.1 * sway)
+        notes.position.set(0.05, mouth(S) + 0.02, face(S) + 0.02); notes.children.forEach((c, i) => { const u = loop(t * 0.42 + i / 3, 1); c.position.set(0.05 + 0.05 * u + 0.012 * sin(u * 8 + i), 0.13 * u, 0.02); c.rotation.z = 0.25 * sin(u * 7 + i); show(c, sin(PI * u) ** 0.6 * 1.5 * blow) })
+        chest(B, -0.03 * blow, 0, 0.03 * sway); head(B, h, 0.06, 0.08 * sway, 0.07 * sway); B.root.rotation.z = 0.015 * sway
+        hold(B, S, 'R', blade, 0.01, -0.02, 0.004, [-1.1, 0.35, -1.6, -0.3]); hold(B, S, 'L', blade, -0.01, -0.02, 0.004, [-1.1, 0.35, -1.6, -0.3]) } },
+    // up with the sun because Momo was
+    yawn: { face: h => h.t > 0.8 && h.t < 3.4 ? { mood: 'laugh', shut: 1 } : h.t < 4 ? { mood: 'sleepy' } : { mood: 'happy', blush: 1 },
+      pose(B, S, _, h) { const { t } = h, up = between(t, 0.5, 3.2, 0.8), rub = between(t, 3.9, 5.8, 0.4)
+        chest(B, -0.16 * up); head(B, h, -0.2 * up + 0.08 * rub, 0, 0.12 * up - 0.06 * rub); B.root.position.y += 0.008 * up; B.ftL.rotation.x = B.ftR.rotation.x = 0.3 * up
+        arm(B, 'R', lerp(-0.3, -2.7, up) - 1.3 * rub, lerp(0.15, 0.5, up) + 0.1 * rub, lerp(-0.5, -0.35, up) - 1.55 * rub, -0.35 * rub); arm(B, 'L', lerp(-0.2, -1.45, up), 0.3 * up + 0.12, lerp(-0.4, -2.0, up), -0.35 * up) } },
+    // three hops and a spin for the dress, then a look round
+    twirl: { face: h => h.t < 4.4 ? { mood: 'excited' } : { mood: 'laugh', blush: 1 },
+      pose(B, S, _, h) { const { t } = h, spin = 4 * PI * smooth((t - 0.5) / 3.6), on = between(t, 0.3, 4, 0.5), shy = between(t, 4.4, 60, 0.4)
+        B.root.rotation.y = spin; B.root.position.y += 0.016 * on * abs(sin(t * PI / HOP)); chest(B, -0.05 * on); head(B, h, -0.1 * on + 0.06 * shy, 0.22 * shy * sin(t * 1.8), 0.08)
+        for (const [k, s] of [['L', 1], ['R', -1]]) arm(B, k, lerp(-0.2, 0, on) - 0.15 * shy, lerp(0.1, 1.15, on), lerp(-0.3, -0.25, on), -0.15 * on)
+        B.thR.rotation.x = 0.7 * on; B.shRn.rotation.x = 0.9 * on } },
+  },
+  Momo: {
+    // the leaf comes up, he creeps a step, and ROAR
+    mask: { items: ['mask'], face: h => loop(h.t, 6) > 3 ? { mood: 'laugh', shut: loop(h.t, 6) > 4.6 ? 1 : 0 } : { mood: 'excited' },
+      pose(B, S, { mask }, h) { const { t } = h, k = loop(t, 6), on = between(k, 0.4, 4, 0.4), roar = between(k, 1.8, 3.4, 0.3), s = sin(t * 7)
+        put(mask, lerp(0.05, 0, on), lerp(S.chestY + 0.02, S.headC.y - 0.014, on), lerp(0.14, face(S) + 0.016, on), lerp(-0.2, 0, on), 0, 0.1 * s * roar * 0.6 + 0.06); chest(B, 0.05 - 0.14 * roar, 0.06 * s * roar); head(B, h, 0, 0.05 * s * roar, 0.05 * s * roar); crouch(B, S, 0.28 * between(k, 0.8, 1.8, 0.3)); B.root.position.y += 0.012 * roar * abs(s)
+        mask.scale.setScalar(1.2); hold(B, S, 'R', mask, 0.058, -0.036, -0.012, [-1.3, 0.6, -1.3, 0.1]); hold(B, S, 'L', mask, -0.058, -0.036, -0.012, [-1.3, 0.6, -1.3, 0.1]) } },
+    // stone on stone on stone, tongue out, an acorn for the top. It stands, it leans, and he laughs harder than before
+    tower: { items: ['tower', 'nextAcorn'], slow: true, face: h => h.t < TOWER.set + 0.3 ? { mood: 'focus', gy: -0.5 } : h.t < TOWER.lean ? { mood: 'excited', gy: -0.3 } : h.t < TOWER.fall + 0.9 ? { mood: 'excited', gy: -0.6 } : { mood: 'laugh', shut: h.t > 9.6 ? 1 : 0, blush: 1 },
+      pose(B, S, { tower, nextAcorn }, h) { const { t } = h, place = smooth((t - 2) / (TOWER.set - 2)), set = place > 0.97, glad = between(t, 4, TOWER.lean, 0.35), lean = smooth((t - TOWER.lean) / 0.9), gasp = between(t, TOWER.lean + 0.2, TOWER.fall + 1, 0.25), giggle = smooth((t - TOWER.fall - 1) / 0.5), f = t - TOWER.fall, up = max(glad, 0.55 * gasp)
+        for (const [q, s] of [['L', -1], ['R', 1]]) { B['th' + q].rotation.set(-1.75, 0, s * 0.42); B['sh' + q + 'n'].rotation.set(2.15, 0, 0); B['ft' + q].rotation.set(-0.35, 0, 0) }
+        const y0 = S.hipY - S.lr[0] - 0.045, down = min(1, max(0, f / 0.42)); B.root.position.y = -y0
+        put(tower, 0, y0, 0.2); tower.children.forEach((c, i) => { const w = (lean - 0.5 * between(t, TOWER.lean + 0.3, TOWER.lean + 0.7, 0.2)) * 0.012 * i, k = i ? smooth(down * (1.5 - 0.1 * i)) : 0, out = 0.034 + 0.021 * i, a = [0, 0.5, 2.5, 1.3, 3][i]
+          c.position.set(lerp(0.003 * sin(i * 2.7) + w, out * cos(a), k), lerp(PILE[i], i === 4 ? 0.004 : 0, k * k) + 0.02 * sin(PI * k) * (i > 1 ? 1 : 0), lerp(0.002 * cos(i * 3), out * 0.55 * sin(a) + 0.01, k)); c.rotation.set(0, i + 2 * k, -0.16 * lean * i * 0.3 * (1 - k) + (i === 4 ? 1.4 * k : 0)); if (i === 4) c.visible = set })
+        put(nextAcorn, lerp(0.075, 0.002, place), y0 + lerp(0.085, 0.0745, place) + 0.03 * sin(PI * place), lerp(0.15, 0.2, place)); if (set) nextAcorn.visible = false
+        chest(B, 0.18 - 0.14 * up - 0.08 * giggle, 0, 0.03 * sin(t * 9) * giggle); head(B, h, 0.14 - 0.08 * up - 0.16 * giggle, 0, 0.1 * sin(t * 1.4) * (1 - up) * (1 - giggle)); B.root.position.y += 0.006 * max(glad, giggle) * abs(sin(t * 8))
+        if (!set) hold(B, S, 'R', nextAcorn, 0.006, 0.02, -0.004, HUG); else arm(B, 'R', lerp(-0.7, -1.9, up), 0.2 + 0.4 * up, -0.8 + 0.4 * up)
+        arm(B, 'L', lerp(-0.7, -1.9, up), 0.2 + 0.4 * up, -0.8 + 0.4 * up) } },
+    // a leaf as big as he is, for rain or for no reason
+    umbrella: { items: ['umbrella'], face: { mood: 'happy', gy: 0.2 }, walk: true,
+      pose(B, S, { umbrella }, h) { const { t, step } = h, s = sin(t * 1.5)
+        put(umbrella, 0.03, S.bellyY + 0.012 + 0.003 * step, 0.128, 0, 0.4 * s, -0.05 + 0.05 * s + 0.02 * step); chest(B, -0.05); head(B, h, -0.08, 0.1 * s, 0.05 * s)
+        hold(B, S, 'R', umbrella, 0.002, 0.036, 0, HUG); hold(B, S, 'L', umbrella, -0.002, 0.008, 0, HUG) } },
+    // it came for the acorn on his cap, and stayed. He does not breathe
+    friend: { items: ['squirrel'], face: h => ({ mood: 'excited', gy: 0.5, blush: 1 }),
+      pose(B, S, { squirrel }, h) { const { t } = h, look = sin(t * 0.8), nib = max(0, sin(t * 11)) * between(loop(t, 5), 0.5, 3.4, 0.2)
+        chest(B, 0); head(B, h, -0.02, 0, 0.03 * look); for (const [k, s] of [['L', 1], ['R', 1]]) arm(B, k, -0.35, 0.75, -0.75, 0.25 + 0.05 * s * sin(t * 5))
+        put(squirrel, 0.006, S.headC.y + S.headR.y + 0.082, 0.045, 0.12, 0.5 + 0.35 * look, -0.04 * look); squirrel.children[1].rotation.x = 0.12 * sin(t * 2.6); squirrel.children[2].position.set(0, 0.026 + 0.003 * nib, 0.024); squirrel.children[2].scale.setScalar(0.72) } },
   },
 }
 for (const who in villagePoses) villagePoses[who].free = {}
