@@ -43,7 +43,7 @@ test('what comes is much bigger, lives there, and is never a legend',()=>{
     const small={fishId:'x',size:8+k%30},c=rollChaser(where,small,ctx,Math.random,true);if(!c)continue
     assert.ok(c.size>=small.size*1.5&&c.size>=24&&c.size<=FISH[c.fishId].size[1],where+c.fishId+c.size);assert.ok(FISH[c.fishId].spots.includes(where)&&RARE[FISH[c.fishId].rarity]<3)
   }
-  assert.equal(rollChaser('sea',{size:180},ctx,Math.random,true),null);assert.equal(rollChaser('falls',{size:5},ctx),null)
+  assert.equal(rollChaser('sea',{size:180},ctx,Math.random,true),null);assert.equal(rollChaser('falls',{size:5},ctx,()=>.9),null)
   assert.ok(CHASERS.sea>CHASERS.harbour&&CHASERS.harbour>CHASERS.lake)
 })
 test('the shadow closes in while she waits, and fades when she winds on',()=>{

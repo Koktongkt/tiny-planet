@@ -41,7 +41,7 @@ KT asked for the rest of the first ideas on 29 December 2026. While a small fish
 - **Wind** and the small fish comes in. The big one gives up near the shore, or after 5.5 seconds.
 - **Wait** 1.9 seconds without winding (the ring breaks into dots as it comes closer) and it takes the small fish. Flick up within 1.35 seconds and the fight starts again with the big one. Too slow, and both are gone.
 
-`CHASE` in [handline.js](../src/systems/handline.js) holds the times and `CHASERS` in [fish.js](../src/systems/fish.js) the chance in each water. The big fish lives in that water, is at least 24 cm and half as long again as the small one, and is never a legend. Nothing else runs while it circles. Add `?chase` to the address and one comes for every small fish, for trying.
+`CHASE` in [handline.js](../src/systems/handline.js) holds the times and `CHASERS` in [fish.js](../src/systems/fish.js) the chance in each water. The big fish lives in that water, is at least 24 cm and half as long again as the small one, and is never a legend. Nothing comes for a legend on the line either. In the river and the waterfall pool it draws its circle in and turns back at the banks, so it is always over water. Nothing else runs while it circles. Add `?chase` to the address and one comes for every small fish, for trying.
 
 ## What each water teaches
 
@@ -49,7 +49,7 @@ KT asked for the rest of the first ideas on 29 December 2026. While a small fish
 | --- | --- |
 | Lake | Bluffers. All but the bold fish nose the float at least once before they bite, so wait for the real one |
 | River | A current. The float drifts downstream while she waits, and pushes the fish sideways in the fight. Three dots after the aiming ring show the way, so cast upstream |
-| Sea | Big chasers, more than one small fish in two. The harbour and the rocks see fewer, the lake and the river few |
+| Sea | Big chasers, more than one small fish in two. The harbour and the rocks see fewer, the waterfall pool, the lake and the river few |
 
 `bluffsIn` and `stalk` are in [shoal.js](../src/systems/shoal.js), and `CURRENT` in [Shoal.jsx](../src/world/Shoal.jsx). The way downstream comes from `riverNear`.
 
@@ -71,6 +71,7 @@ KT asked for the rest of the first ideas on 29 December 2026. While a small fish
 - **Slow frames.** `handDt` caps each step so a stalled frame never skips a bite. A flick that starts and ends inside one frame still counts.
 - **Open water.** She never casts into a rock, under a bridge or into the moored rowboat (`openWater`). There are no fixed fishing spots: any shore, pier or boat beside open water offers the cast (`castSite` in [castSites.js](../src/game/castSites.js)). KT had the six old ones removed on 29 December 2026. Pip greeting her, or a reed further along the bank, must not hide the cast (`PIP` in [World.jsx](../src/game/World.jsx)); she pets him when she turns from the water. [spotLayout.js](../src/game/spotLayout.js) still rolls their random numbers so that nothing else on the planet moves.
 - **Camera.** The fish matters most, then the water, then her. The camera stays behind her, because the player pulls left and right as seen on screen. It looks again once scenery near the new view has been drawn, and after her throw moves the float.
+- **Over the side of a boat.** KT saw the rod and line go through the boat (29 December 2026). In the rowboat and the skiff she turns on her seat and casts to whichever side has water, never along the hull (`SIDES` and `swingOf` in [castSites.js](../src/game/castSites.js)). The hull keeps its heading in `bow` meanwhile, and she faces it again before the boat moves ([boatTurn.js](../src/world/boatTurn.js)). The rowboat's oars lie along the hull. Anything that needs the way a boat points reads `bow` first, then `fwd`.
 - **No net.** A caught fish hangs from the line and swings to rest.
 - **The line has weight.** It lies on the water when slack, hums when it snaps tight, and the float rocks with the waves and the current. All in `FS` in [chibi/fishing.js](../src/art/chibi/fishing.js).
 - **Few words.** KT found the hint too wordy (29 December 2026). One to three words sit inside the dial (`say` in [Handline.jsx](../src/ui/fish/Handline.jsx)), with the key as a small tag on a keyboard. No second label.
@@ -96,7 +97,7 @@ Follow the [A–D memory checklist](memory-framework.md#memory-checklist). A ses
 
 ## Check a change
 
-1. `node --test tests/unit/{handline,angling,fishing-h,fishing-dial,fishing-waters,shoal,stagec,stagec-art}.test.mjs` covers the rules, every species, cleanup, the camera framing and where she can cast.
+1. `node --test tests/unit/{handline,angling,fishing-h,fishing-dial,fishing-waters,fishing-every-fish,boat-fishing,shoal,stagec,stagec-art}.test.mjs` covers the rules, every species in every water it lives in, both boats, cleanup, the camera framing and where she can cast.
 2. `npx playwright test stagec.spec.js -g "fishing:"` lands a fish by keyboard. `npx playwright test stagec.mobile` casts, strikes and winds by touch.
 3. Look at phone size: lake bank, pier, river, waterfall pool, harbour, lighthouse rocks, rowboat and skiff. `window.__fishPause = true` freezes the cast, `window.__fishSt` is its state, and `__game.G.ui.fish.view.rating.best` is 0 when nothing hides the fish or her.
 4. Try it on a real iPhone. Browser emulation cannot show how a flick feels.

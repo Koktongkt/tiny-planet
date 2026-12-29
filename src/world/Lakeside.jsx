@@ -133,7 +133,7 @@ function Rowboat(){
   const grips=useMemo(()=>({L:new THREE.Object3D(),R:new THREE.Object3D()}),[])
   const hull=useMemo(skiff,[]),oars=useMemo(()=>[paddle(),paddle()],[])
   useEffect(()=>()=>window.__player?.rowing?.leave(true),[])
-  useFrame(()=>{
+  useFrame((_,dt)=>{
     const p=window.__player
     if(!p)return
     if(p.rowing&&p.n.dot(lake)<Math.cos(.32)){
@@ -142,7 +142,8 @@ function Rowboat(){
     }
     const rowing=p.rowing
     const n=rowing?p.n:berth,t=wind.time.value
-    direction.copy(rowing?p.fwd:forward).projectOnPlane(n).normalize()
+    if(rowing?.aside)rowing.fold+=(1-rowing.fold)*(1-Math.exp(-dt*5)) // the oars lie along the hull while she fishes
+    direction.copy(rowing?rowing.bow||p.fwd:forward).projectOnPlane(n).normalize()
     boat.current.position.copy(n).multiplyScalar(waterRadius+(rowing?0:.007*Math.sin(t*2)))
     boat.current.quaternion.setFromRotationMatrix(basis.makeBasis(axis.crossVectors(n,direction),n,direction))
     // Local X is mirrored on the port oar. Use the live handle transforms for both arms.

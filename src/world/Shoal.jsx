@@ -9,7 +9,7 @@ import {HOME} from '../home/state.js'
 import {R} from '../world.js'
 import {riverNear} from './river.js'
 import {planetRef} from '../common.jsx'
-import {waterHere,surfaceOf,NEAR,FAR,SWING} from '../game/castSites.js'
+import {waterHere,surfaceOf,NEAR,FAR,swingOf} from '../game/castSites.js'
 import {makeShoal,newStalker,stalk,MOST,gap} from '../systems/shoal.js'
 import {rollFor} from '../systems/liveC.js'
 import {makeSplash} from '../art/fish/splash.js'
@@ -119,7 +119,7 @@ export default function Shoal(){
         if(f){ // Auto-fish throws a little to one side of the nearest shadow
           const ahead=pos.copy(cast.target.n).sub(P.n).addScaledVector(P.n,-pos.dot(P.n)).normalize().clone(),to=f.n.clone().sub(P.n);to.addScaledVector(P.n,-to.dot(P.n)).normalize()
           const turn=Math.atan2(x.crossVectors(ahead,to).dot(P.n),ahead.dot(to))
-          reel.goal={side:THREE.MathUtils.clamp(-turn/SWING+.25,-1,1),power:THREE.MathUtils.clamp((gap(f.n,P.n)-NEAR)/(FAR-NEAR),.15,1)}
+          reel.goal={side:THREE.MathUtils.clamp(-turn/swingOf(cast.target)+.25,-1,1),power:THREE.MathUtils.clamp((gap(f.n,P.n)-NEAR)/(FAR-NEAR),.15,1)}
         }
       }
       // The river carries the float along, so throw upstream of the fish. At the end of the line it holds.

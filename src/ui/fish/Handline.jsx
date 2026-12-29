@@ -31,6 +31,8 @@ export default function Handline({cast,session:s,finish,cancel}){
     document.documentElement.classList.add('tp-handline')
     const g=thumb(Math.min(innerWidth,innerHeight),innerHeight),keys=new Set(),P=window.__player
     let base=cast.target,shown='',poke=false,swing=null
+    const face=()=>{swing=base.n.clone().sub(base.stand).projectOnPlane(P.n).normalize();if(base.boat)cast.facing=swing.clone()}
+    if(base.boat)face() // she turns to the side of the boat before she throws
     const ring=newDial(),calm=!!G.s?.settings.reduceMotion||matchMedia('(prefers-reduced-motion:reduce)').matches
     let raf,last,ended=false,key='',tapped=false,letGo=false,wind=0,clicks=0,hadRun=false,heard=false,airborne=false
     const cue=event=>{
@@ -81,9 +83,9 @@ export default function Handline({cast,session:s,finish,cancel}){
           // The float will land where the ring shows. Asked again only when the aim has moved.
           const power=s.state==='cast'?s.power:Math.max(.12,s.pull),now=Math.round(power*24)+':'+Math.round(s.side*16)
           if(now!==shown){shown=now;cast.target=aimCast(P,base,power,s.side,planetRef.current)||cast.target}
-          if(s.state==='cast'){base=cast.target;if(!P.rowing&&!P.sailing)swing=base.n.clone().sub(base.stand).projectOnPlane(P.n).normalize()}
+          if(s.state==='cast'){base=cast.target;face()}
         }
-        if(swing&&s.state!=='ready'){P.fwd.lerp(swing,Math.min(1,dt*5)).projectOnPlane(P.n).normalize();if(P.fwd.dot(swing)>.9999)swing=null}
+        if(swing&&(base.boat||s.state!=='ready')){P.fwd.lerp(swing,Math.min(1,dt*5)).projectOnPlane(P.n).normalize();if(P.fwd.dot(swing)>.9999)swing=null}
         if(s.state==='reel'&&g.phase!=null&&g.held&&!hold&&!s.auto){
           // Close the last bit of difference so the handle sits where the thumb is on its circle.
           const d=Math.atan2(Math.sin(g.phase-s.crank),Math.cos(g.phase-s.crank));s.crank+=d*Math.min(1,dt*10)

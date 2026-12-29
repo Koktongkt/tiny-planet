@@ -17,11 +17,11 @@ const VIEWS=NEAR.flatMap(near=>UPS.flatMap(up=>YAWS.map(yaw=>({yaw:yaw*Math.PI/1
 // P: her world frame (wPos, wUp, wFwd). world: the planet group. walls: the camera's usual blockers.
 export function makeFishingCamera({P,world,walls}){
   const ray=new THREE.Raycaster(),V=()=>new THREE.Vector3()
-  const float=V(),at=V(),mid=V(),back=V(),right=V(),over=V(),probe=V(),from=V(),eye=V(),goal=V(),toward=V()
+  const float=V(),at=V(),mid=V(),back=V(),right=V(),over=V(),probe=V(),from=V(),eye=V(),goal=V(),toward=V(),ahead=V()
   let pick=VIEWS[0],dist=0,best=9,tried=0,near=null,started=false,age=0,looks=0,aimed=null,most=MAX
 
   function aim(view){
-    back.crossVectors(P.wUp,P.wFwd).multiplyScalar(-Math.sin(view.yaw)).addScaledVector(P.wFwd,-Math.cos(view.yaw))
+    back.crossVectors(P.wUp,ahead).multiplyScalar(-Math.sin(view.yaw)).addScaledVector(ahead,-Math.cos(view.yaw))
       .multiplyScalar(Math.cos(view.up)).addScaledVector(P.wUp,Math.sin(view.up))
     right.crossVectors(P.wUp,back).normalize();over.crossVectors(back,right)
   }
@@ -85,6 +85,9 @@ export function makeFishingCamera({P,world,walls}){
       at.copy(spot.n).multiplyScalar(spot.surface??spot.pos.length()).applyMatrix4(world.matrixWorld)
       if(cast.floatAt)at.lerp(cast.floatAt,.6) // it leans after the fish on a run
       if(spot!==aimed){aimed=spot;age=looks=0} // her throw moved the float
+      // Behind the way she casts. In a boat she is still turning to it (`facing`), and the views are picked meanwhile.
+      if(cast.facing){toward.copy(cast.facing).transformDirection(world.matrixWorld);if(started)ahead.lerp(toward,Math.min(1,dt*3)).normalize();else ahead.copy(toward)}
+      else ahead.copy(P.wFwd)
       if(!started){started=true;float.copy(at);dist=frame(camera,pick)}
       search(camera)
       float.lerp(at,Math.min(1,dt*2))

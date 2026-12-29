@@ -7,6 +7,7 @@ import {WATER_DROP} from '../world/shoreSetting.js'
 import {riverNear} from '../world/river.js'
 import {lake,atRest} from '../world/lakeRide.js'
 import {pierLevel} from '../world/walkDeck.js'
+import {vessel} from '../world/boatTurn.js'
 import {openWater,forgetScenery} from '../world/fishingScenery.js'
 
 const probe=new Vector3(),aimed=new Vector3(),harbour=zv(ZONES.harbour)
@@ -31,7 +32,7 @@ export function castAt(p,n){
   else if(!water)return null
   else site={lake:pierLevel(p.n)==null?'bank':'pier',falls:'pool',rocks:'beacon',river:'bank',harbour:'shore',coast:'shore'}[water.zone]
   const surface=surfaceOf(water),{zone}=water
-  return {item:'fish',freeCast:true,water:true,id:'fish-'+zone+'-'+site,zone,surface,n:n.clone(),pos:n.clone().multiplyScalar(surface),
+  return {item:'fish',freeCast:true,water:true,id:'fish-'+zone+'-'+site,zone,surface,boat:site==='rowboat'||site==='skiff',n:n.clone(),pos:n.clone().multiplyScalar(surface),
     stand:p.n.clone(),standPos:p.n.clone().multiplyScalar(R+height(p.n)+(p.h||0))}
 }
 export const throwTo=(n,fwd,turn,dist,out=new Vector3())=>out.copy(fwd).projectOnPlane(n).normalize().applyAxisAngle(n,turn).multiplyScalar(dist/R).add(n).normalize()
@@ -39,15 +40,18 @@ export const throwTo=(n,fwd,turn,dist,out=new Vector3())=>out.copy(fwd).projectO
 // `world`: the planet group, to see what stands over the water. Asked once for each place she stops at.
 const seen={n:new Vector3(),fwd:new Vector3(),spot:undefined}
 const TURNS=[0,.3,-.3,.6,-.6,.95,-.95],REACH=[.91,.72,1.12]
+// From a boat she fishes over one side or the other, never along the hull: the bow, the roof and the oars are there.
+const SIDES=[Math.PI/2,-Math.PI/2,1.3,-1.3,1.84,-1.84]
 export function castSite(p,world){
   if(p.marketSeat||p.moveTrolley||p.target||p.gs>.04||Math.abs(p.vy||0)>.05)return
   if(p.rowing&&!atRest(p))return
   if(p.sailing&&(!p.harbour?.seated||p.harbour.p.mode!=='helm'||Math.abs(p.harbour.p.v)>.012||Math.abs(p.harbour.p.yaw)>.05))return
-  if(p.rowing||p.sailing)return castAt(p,throwTo(p.n,p.fwd,0,p.sailing?1.14:.86,probe))??undefined
+  const boat=vessel(p)
+  if(boat?.bow)return // still turning back from the last cast
   if(world&&seen.n.distanceTo(p.n)<.0005&&seen.fwd.distanceTo(p.fwd)<.02)return seen.spot
   let spot
   // Straight ahead first, then whatever water lies to either side of her.
-  search:for(const turn of TURNS)for(const dist of REACH){
+  search:for(const turn of boat?SIDES:TURNS)for(const dist of REACH){
     const s=castAt(p,throwTo(p.n,p.fwd,turn,dist,probe))
     if(s&&(!world||openWater(world,s))){spot=s;break search}
   }
@@ -55,6 +59,8 @@ export function castSite(p,world){
   return spot
 }
 export const NEAR=.55,FAR=1.7,SWING=.85
+/** How far to either side a cast swings. Less from a boat, so the line stays clear of the hull. */
+export const swingOf=spot=>spot?.boat?.5:SWING
 /** Where the float lands: `power` 0..1 is how far, `side` -1..1 is how far to her right. Falls back along the throw to open water. */
 export function aimCast(p,spot,power,side,world){
   if(!spot?.stand)return spot
@@ -62,7 +68,7 @@ export function aimCast(p,spot,power,side,world){
   const far=p.rowing?1.5:FAR,want=NEAR+(far-NEAR)*power
   for(let i=0;i<=10;i++)for(const dist of i?[want-i*.1,want+i*.1]:[want]){
     if(dist<NEAR-.06||dist>far+.05)continue
-    const cast=castAt(who,throwTo(from,ahead,-side*SWING,dist,probe))
+    const cast=castAt(who,throwTo(from,ahead,-side*swingOf(spot),dist,probe))
     if(cast&&(!world||openWater(world,cast)))return {...spot,...cast,id:spot.id,item:spot.item,freeCast:spot.freeCast,standPos:spot.standPos,companion:spot.companion}
   }
   return null
