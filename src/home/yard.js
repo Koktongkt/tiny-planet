@@ -15,11 +15,15 @@ export const YARD = {
   stones: [[0.02, 0.98, 0.2], [-0.08, 1.18, -0.4], [0.05, 1.39, 0.9], [-0.04, 1.6, 0.3], [0.03, 2.07, 1.4]],
   // the crop corner: a stone path from the front path to the beds, a watering can, flowering bushes at the bed corners
   gardenStones: [[-0.42, 1.2, 0.6], [-0.72, 1.24, -0.3], [-1.0, 1.16, 1.1]],
-  gardenCan: [-0.7, 0.98, -0.6], scarecrow: [-1.24, -0.36, 0.1], gardenBushes: [[-2.0, 0.42, 0.85], [-1.72, 1.04, 0.8], [-1.32, 1.24, 0.7]],
+  gardenCan: [-0.7, 0.98, -0.6], scarecrow: [-1.24, -0.36, 0.1],
+  // x, z, scale, yaw. Two flank the garden rock. Three curl outside the crop-side fence,
+  // leaving the swing of the gate, mailbox and Pip's side open.
+  gardenBushes: [[-2.02, 0.55, 0.86, 1.14], [-1.68, 1.08, 0.8, 0.48],
+    [-1.08, 1.91, 0.69, -0.48], [-0.85, 2.04, 0.96, 0.12], [-0.58, 2.02, 0.78, 0.55]],
   // Pip's dog house: right of the cottage, set back from the fence, turned a little toward the house and the path
   dogHouse: { x: 1.2, z: 0.52, yaw: -0.55, bowlX: -0.18, bowlZ: 0.38 }, // bowl: room units in the dog house's frame (front-left of its door)
   rocks: [[1.32, 1.18, 0.4], [-0.62, 0.32, 2.1], [0.35, -0.75, 1], [-1.85, 0.9, 0.5]],
-  sprouts: [[0.52, 0.78], [-0.35, 1.45], [0.95, -0.05], [-1.0, -0.05], [0.4, 1.6], [1.52, 0.98], [-0.62, 1.5]],
+  sprouts: [[-2.07, 0.39], [-2.02, 0.32], [-1.48, 1.16], [-1.2, 1.81], [-1.26, 1.89], [-0.5, 2.17], [1.18, 1.11]],
   // the yard fence: an oval round the house, trees, bench and crop beds, the gate in front on the stepping stones (x = 0)
   fence: { cx: -0.3, cz: 0.25, rx: 2.0, rz: 1.6, gateW: 0.52, seg: 0.45 },
 }

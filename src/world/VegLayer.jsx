@@ -22,6 +22,7 @@ import { buildVeg } from './vegLayer.js'
 import { bankPockets } from './bankPlants.js'
 import { coastPockets } from './coastLife.js'
 import { GROVE_PLANTS } from './groveFlora.js'
+import { villageVerge } from './villageFlora.js'
 import { ORCHARD_PLANTS } from './orchardFlora.js'
 import { GLADE_PLANTS } from './gladeFlora.js'
 import { HEATH_PLANTS } from './heatherFlora.js'
@@ -65,6 +66,7 @@ export default function VegLayer({ W }) {
     bankPlants: OLD_WORLD ? null : bankPockets().plants,
     coastPlants: OLD_WORLD ? null : coastPockets().plants,
     grovePlants: OLD_WORLD ? null : GROVE_PLANTS,
+    villageVerge: OLD_WORLD ? null : villageVerge(),
     orchardPlants: OLD_WORLD ? null : ORCHARD_PLANTS,
     gladePlants: OLD_WORLD ? null : GLADE_PLANTS,
     heathPlants: OLD_WORLD ? null : HEATH_PLANTS,
@@ -92,8 +94,8 @@ export default function VegLayer({ W }) {
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })
-    const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced) : spaced
-    return { ...set, items: clear.filter(({n})=>(OLD_WORLD || sandAt(n)<.6) && outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
+    const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced, item => !item.planted) : spaced
+    return { ...set, items: clear.filter(({n, covered})=> !covered && (OLD_WORLD || sandAt(n)<.6) && outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
   }), [])
   useEffect(() => { if (woodland && W.grove) { reportCover(sets); return () => setCover([], []) } }, [sets])
   const close = W.TOUCH ? 1 : 0 // phones: one detail step coarser everywhere (as the old lawn)

@@ -16,7 +16,19 @@ both" shapes, round and forked. Area B became the [heather rocks](heather-rocks.
 | What she does there | [OrchardPlay.jsx](../src/world/OrchardPlay.jsx) and [shakeTrees.jsx](../src/world/shakeTrees.jsx), shared with the [bee farm](bee-farm.md) |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Apple orchard"), [islandPlan.json](../src/collections/islandPlan.json) |
 
-Checks: `node --test tests/unit/orchard.test.mjs tests/unit/trees-kit.test.mjs tests/unit/field-plus.test.mjs`.
+Checks: `node --test tests/unit/orchard.test.mjs tests/unit/orchard-planting.test.mjs tests/unit/trees-kit.test.mjs tests/unit/field-plus.test.mjs`.
+
+## From the village fence to the meadow
+
+The planting study keeps the existing trees, props, blockers and harvest positions. On the way in from the village, a
+flowering shrub and short daisies and buttercups sit along the fence. The gap stays open and the flowers curve away
+from the walk beneath the apples. Taller poppies and blue cornflowers pick up the line beyond the bales. Each of the
+seven groups has its own seed and uses the shared [curved bed and colour transition](../src/world/planting.js).
+
+The market clearance and the meadow's tall grass used to remove four of the eight hand-placed accents. Keep the
+shrub and seven tufts on the short lawn between those boundaries. The bales already sit inside the field, so let the
+meadow grass and the folded leaves under the flowers cover that side. Walk through the fence gap and along the
+inside of the fence on desktop and touch, checking that the ladder, apple drops and hay prompts remain visible.
 
 ## Shaking the trees
 

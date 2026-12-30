@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { place, R, distToCurve, pathDir } from '../world.js'
 import { memory } from '../memory/index.js'
 import { mulberry32 } from '../world/scatter.js'
+import { blendEdge } from '../world/planting.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { HIVES, BENCH, pt, wild, room, bloom } from './layout.js'
 const SHARE = .66, SPOTS = 215 // share of spots in flower, spots per square unit
@@ -29,13 +30,33 @@ function build(GRASS_H) {
   for (let i = 0, N = Math.round(W * H * SPOTS); i < N; i++) {
     const x = X0 + rng() * W, y = Y0 + rng() * H, keep = rng(), a = rng(), shade = .9 + rng() * .12, f = rng(); for (let j = 0; j < 6; j++) mix[j] = rng()
     const w = wild(x, y), g = bloom(x, y), d = Math.max(w * .85, g); if (d < .04 || keep > d * 1.05) continue
-    const k = room(x, y); if (k < .1) continue
-    const n = pt(x, y); if (distToCurve(n, pathDir, 400) * R < .24) continue
+    let k = room(x, y); if (k < .1) continue
+    let n = pt(x, y); if (distToCurve(n, pathDir, 400) * R < .24) continue
     const share = THREE.MathUtils.lerp(.03, SHARE, g) * (k > .45 ? 1 : .35)
     let halo = 0; for (const h of HIVES) halo = Math.max(halo, 1 - THREE.MathUtils.smoothstep(Math.hypot(x - h.x - .08, y - h.y), .3, .62)) // thickest round the hives
     let family = -1
     if (f < share + halo * .3 * (k > .3 ? 1 : 0)) { let top = -9; for (let j = 0; j < 6; j++) { const [p, q, o] = WAVE[j], v = LEAD[j] + .34 * Math.sin(x * p + 1.2 * Math.sin(y * q * .6 + o) + o) + .24 * Math.sin(y * q - x * .7 + o * 2) + .5 * mix[j]; if (j === 5 && short(x, y)) continue; if (v > top) { top = v; family = j } } }
     const lawn = w < .35 || g > w; if (family < 0 && lawn && w < rng()) continue // no tall grass on the farm; it thins out at the meadow's edge
+    // Two sweeps at the meadow end of the trail. Pull the tips towards the farm,
+    // keeping the longer salvia bed behind the hives and a lower daisy bed by the cottage.
+    // Work on accepted flowers only so every other plant and the meadow stay put.
+    let taper = 1
+    if (family >= 0 && w < .4 && x < -.3) {
+      const cottage = y > 0
+      const end = cottage ? blendEdge(.04, .73, Math.abs(y - .84)) : blendEdge(.12, 1.15, Math.abs(y + 1.25))
+      const u = x + (-.3 - x) * (cottage ? .2 + .46 * end : .56 * end)
+      // Leave the prize fruit's pocket open. Near the ladder the apricot settles
+      // a step west of its seed point (fieldLayout.findBeds). Sweep those stems uphill.
+      const v = Math.hypot(u + .45, y + 1.82) < .13 ? y + .28 : y
+      const space = room(u, v), candidate = pt(u, v)
+      if (space >= .45 && Math.hypot(u + 1.12, v + .81) > .13 && distToCurve(candidate, pathDir, 400) * R >= .24) {
+        n = candidate
+        k = space
+      }
+      const edge = blendEdge(.36, 1.15, -x)
+      if (family === 5 && mix[0] < (cottage ? .94 : .52 * edge) * edge) family = 0
+      taper -= edge * (.2 + .28 * end)
+    }
     // plants just in front of a hive stay lower, so its door and the bees' landing board show
     let front = 1; for (const h of HIVES) { const u = x - h.x, v = Math.abs(y - h.y); if (u > .06 && u < .62 && v < .27) front = Math.min(front, .46 + .4 * THREE.MathUtils.smoothstep(u, .3, .62)) }
     // and all round the bench, so it reads as a place to sit
@@ -43,7 +64,7 @@ function build(GRASS_H) {
     // A low patch at the edge of the flower beds where Koharu can sit.
     front = Math.min(front, .19 + .81 * THREE.MathUtils.smoothstep(Math.hypot(x - 2.62,y + 1.48), .22, .46))
     const green = THREE.MathUtils.smoothstep(x, -1.6, 2.4)
-    out.push({ family, bare: family >= 0 && w < .4, flowerScale: (family < 0 ? 1 : TALL[family]) * (.62 + .56 * Math.sqrt(a)) * front * (.7 + .3 * k), ...place(n, -.01, 0),
+    out.push({ family, bare: family >= 0 && w < .4, flowerScale: (family < 0 ? 1 : TALL[family]) * (.62 + .56 * Math.sqrt(a)) * front * taper * (.7 + .3 * k), ...place(n, -.01, 0),
       s: family >= 0 && w < .4 ? .15 * (.8 + a * .4) : (.8 + a * .35) * (.4 + .6 * w) * k * GRASS_H, c: new THREE.Color(1 - .12 * green, 1, .93 - .1 * green).multiplyScalar(shade) })
   }
   return out

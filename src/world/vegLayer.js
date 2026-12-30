@@ -44,12 +44,14 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
 export function buildVeg(env) {
   const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
   const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
-  const add = (id, n, preset, rngSource = rng, scale = 1, lift = 0) => {
-    const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rngSource() * vs.length), key = id + '|' + variant
+  const add = (id, n, preset, rngSource = rng, scale = 1, lift = 0, planted = false) => {
+    const vs = variantsOf(id), choice = env.touch && !planted ? 0 : rngSource(), variant = env.touch ? 0 : Math.floor(choice * vs.length), key = id + '|' + variant
     let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
     const s = 0.8 + rngSource() * 0.45, yaw = rngSource() * Math.PI * 2, b = 0.92 + rngSource() * 0.16
     const c = id === 'vegFlower' ? new THREE.Color(pick(rngSource, preset.flowers)) : _c.setScalar(b).clone()
-    set.items.push({ ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c })
+    const item = { ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c }
+    if (planted) item.planted = true
+    set.items.push(item)
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
   const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
@@ -63,6 +65,11 @@ export function buildVeg(env) {
   // path and river verges
   const verges = Math.round(1300 * env.dens * (env.touch ? 0.42 : 1) * (env.VERGE ?? 1))
   for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n && !(env.solid && env.solid(n))) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
+  // Mark only the original lawn and verge scatter. Wait until after thinning to
+  // remove it, or a changed shrub here would move the skip to another region.
+  if (env.villageVerge) for (const set of sets.values()) {
+    for (const item of set.items) if (!env.villageVerge.keep(item.n)) item.covered = true
+  }
   // ferns at tree feet
   for (const t of env.trees) { if (rng() < 0.35) continue; const k = 1 + Math.floor(rng() * 3)
     for (let j = 0; j < k; j++) { const n = env.around(t, (0.12 + rng() * 0.2) / env.R, rng() * Math.PI * 2); if (env.verge.ok(n) && !(env.solid && env.solid(n))) add('vegFern', n, PRESETS.forest) } }
@@ -135,7 +142,11 @@ export function buildVeg(env) {
   // the birch grove's ferns and grass (birchGrove.js): own seed
   if (env.grovePlants) { const birch = mulberry32(2612); for (const p of env.grovePlants) add(p.id, p.n, PRESETS.forest, birch, p.s) }
   // the apple orchard's grass (orchardFlora.js): own seed
-  if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s) }
+  if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s, 0, true) }
+  if (env.villageVerge) {
+    const lane = mulberry32(301226), cream = { flowers: [[FL[0], 1]] }
+    for (const p of env.villageVerge.items) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
+  }
   // the toadstool glade's ferns and grass (gladeFlora.js): own seed
   if (env.gladePlants) { const glade = mulberry32(2713); for (const p of env.gladePlants) add(p.id, p.n, PRESETS.forest, glade, p.s) }
   // the heather rocks' ferns and grass (heatherFlora.js): own seed
