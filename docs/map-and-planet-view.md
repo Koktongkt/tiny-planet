@@ -26,6 +26,11 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 - `orbitGeometry` ([orbitDetail.js](../src/world/orbitDetail.js)) merges nearby vertices of large meshes. It must skip vertices with a zero
   normal: a triangle shaded with one is NaN, and the bloom blur spreads one NaN pixel across the whole screen. That left desktop planet
   view white until 23 December 2026. `guardBloom` ([renderWorld.js](../src/memory/renderWorld.js)) also drops such pixels before the blur.
+- Keeper’s Peak grass keeps all three blades, both colour and ink passes, and the same wind and placement.
+  On desktop, [KeeperLookout](../src/KeeperLookout.jsx) uses the shared lighter mesh beyond 48 world units
+  from the planet centre in Orbit. It restores the original meshes at 44 units or closer, or as soon as
+  the player leaves Orbit. Between those distances it keeps the current detail to avoid flicker.
+  Touch always uses the original meshes. Approved after day, night and zoom comparisons on 30 December 2026.
 - It opens on her side of the planet: the planet turns while the camera pulls out, and stops if the player drags.
 - Names come from `PLACES`. They fade out toward the edge and give way to each other in the same order as on the map.
 - Grandma's note folds to its slip while planet view is open. The saved open or folded choice comes back with walking.
@@ -35,3 +40,8 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 
 `node --test tests/unit/minimap.test.mjs tests/unit/orbit-detail.test.mjs tests/unit/render-memory.test.mjs`, and
 `npm run test:smoke -- --project=desktop hud.spec.js`, which opens the map behind a panel and enlarges it, then checks in a second test that planet view draws the planet, her pin and the names.
+
+For the Keeper’s Peak trail, run `npm run perf:budget -- http://localhost:4173/ --only desktop --view orbit`
+against the production preview. Zoom both ways and return to walking. In distant Orbit the 549 tufts use
+65,880 triangles across two draws, down from 263,520 at full detail. Check that the trail and shoreline
+keep their outlines and that small zoom corrections inside the 44–48 range do not change the mesh.

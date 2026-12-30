@@ -12,7 +12,8 @@ import {lookoutRuins,ruinBlocks} from './world/lookoutRuins.js'
 import {KeeperLantern,engravedDisc} from './KeeperAssets.jsx'
 import {useFrame} from '@react-three/fiber'
 import {MEADOW_C,FIELD_R} from './world/meadowLayout.js'
-import {toon,Basis,T as daylight} from './common.jsx'
+import {TOUCH} from './touch.jsx'
+import {toon,Basis,T as daylight,VIEW} from './common.jsx'
 import {mkOutline} from './props/kit.js'
 import {pinSunlight} from './world/outdoorLight.js'
 import {TreeSet} from './world/TreeSet.jsx'
@@ -305,6 +306,16 @@ for(let i=0;i<105;i++){
  }
 }
 const edgePlants=new T.Group()
+const grassPasses=[]
+let distantGrass=false
+// Keep all three blades and the ink pass. Change only their tessellation,
+// with separate thresholds so small zoom corrections don't toggle the meshes.
+function setGrassDetail(far){
+ if(far===distantGrass)return
+ const light=far?plantGeo('vegGrass',2,{far:3}).body:null
+ for(const {mesh,full} of grassPasses)mesh.geometry=light||full
+ distantGrass=far
+}
 for(const [id,list] of [['vegGrass',grassy],['vegFlower',bloom],['vegFern',bracken]]){
  const g=plantGeo(id,0),fl=id==='vegFlower'
  const obj=new T.Object3D()
@@ -315,6 +326,7 @@ for(const [id,list] of [['vegGrass',grassy],['vegFlower',bloom],['vegFern',brack
  if(geo===g.body)m.setColorAt(i,item.c||new T.Color(1,1,1))
  })
  m.computeBoundingSphere();m.boundingSphere.radius+=.35;edgePlants.add(m)
+ if(id==='vegGrass')grassPasses.push({mesh:m,full:geo})
  }
 }
 lookoutBlocks.push(...ruinBlocks)
@@ -379,6 +391,7 @@ export default function KeeperLookout(){
  const root=React.useRef(),eye=React.useMemo(()=>new T.Vector3(),[])
  useFrame(({camera})=>{
    root.current.worldToLocal(eye.copy(camera.position))
+   setGrassDetail(!TOUCH && VIEW.mode==='orbit' && eye.lengthSq()>(distantGrass?44*44:48*48))
    // Avoid rendering the opposite hemisphere or the distant side of the globe.
    root.current.visible=eye.normalize().dot(originN)>.07
  })
