@@ -99,6 +99,15 @@ for (const renderer of ['worker', 'local']) {
       // Simulate an overloaded renderer, including on hardware-accelerated runners.
       const raf = window.requestAnimationFrame.bind(window)
       window.requestAnimationFrame = callback => setTimeout(() => raf(callback), 150)
+      // Each painted 3D frame copies the scene into the watercolour pass.
+      // A CSS float or a tap setting data-reaction alone is insufficient.
+      const gl = WebGL2RenderingContext.prototype
+      const copy = gl.copyTexSubImage2D
+      window.gardenDraws = 0
+      gl.copyTexSubImage2D = function (...args) {
+        copy.apply(this, args)
+        window.gardenDraws++
+      }
     })
     await page.setViewportSize({ width: 900, height: 540 })
     await page.route(worldEntry, route => route.fulfill({
@@ -128,7 +137,16 @@ for (const renderer of ['worker', 'local']) {
       return [tile.naturalWidth, tile.naturalHeight]
     })).toEqual([120, 120])
     await expect(page.locator('#go')).toBeDisabled()
-    if (renderer === 'local') await expect(page.locator('#garden')).toHaveCSS('animation-name', 'titleFloat')
+    if (renderer === 'local') {
+      await expect(page.locator('#garden')).toHaveCSS('animation-name', 'titleFloat')
+      const draws = () => canvas.evaluate(() => window.gardenDraws)
+      const before = await draws()
+      expect(before).toBeGreaterThan(0)
+      // Hold world startup and keep the slow callbacks. No input, resize,
+      // readiness event or additional renderer should be needed to repaint.
+      await expect.poll(draws).toBeGreaterThan(before)
+      await expect(page.locator('#go')).toBeDisabled()
+    }
     await page.mouse.move(616, 242)
     await expect(canvas).toHaveAttribute('data-reaction', 'wave')
   })

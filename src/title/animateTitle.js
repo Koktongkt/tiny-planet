@@ -1,3 +1,4 @@
+import { idleFrames } from './idleFrames.js'
 import { gardenLayout } from './layout.js'
 import { visitors } from './visitors.js';
 import { petals } from './petals.js';
@@ -58,7 +59,8 @@ export function animateTitle({
 }) {
   const fx = host.fx,
     ctx = fx.getContext('2d'),
-    reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    reduced = matchMedia('(prefers-reduced-motion:reduce)').matches,
+    touch = matchMedia('(pointer:coarse)').matches;
   const sky = scene.children.find(o => o.isHemisphereLight),
     sun = scene.children.find(o => o.isDirectionalLight);
   let play = -1,
@@ -231,7 +233,7 @@ export function animateTitle({
     } = hit);
     // Give the first drawn frame a visible response, even after a long idle.
     run(hit.k, .055);
-    wake();
+    redraw();
   }
   let pending = '',
     timer,
@@ -332,7 +334,9 @@ export function animateTitle({
       flower = v('flowers'),
       burst = v('bounce');
     const impulse = burst * Math.exp(-1.9 * age) * sin(6 * age);
-    world.position.y = (reduced ? 0 : .029 * sin(time * 1.14)) * (1 - t * .8) + .036 * impulse;
+    // On phones the compositor moves the live iframe and its effects together.
+    // Keep tap impulses in 3D without adding a second, uneven idle bounce.
+    world.position.y = (reduced || touch ? 0 : .029 * sin(time * 1.14)) * (1 - t * .8) + .036 * impulse;
     world.rotation.y = (reduced ? 0 : .032 * sin(time * .72)) * (1 - .84 * t);
     world.rotation.z = .004 * impulse;
     grove.forEach((o, i) => {
@@ -402,49 +406,24 @@ export function animateTitle({
     host.paintGarden(k, age, v, t, theme, time, viewW, viewH, ctx, ctxSize, px);
   }
   let started = 0;
-  // Leave space for world compilation between garden frames. On slow GPUs
-  // back off further during idle periods, but respond promptly to interactions.
-  let nextIdleFrame = 0, slowFrames = 0, floating = false, resized = false;
-  // On severely GPU-bound devices (including software WebGL), drawing the
-  // same idle scene can starve world uploads. Float the last live canvas in
-  // the compositor until input, resize or readiness requires a new frame.
-  const setFloating = value => {
-    if (floating === value) return;
-    floating = value;
-    host.float(value);
-  };
+  const idle = idleFrames(host.worker, active => { if (!touch) host.float(active) }, gl.getContext())
   function tick(now) {
-    const idleLoading = host.loading && !reduced && now >= interactionUntil;
-    if (idleLoading && slowFrames >= 3 && !resized) {
-      setFloating(true);
-      requestAnimationFrame(tick);
-      return;
-    }
-    setFloating(false);
-    if (idleLoading && now < nextIdleFrame && !resized) {
-      requestAnimationFrame(tick);
-      return;
-    }
-    if (document.hidden || !innerWidth || !innerHeight || now - last < (host.worker && !host.touch ? 15 : 32)) {
+    const pacing = host.loading && !reduced
+    if (!pacing) idle.reset()
+    if (document.hidden || !innerWidth || !innerHeight ||
+        (pacing && !idle.due(now, now < interactionUntil)) ||
+        now - last < (host.worker && !host.touch ? 15 : 32)) {
       requestAnimationFrame(tick);
       return;
     }
     const gap = now - last;
-    resized = false;
     const dt = min(.25, max(.001, gap / 1000));
     last = now;
     if (started) play = (now - started) / 1000;
     time += dt;
     const before = performance.now();
     render(dt);
-    if (idleLoading) {
-      const cost = performance.now() - before;
-      slowFrames = gap > 120 || cost > 90 ? slowFrames + 1 : 0;
-      // Worker and world still share a GPU. When drawing takes longer than
-      // a frame, let the GPU drain before submitting another idle frame.
-      const delay = host.worker && cost < 32 ? cost * 1.3 : max(64, min(500, cost * 4));
-      nextIdleFrame = performance.now() + delay;
-    }
+    if (pacing) idle.drew(now, before, performance.now())
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }
   function wake() {
@@ -454,8 +433,7 @@ export function animateTitle({
     }
   }
   function redraw() {
-    resized = true
-    slowFrames = 0
+    idle.reset()
     wake()
   }
   addEventListener('resize', redraw)
@@ -467,7 +445,9 @@ export function animateTitle({
   canvas.addEventListener('webglcontextlost', () => host.fallback());
   time = host.skyTime();
   next = time + 6;
+  const first = performance.now()
   render(.016);
+  if (host.loading && !reduced) idle.drew(first, first, performance.now())
   host.connect({
     start() {
       ready = true;
@@ -485,6 +465,7 @@ export function animateTitle({
       wake();
     },
     dispose() {
+      idle.reset()
       ink?.dispose();
       gl.dispose();
       gl.forceContextLoss();

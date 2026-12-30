@@ -11,7 +11,10 @@ function observe() {
     const bytes = performance.memory?.usedJSHeapSize
     if (Number.isFinite(bytes) && bytes > 0) {
       stats.samples++
-      stats.peakBytes = Math.max(stats.peakBytes, bytes)
+      if (bytes > stats.peakBytes) {
+        stats.peakBytes = bytes
+        stats.peakMs = Math.round(performance.now())
+      }
     }
   }
   document.addEventListener('webglcontextlost', () => stats.contextLosses++, true)

@@ -98,7 +98,7 @@ function launch() {
   }
   for (const type of ['pointerdown', 'pointerup', 'pointermove', 'pointerleave', 'pointercancel']) {
     listen(canvas, type, ({ clientX, clientY, pointerId, pointerType, isPrimary, button, buttons }) => {
-      const clouds = type === 'pointerdown' || type === 'pointermove'
+      const clouds = type === 'pointerdown' || (type === 'pointermove' && pointerType === 'mouse' && !buttons)
         ? host.clouds.map(img => img.getBoundingClientRect().toJSON()) : null
       send('pointer', { event: { type, clientX, clientY, pointerId, pointerType, isPrimary, button, buttons }, clouds })
     })
