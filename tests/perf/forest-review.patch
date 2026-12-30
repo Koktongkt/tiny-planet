@@ -135,12 +135,15 @@
      const {mesh,lo,lo2,hull}=batch
      const poses=mesh.instanceMatrix,colors=mesh.instanceColor
      let data=saved.get(batch)
-@@ -55,17 +97,27 @@
+@@ -55,17 +97,30 @@
      }
      let count=0,changed=false,nearest=Infinity
      const {keep}=data
 -    keep.length=shade.length=0
 +    const split=detail>0&&!restore&&batch.foliage&&lo&&!lo2?.layers.isEnabled(0)
++    // Keep conspicuous bushes and climbers with their outlines out to tree distance.
++    // Only protect those already in a close batch. Never promote a medium batch.
++    const closeGround=split&&!mesh.castShadow&&!lo.layers.isEnabled(0)
 +    const limit=mesh.castShadow?detail:detail*.78
 +    keep.length=shade.length=distant.length=0
      for(let i=0;i<data.volumes.length;i++){
@@ -153,7 +156,7 @@
          near.copy(s);near.radius-=SHADE-.35
          if(!clip.intersectsSphere(near)){shade.push(i);continue}
        }
-+      if(split&&edge>limit){
++      if(split&&edge>(closeGround&&s.radius>.25 ? detail : limit)){
 +        if(mesh.castShadow){distant.push(i);continue}
 +        if(batch.medium&&medium(batch,data,i))continue
 +      }
@@ -165,7 +168,7 @@
      data.shown=keep.length
      for(const i of shade)keep.push(i)
      for(const i of keep){
-@@ -128,5 +180,5 @@
+@@ -128,5 +183,5 @@
      state.shown=shown
      if(moved){poses.needsUpdate=true;if(colors)colors.needsUpdate=true}
    }
@@ -174,7 +177,7 @@
  }
 --- a/tests/unit/forest-visibility.test.mjs
 +++ b/tests/unit/forest-visibility.test.mjs
-@@ -105,3 +105,102 @@
+@@ -105,3 +105,125 @@
    filter.filter(batch,9.4,true)
    for(const obj of [mesh,hull]){obj.onBeforeRender();assert.equal(obj.count,3);obj.onAfterRender();assert.equal(obj.count,3)}
  })
@@ -277,6 +280,29 @@
 +  filter.filter(batch,9.4,true)
 +  assert.deepEqual(drawn(),[3,3,3])
 +})
++
++test('larger foliage keeps its outline longer without promoting a medium group',()=>{
++  const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60),parent=new Group()
++  camera.position.z=20
++  const mesh=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,2)
++  mesh.setMatrixAt(0,new Matrix4().makeTranslation(0,0,13.5))
++  mesh.setMatrixAt(1,new Matrix4().makeScale(2,2,2).setPosition(1,0,13.5))
++  const lo=mesh.clone(),medium={capacity:2}
++  parent.add(lo)
++  const batch={foliage:true,mesh,lo,hull:mesh.clone(),medium}
++  lo.layers.disable(0)
++  filter.begin(camera,new Matrix4())
++  filter.filter(batch,9.4,false,7)
++  assert.equal(batch.hull.count,1)
++  assert.equal(mesh.instanceMatrix.array[12],1)
++  assert.equal(medium.mesh.count,1)
++  filter.reset()
++  lo.layers.enable(0)
++  filter.filter(batch,9.4,false,7)
++  assert.equal(medium.mesh.count,2)
++  assert.equal(lo.count,0)
++  medium.release()
++})
 --- a/docs/camphor-forest.md
 +++ b/docs/camphor-forest.md
 @@ -132,7 +132,9 @@
@@ -286,7 +312,7 @@
 -Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
 +Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. The nearest visible plant selects the batch detail tier.
 +
-+In desktop follow view inside Camphor, a close plant can keep its own detail without forcing it onto distant neighbours. Beyond the existing ground-plant threshold (0.78 × `LOD_D`), group compatible plants from the same planting into one medium draw. Keep tree bodies and shadow casters in their original draw, with close trees first so only their colour pass gets an ink hull within `LOD_D`. Mobile, orbit and the farthest tier keep their batch selection. Compare a zoom, turn and walk through the grove, then leave it to check that no plants are lost or duplicated. Run `node --test tests/unit/forest-visibility.test.mjs` and both Forest render budgets.
++In desktop follow view inside Camphor, a close plant can keep its own detail without forcing it onto distant neighbours. Group compatible distant plants from the same planting into one medium draw. Small plants use the ground threshold (0.78 × `LOD_D`). In close batches keep larger plants (padded radius above 0.25 world units) at full detail to `LOD_D` to protect the bush outlines and ivy while zooming in. Leave groups already at medium detail there. Keep tree bodies and shadow casters in their original draw, with close trees first so only their colour pass gets an ink hull within `LOD_D`. Mobile, orbit and the farthest tier keep their batch selection. Compare a zoom, turn and walk through the grove, then leave it to check that no plants are lost or duplicated. Run `node --test tests/unit/forest-visibility.test.mjs` and both Forest render budgets.
  
  The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.
  
