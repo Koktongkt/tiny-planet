@@ -219,6 +219,41 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  forest-review:
+    name: Forest review (${{ matrix.device }})
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[forest review]')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, mobile]
+    steps:
+      - *checkout
+      - uses: ./.github/actions/browser-check
+      - name: Check and build the Forest candidate in this checkout only
+        run: |
+          git apply tests/perf/forest-review.patch
+          npm run lint
+          npm run test:unit
+          npm run build
+          npm run perf:budget -- --startup-only
+      - name: Measure the Forest candidate with the standard limits
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4184 --strictPort > forest-preview.log 2>&1 &
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4184/ > /dev/null
+          npm run perf:budget -- http://127.0.0.1:4184/ --only ${{ matrix.device }} --view forest
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forest-review-${{ matrix.device }}
+          path: |
+            perf-report.*
+            forest-preview.log
+          if-no-files-found: warn
+          retention-days: 7
+
   full-render:
     name: Full performance (${{ matrix.label }})
     if: *fullRegression

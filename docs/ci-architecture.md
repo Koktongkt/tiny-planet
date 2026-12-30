@@ -156,6 +156,10 @@ Use SAVE_VERSION for migrated saves, PROFILES for journal entries and ACTIVE_DIG
 
 Orbit uses a simplified index for dense static meshes and drops the extra folded grass layer. Returning to ground level restores the original geometry. In the forest, visible instances determine the nearest detail tier. Check both device profiles with the existing triangle and draw-call budgets when changing these paths.
 
+### Temporary Forest comparison
+
+For the isolated Camphor draft, include `[forest review]` in a same-repository PR description before opening or pushing. Two additional jobs apply `tests/perf/forest-review.patch` in disposable checkouts, lint, run unit tests, rebuild and measure desktop and mobile Forest with the existing budget command. Inspect the samples and stability in both `forest-review-*` artifacts. The standard jobs still check the unmodified game. Keep the review branch unmerged. An approved game change needs its own checks without this harness.
+
 ### Full release checks on a pull request
 
 Include `[full regression]` in the description of a same-repository PR before opening it or pushing the next commit. This runs all smoke shards, all render views, four mobile memory suites and an installed Chromium app check in addition to ordinary PR checks. Editing the description alone does not start a run. The installation uses a disposable browser profile. The test checks standalone display mode, field registrations and station panels in the production build. Safari and iOS Home Screen checks still require a device.

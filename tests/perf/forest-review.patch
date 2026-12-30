@@ -1,0 +1,292 @@
+--- a/src/App.jsx
++++ b/src/App.jsx
+@@ -2355,12 +2355,14 @@
+ function PlantVisibility(){
+   const plants=useMemo(plantFilter,[]),active=useRef(false)
+   useFrame(({camera})=>{
+-    const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
++    const forest=woodland&&VIEW.mode==='follow'&&P.n.distanceToSquared(Zc.forest)<.33
++    const grove=forest||(woodland&&VIEW.mode==='follow'&&nearNorthWood(P.n))
+     // The rail verge shares broad grass and shrub batches with the rest of
+     // the landscape. Cull their hidden instances after the ride camera moves.
+     const trackside=liveRail&&VIEW.mode==='follow'
+     if(!grove&&!trackside&&!active.current)return
+     active.current=grove||trackside
++    plants.reset()
+     let parent=null
+     for(const batch of HCL){
+       if(batch.orbit||!batch.mesh.parent)continue
+@@ -2376,7 +2378,7 @@
+         }
+       }
+       if(caster)plants.blank(batch,R-1,!filter)
+-      else plants.filter(batch,R-1,!filter)
++      else plants.filter(batch,R-1,!filter,forest&&!TOUCH ? LOD_D : 0)
+     }
+   })
+   return null
+--- a/src/common.jsx
++++ b/src/common.jsx
+@@ -51,7 +51,17 @@
+     const l2 = l2ref.current; if (l2) { l2.instanceMatrix = m.instanceMatrix; l2.instanceColor = m.instanceColor; l2.boundingSphere = m.boundingSphere.clone(); l2.layers.disable(0) }
+     // outline hull (close tier only): shares the close mesh's instances; HorizonCull mirrors its visibility (hull.js)
+     const hm = href.current; if (hm) { hm.instanceMatrix = m.instanceMatrix; hm.boundingSphere = m.boundingSphere.clone() }
+-    if (hc) { const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }; HCL.push(e); return () => { const k = HCL.indexOf(e); if (k >= 0) HCL.splice(k, 1) } } }, [])
++    if (hc) {
++      const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }
++      HCL.push(e)
++      if (e.medium) e.medium.users++
++      return () => {
++        const k = HCL.indexOf(e)
++        if (k >= 0) HCL.splice(k, 1)
++        if (e.medium && --e.medium.users === 0) e.medium.release?.()
++      }
++    }
++  }, [])
+   const hi = <instancedMesh castShadow={shadows} receiveShadow={shadows} ref={el => { ref.current = el; if (isOcc) occ(el) }} args={[geo, mat, items.length]}>{outline && <Outlines thickness={outline} color={INK} />}</instancedMesh>
+   // low-poly twin sharing the same instance buffers; only clustered sets (hc) get swapped
+   // optional third tier (lo2) for the orbit view / very far clusters
+@@ -66,11 +76,13 @@
+     const b = bucketByDir(items, props.coarseClusters ? DIRS12 : DIRS), _n = new THREE.Vector3()
+     if (!props.geo.boundingSphere) props.geo.computeBoundingSphere()
+     const ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius // furthest point from the instance origin
++    // Compatible clusters can share a single medium draw. Allocate its buffers on first use.
++    const medium = props.foliage && !props.shadows && props.lo ? { capacity: items.length, users: 0 } : null
+     return b.map((list, j) => { if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0, top = 0
+       list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())); top = Math.max(top, it.pos.length() + ext * it.s) })
+       // tall instances stay visible past the ground horizon: widen by the extra angle their tops can be seen over it
+       const lift = Math.acos(Math.min(1, R / Math.max(R, top)))
+-      return { list, hc: { foliage: !!props.foliage, c, rad: rad + lift + 0.03 } } }).filter(Boolean)
++      return { list, hc: { medium, foliage: !!props.foliage, c, rad: rad + lift + 0.03 } } }).filter(Boolean)
+   }, [items])
+   // orbit view: the whole set in ~12 coarse clusters with its cheapest geometry (the fine 42-way clusters cost a
+   // draw call each, and from orbit everything is a few px anyway). Swapped in/out by HorizonCull.
+--- a/src/world/forestVisibility.js
++++ b/src/world/forestVisibility.js
+@@ -1,4 +1,4 @@
+-import {Frustum, Matrix4, Sphere, Vector3} from 'three'
++import {Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, Sphere, Vector3} from 'three'
+ import {behindGlobe} from './planetOcclusion.js'
+ 
+ const SHADE=1 // world units outside the frame that a tree's shadow can still reach into it
+@@ -7,8 +7,50 @@
+ // Keep an immutable copy for camera turns. Only upload when membership changes.
+ export function plantFilter(){
+   const saved=new WeakMap(),casters=new WeakMap(),matrix=new Matrix4(),clip=new Frustum(),view=new Matrix4()
+-  const axis=new Vector3(),eye=new Vector3(),near=new Sphere(),shade=[]
++  const axis=new Vector3(),eye=new Vector3(),near=new Sphere(),shade=[],distant=[]
+   let distance=0
++  // One medium draw per ground planting, even across cluster boundaries. The
++  // component owns this mesh. Its geometry and material belong to the plant kit.
++  const active=[]
++  function reset(){
++    for(const pool of active){
++      if(pool.mesh){pool.mesh.count=0;pool.mesh.visible=false}
++    }
++    active.length=0
++  }
++  function medium(batch,data,i){
++    const pool=batch.medium,source=batch.lo
++    if(!source.parent)return false
++    // A cluster with a different colour layout stays in its original draw.
++    if(pool.mesh&&(pool.mesh.parent!==source.parent||pool.mesh.geometry!==source.geometry||
++      pool.mesh.material!==source.material||!!pool.mesh.instanceColor!==!!data.colors))return false
++    if(!pool.mesh){
++      const m=new InstancedMesh(source.geometry,source.material,pool.capacity)
++      m.count=0
++      m.frustumCulled=false // each plant already passed the camera and globe tests
++      if(data.colors)m.instanceColor=new InstancedBufferAttribute(new Float32Array(pool.capacity*3),3)
++      source.parent.add(m)
++      pool.mesh=m
++      pool.ids=[]
++      pool.release=()=>{
++        m.removeFromParent()
++        m.dispose()
++        pool.mesh=pool.release=pool.ids=null
++      }
++    }
++    const mesh=pool.mesh, j=mesh.count++
++    if(!j){mesh.visible=true;pool.dirty=false;active.push(pool)}
++    if(pool.ids[j]===data.volumes[i])return true
++    pool.ids[j]=data.volumes[i]
++    for(let k=0;k<16;k++)mesh.instanceMatrix.array[j*16+k]=data.poses[i*16+k]
++    if(data.colors)for(let k=0;k<3;k++)mesh.instanceColor.array[j*3+k]=data.colors[i*3+k]
++    if(!pool.dirty){
++      pool.dirty=true
++      mesh.instanceMatrix.needsUpdate=true
++      if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
++    }
++    return true
++  }
+   function begin(camera,parent){
+     camera.updateMatrixWorld()
+     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(parent)
+@@ -23,11 +65,11 @@
+     for(const obj of [batch.mesh,batch.lo,batch.lo2,batch.hull]){
+       if(!obj)continue
+       let all
+-      obj.onBeforeRender=()=>{all=obj.count;obj.count=state.shown}
++      obj.onBeforeRender=()=>{all=obj.count;obj.count=obj===batch.hull ? state.ink??state.shown : state.shown}
+       obj.onAfterRender=()=>{obj.count=all}
+     }
+   }
+-  function filter(batch,core,restore=false){
++  function filter(batch,core,restore=false,detail=0){
+     const {mesh,lo,lo2,hull}=batch
+     const poses=mesh.instanceMatrix,colors=mesh.instanceColor
+     let data=saved.get(batch)
+@@ -55,17 +97,27 @@
+     }
+     let count=0,changed=false,nearest=Infinity
+     const {keep}=data
+-    keep.length=shade.length=0
++    const split=detail>0&&!restore&&batch.foliage&&lo&&!lo2?.layers.isEnabled(0)
++    const limit=mesh.castShadow?detail:detail*.78
++    keep.length=shade.length=distant.length=0
+     for(let i=0;i<data.volumes.length;i++){
+       const s=data.volumes[i]
+       if(!restore&&(!clip.intersectsSphere(s)||behindGlobe(s.center,s.radius,axis,distance,core)))continue
+-      if(!restore)nearest=Math.min(nearest,eye.distanceTo(s.center)-s.radius)
++      const edge=restore?0:eye.distanceTo(s.center)-s.radius
++      nearest=Math.min(nearest,edge)
+       if(!restore&&mesh.castShadow){ // out of the frame itself, near enough to shade it: after the ones that show
+         near.copy(s);near.radius-=SHADE-.35
+         if(!clip.intersectsSphere(near)){shade.push(i);continue}
+       }
++      if(split&&edge>limit){
++        if(mesh.castShadow){distant.push(i);continue}
++        if(batch.medium&&medium(batch,data,i))continue
++      }
+       keep.push(i)
+     }
++    // Shadows keep every caster. Only the close trees need a colour-pass ink hull.
++    data.ink=keep.length
++    for(const i of distant)keep.push(i)
+     data.shown=keep.length
+     for(const i of shade)keep.push(i)
+     for(const i of keep){
+@@ -128,5 +180,5 @@
+     state.shown=shown
+     if(moved){poses.needsUpdate=true;if(colors)colors.needsUpdate=true}
+   }
+-  return {begin,filter,blank}
++  return {begin,filter,blank,reset}
+ }
+--- a/tests/unit/forest-visibility.test.mjs
++++ b/tests/unit/forest-visibility.test.mjs
+@@ -105,3 +105,102 @@
+   filter.filter(batch,9.4,true)
+   for(const obj of [mesh,hull]){obj.onBeforeRender();assert.equal(obj.count,3);obj.onAfterRender();assert.equal(obj.count,3)}
+ })
++
++test('distant ground cover shares a draw across clusters and follows camera changes without stale colours',()=>{
++  const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60),parent=new Group()
++  const medium={capacity:5},model=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,2)
++  function cluster(x){
++    const mesh=model.clone()
++    for(const [i,z] of [11,16].entries()){
++      mesh.setMatrixAt(i,new Matrix4().makeTranslation(x,0,z))
++      mesh.setColorAt(i,new Color().setRGB(x===1?1:0,i,0))
++    }
++    const lo=mesh.clone(),lo2=mesh.clone()
++    lo2.layers.disable(0)
++    parent.add(lo,lo2)
++    return {foliage:true,mesh,lo,lo2,hull:mesh.clone(),medium}
++  }
++  const a=cluster(-1),b=cluster(1)
++  function frame(z,detail=7){
++    camera.position.z=z
++    filter.reset()
++    filter.begin(camera,new Matrix4())
++    for(const batch of [a,b])filter.filter(batch,9.4,false,detail)
++  }
++  frame(20,0) // unchanged when splitting is disabled
++  assert.equal(medium.mesh,undefined)
++  assert.equal(a.mesh.count,2)
++  frame(20)
++  const pooled=medium.mesh
++  for(const batch of [a,b]){
++    assert.equal(batch.mesh.count,1)
++    assert.equal(batch.hull.count,1)
++    assert.equal(batch.mesh.instanceMatrix.array[14],16)
++    assert.equal(batch.mesh.instanceColor.array[1],1)
++  }
++  assert.equal(pooled.count,2)
++  assert.equal(pooled.instanceMatrix.array[12],-1)
++  assert.equal(pooled.instanceMatrix.array[28],1)
++  assert.deepEqual([...pooled.instanceColor.array.slice(0,6)],[0,0,0,1,0,0])
++  const version=pooled.instanceMatrix.version
++  frame(20)
++  assert.equal(pooled.instanceMatrix.version,version)
++  const plain=new InstancedMesh(model.geometry,model.material,1)
++  plain.setMatrixAt(0,new Matrix4().makeTranslation(0,0,11))
++  const lo=plain.clone()
++  parent.add(lo)
++  filter.filter({foliage:true,mesh:plain,lo,medium},9.4,false,7)
++  assert.equal(plain.count,1) // uncoloured neighbours cannot borrow the pool's colours
++  assert.equal(pooled.count,2)
++  a.lo2.layers.enable(0) // leave the very far tier in its original draw
++  frame(20)
++  assert.equal(a.lo2.count,2)
++  assert.equal(pooled.count,1)
++  assert.equal(pooled.instanceMatrix.array[12],1)
++  assert.equal(pooled.instanceColor.array[0],1)
++  a.lo2.layers.disable(0)
++  frame(16.5)
++  assert.equal(pooled.visible,false)
++  assert.equal(pooled.count,0)
++  frame(20)
++  assert.equal(medium.mesh,pooled)
++  assert.equal(pooled.count,2)
++  filter.reset()
++  for(const batch of [a,b]){
++    filter.filter(batch,9.4,true)
++    assert.equal(batch.mesh.count,2)
++    assert.equal(batch.mesh.instanceMatrix.array[14],11)
++    assert.equal(batch.mesh.instanceColor.array[1],0)
++  }
++  let released=0
++  pooled.addEventListener('dispose',()=>released++)
++  medium.release()
++  assert.equal(released,1)
++  assert.equal(pooled.parent,null)
++  assert.equal(a.lo.parent,parent)
++})
++
++test('tree detail keeps the near outline, both visible bodies and every shadow caster',()=>{
++  const filter=plantFilter(),camera=new PerspectiveCamera(45,1,.01,60)
++  camera.position.z=20
++  const mesh=new InstancedMesh(new BoxGeometry(.2,.2,.2),undefined,3)
++  mesh.castShadow=true
++  for(const [i,[x,z]] of [[2.5,16],[0,11],[0,16]].entries())mesh.setMatrixAt(i,new Matrix4().makeTranslation(x,0,z))
++  const batch={foliage:true,mesh,lo:mesh.clone(),hull:mesh.clone()}
++  const drawn=()=>[mesh,batch.lo,batch.hull].map(obj=>{
++    obj.onBeforeRender()
++    const n=obj.count
++    obj.onAfterRender()
++    assert.equal(obj.count,3)
++    return n
++  })
++  filter.begin(camera,new Matrix4())
++  filter.filter(batch,9.4,false,7)
++  assert.deepEqual(drawn(),[2,2,1])
++  assert.equal(mesh.instanceMatrix.array[12],0)
++  assert.equal(mesh.instanceMatrix.array[14],16)
++  filter.filter(batch,9.4)
++  assert.deepEqual(drawn(),[2,2,2])
++  filter.filter(batch,9.4,true)
++  assert.deepEqual(drawn(),[3,3,3])
++})
+--- a/docs/camphor-forest.md
++++ b/docs/camphor-forest.md
+@@ -132,7 +132,9 @@
+ 
+ ### Camera visibility
+ 
+-Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
++Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. The nearest visible plant selects the batch detail tier.
++
++In desktop follow view inside Camphor, a close plant can keep its own detail without forcing it onto distant neighbours. Beyond the existing ground-plant threshold (0.78 × `LOD_D`), group compatible plants from the same planting into one medium draw. Keep tree bodies and shadow casters in their original draw, with close trees first so only their colour pass gets an ink hull within `LOD_D`. Mobile, orbit and the farthest tier keep their batch selection. Compare a zoom, turn and walk through the grove, then leave it to check that no plants are lost or duplicated. Run `node --test tests/unit/forest-visibility.test.mjs` and both Forest render budgets.
+ 
+ The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.
+ 

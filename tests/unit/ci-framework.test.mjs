@@ -138,3 +138,17 @@ test('full rendering covers each configured scene exactly once and feeds the tre
   const renders = renderReports(path => files[path])
   for (const key of expected) assert.equal(renders[key.split('.')[0]].report[key], key)
 })
+
+test('only the opt-in Forest comparison builds the isolated candidate', () => {
+  const job = jobs['forest-review']
+  assert.ok(job.if.includes("github.event_name == 'pull_request'"))
+  assert.ok(job.if.includes('github.event.pull_request.head.repo.full_name == github.repository'))
+  assert.ok(job.if.includes('[forest review]'))
+  assert.deepEqual(job.strategy.matrix.device, ['desktop', 'mobile'])
+  assert.equal(job.needs, 'check')
+  assert.ok(job.steps.some(s => s.run?.includes('git apply tests/perf/forest-review.patch')))
+  assert.ok(job.steps.some(s => s.run?.includes('--only ${{ matrix.device }} --view forest')))
+  for (const [key, other] of Object.entries(jobs)) {
+    if (key !== 'forest-review') assert.ok(!JSON.stringify(other).includes('forest-review.patch'))
+  }
+})
