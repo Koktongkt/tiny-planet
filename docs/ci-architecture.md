@@ -156,6 +156,16 @@ Use SAVE_VERSION for migrated saves, PROFILES for journal entries and ACTIVE_DIG
 
 Orbit uses a simplified index for dense static meshes and drops the extra folded grass layer. Returning to ground level restores the original geometry. In the forest, visible instances determine the nearest detail tier. Check both device profiles with the existing triangle and draw-call budgets when changing these paths.
 
+### Desktop triangle profiling
+
+For a same-repository PR that needs object-level measurements, include `[render profile]` in its body before opening or pushing. This adds two diagnostic jobs. All normal PR checks and performance gates are unchanged. To reproduce, install the project dependencies and Chromium, then run `node tests/perf/profile-desktop.mjs forest` or `node tests/perf/profile-desktop.mjs orbit` from the project root with port 4184 free.
+
+The profiler builds a separate production bundle with readable component names and a test-only reference to the renderer, villager list and instance batches. It uses the desktop budget URLs, viewport, SwiftShader and the normal stability predicate. Its longer safety deadlines allow slow loads to finish for diagnosis. Never substitute these runs for the performance gates or use their timings to estimate device FPS.
+
+Each `draw-profile-<view>` artifact contains ten consecutive complete frames, including shadow refreshes. For each real draw, the profiler records the change in Three.js counters, component ancestry, instance count, material, actor and pass. Frame totals must match the published counters. Category names are estimates from the component path and batch metadata. Check mixed groups in the raw rows. Outlines and shadow draws are separate columns within each category. Compare ordinary and refresh frames separately.
+
+The draft-only `[keeper review]` marker runs the unmodified desktop Orbit budget and a second browser capture in independent checkouts. Each applies `tests/perf/keeper-review.patch` locally and builds a separate preview. Only the capture preview enables frame readback. Its paired frames reuse the same camera, wind and simulation state. When the original mesh is already active, only one PNG is saved except for the control pairs. Neither job updates the shared build.
+
 ### Full release checks on a pull request
 
 Include `[full regression]` in the description of a same-repository PR before opening it or pushing the next commit. This runs all smoke shards, all render views, four mobile memory suites and an installed Chromium app check in addition to ordinary PR checks. Editing the description alone does not start a run. The installation uses a disposable browser profile. The test checks standalone display mode, field registrations and station panels in the production build. Safari and iOS Home Screen checks still require a device.
