@@ -105,7 +105,7 @@ test('what is in their hands comes first, and talk of their usual work waits', (
 
 test('there is something to say about every moment', () => {
   for (const [key, chats] of all) {
-    const m = moments[key], poses = [...m.usual || [], ...m.slip || [], ...m.carry || [], ...m.rare ? [m.rare] : []].map(r => r[0])
+    const m = moments[key] || {}, poses = [...m.usual || [], ...m.slip || [], ...m.carry || [], ...m.rare ? [m.rare] : []].map(r => r[0])
     assert.deepEqual(chats.flatMap(c => c.doing || []).sort(), poses.sort(), key)
   }
 })
