@@ -43,6 +43,15 @@ Positions are world units in the plot's own frame: x east toward her house, y no
   Nobody draws a second bee: a pose, a lesson or a shared scene calls one of these with `callBee`, every frame for as
   long as it should stay (`SLOTS` says whose calls are whose).
 
+## Cottage to meadow planting study
+
+In [her yard](../src/home/yard.js), two flowering bushes flank the garden rock. Three more follow the crop side of the fence
+outside the gate. Leave the mailbox and Pip’s run open. At the meadow end of the [bee farm](../src/beefarm/planting.js),
+let the shorter daisy patch by the honey cottage end before the salvia behind the hives. Both taper to lawn before the tall
+grass. Shape accepted flowers after the seeded pass and recheck moved positions against the trail, road and fruit landings.
+Use the final gathering spots from `findBeds`, as the apricot moves west of its seed point near the ladder. The
+[planting checks](../tests/unit/bee-farm-planting.test.mjs) cover those pockets, the gate and all 36 bees’ four stops.
+
 ## Living details (stage 2)
 
 - **Hum:** full within 0.8 units of a hive, silent beyond 3.5, and a little over half as loud at a nest. It follows the same dusk and rain

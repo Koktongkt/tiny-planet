@@ -59,7 +59,7 @@ export function courtShelf(){
   }
   const toWorld=new THREE.Matrix4().compose(origin,q,new THREE.Vector3(1,1,1))
   const whole=wholeSlabs(parts,meta,(size,i,seed,slope,axes)=>ledge(size,i,mulberry32(seed),origin,q,slope,true,axes))
-  const {bed,rock,treads,edges,plants,ink}=approachSteps(whole,toWorld)
+  const {bed,rock,treads,edges,ink}=approachSteps(whole,toWorld)
   const mesh=new THREE.Mesh(bed),ray=new THREE.Raycaster()
   function floorY(x,z){
     ray.set(new THREE.Vector3(x,3,z),new THREE.Vector3(0,-1,0))
@@ -67,5 +67,5 @@ export function courtShelf(){
   }
   const steps=mergeGeometries([treads,edges])
   const world=bed.clone().applyQuaternion(q).translate(...origin.toArray())
-  shelf={bed:rock,steps,treads,edges,plants,ink,world,origin,q,toWorld,floorY,groundY};return shelf
+  shelf={bed:rock,steps,treads,edges,ink,world,origin,q,toWorld,floorY,groundY};return shelf
 }

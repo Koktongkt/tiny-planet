@@ -16,7 +16,7 @@ meadow station, the village shore and the forest shore. KT asked for one design 
 | Pieces | [dunes.js](../src/props/items/dunes.js) and the [bent pine](../src/art/trees/dunePine.js). Review with `/propstudio.html?id=treeDunePine` (`marram`, `marramTall`, `seaHolly`, `seaHollyTall`, `duneFence`, `sandHeap`, `sandcastle`, `beachPail`, `beachShell`, `sandDollar`) |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Sandy coast"), [islandPlan.json](../src/collections/islandPlan.json) |
 
-Checks: `node --test tests/unit/sandy-coast.test.mjs tests/unit/beach-play.test.mjs tests/unit/coast-life.test.mjs`. After a change to
+Checks: `node --test tests/unit/sandy-coast.test.mjs tests/unit/beach-play.test.mjs tests/unit/coast-life.test.mjs tests/unit/coast-planting.test.mjs`. After a change to
 the layout also run `npm run audit:footprints`.
 
 ## The sand
@@ -28,6 +28,12 @@ the layout also run `npm run audit:footprints`.
   each place. The sea itself is as it was: she still can't wade in there.
 - Steps on the sand sound like sand ([ground.js](../src/audio/ground.js)).
 - Lawn plants keep off the sand. The coast's own grass pockets sit on its inner edge and skip the three places.
+
+## From the glade to the sand
+
+Short turf under the bent pines carries the glade edge into the forest beach. At all three beaches, small groups of sea holly and pink thrift mark the inland side of the dunes. Each of the five ridges has a long sweep of marram and a shorter one, with shorter stems at their tips. Leave the broad sand below clear for play and collecting.
+
+Edit the sweeps in [duneFlora.js](../src/world/duneFlora.js) and the short turf in [harbourFlora.js](../src/world/harbourFlora.js). Keep the harvestable tall plants in their existing order in [coastFinds.js](../src/world/coastFinds.js) so a saved pick still refers to the same plant.
 
 ## Trees along the sand
 

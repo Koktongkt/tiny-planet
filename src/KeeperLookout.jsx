@@ -3,6 +3,7 @@ import {startAct} from "./act.js"
 import React from 'react'
 import * as T from 'three'
 import {R,height,wind} from './world.js'
+import {lookoutVerge} from './world/keeperFlora.js'
 import {descentGeometry} from './world/keeperDescent.js'
 import {track,bend,coords,forward,lookoutSeatN} from './world/peakLayout.js'
 import {ledge} from './world/cliffLedge.js'
@@ -272,38 +273,19 @@ function Spring(){
 }
 returnWall.forEach((a,i)=>{a[2]*=i===1?.48:.88;a[4]*=i===1?.66:.92;addSlab(a)})
 const rand=mulberry32(307884500)
-const grassy=[],bloom=[],bracken=[]
-const {treads,plinths,ink,carve,lanterns:stairLights,abutments,stairBlocks}=descentGeometry()
+const {treads,plinths,ink,lanterns:stairLights,abutments,stairBlocks}=descentGeometry()
 items.push(<mesh key="lantern-bases" geometry={plinths} material={stoneMat}/>)
 abutments.forEach(addSlab)
 rocks.push(new T.Mesh(treads,stoneMat))
 for(const {n,lift} of stairLights)put(n,<KeeperLantern/>,.93,0,lift)
 items.push(<mesh key="stone-lips" geometry={ink}><meshBasicMaterial color="#4a3b31"/></mesh>)
 lookoutBlocks.push(...stairBlocks)
-for(let i=0;i<26;i++){
- const d=.06+carve()*1.35,s=bend(d)+(carve()>.5?1:-1)*(.50+carve()*.22)
- if(Math.abs(d-.58)<.22)continue
- const n=track(d,s)
- bracken.push({...place(n,summit(n)-pos(n).length()-.012,carve()*6),s:.68+carve()*.48})
-}
+const {grassy,bloom,bracken}=lookoutVerge(summit)
 for(let i=0;i<54;i++){
  const d=3.85+rand()*3.7,s=bend(d)+(rand()>.5?1:-1)*(.31+rand()*.98)
  if(s>0&&d<4.59||s<-.65&&d<4.87)continue
  const w=(.035+rand()*.106)*Math.min(1,(8.25-d)/2.8)
  addSlab([d,s,w,w*.77,w*.69,-w*.24,rand()*3])
-}
-for(let i=0;i<105;i++){
- const d=3.1+rand()*4.65,sign=rand()>.5?1:-1
- const s=bend(d)+sign*(.32+rand()*(d<4.6?.43:1.39))
- if(s>.45&&d<4.65||s<-.94&&d<4.9)continue
- const flowers=rand()<.31
- for(let j=0;j<6;j++){
- const x=d+.38*(rand()-.5),y=s+.29*(rand()-.5)
- if(Math.abs(y-bend(x))<.226)continue
- const n=track(x,y)
- grassy.push({...place(n,-.006,rand()*6),s:.65+rand()*.86})
- if(flowers&&j<4)bloom.push({...place(n,0,rand()*6),s:.8+rand()*.59,c:new T.Color(rand()<.5?'#fff9d9':'#ffce55')})
- }
 }
 const edgePlants=new T.Group()
 const grassPasses=[]
@@ -334,9 +316,6 @@ const ruins=lookoutRuins(summit,engravedDisc())
 const originN=track(2.7,-.36)
 items.push(<mesh key="ruin-stone" geometry={ruins.body} material={stoneMat}/>)
 ruins.ink.forEach(({geometry,position},i)=>items.push(<mesh key={'ruin-ink'+i} geometry={geometry} position={position} material={rim}/>))
-const slabs=mergeGeometries(rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld)))
-rocks.length=0
-
 // Camphors thin out toward the meadow. Keep the entrance, court floor and the seat's view clear.
 const grove=[],ferns=[]
 {
@@ -349,10 +328,17 @@ const grove=[],ferns=[]
    for(let i=0;i<4;i++){
      const spot=around(n,(.20+random()*.18)/R,random()*Math.PI*2)
      const [x,y]=coords(spot)
-     if(Math.abs(y-bend(x))>.35)ferns.push({...place(spot,-.01,random()*6),s:.86+random()*.61})
+     if(Math.abs(y-bend(x))>.35){
+       // Keep each camphor's seeded turn. The other two ferns now live at sheltered stones.
+       const yaw=random()*6,scale=.86+random()*.61
+       if(i<2 && summit(spot)<=pos(spot,.015).length())ferns.push({...place(spot,-.01,yaw),s:scale})
+     }
    }
  }
 }
+const slabs=mergeGeometries(rocks.map(m=>m.geometry.applyMatrix4(m.matrixWorld)))
+rocks.length=0
+
 function Grove(){
  const g=plantGeo('vegFern',0)
  const mat=React.useMemo(()=>plantMaterial(1,false,'grass'),[])

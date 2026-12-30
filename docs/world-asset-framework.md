@@ -24,6 +24,8 @@ vehicle, zone piece or anything else that sits on the planet. Each step links to
 
 ## 2. Place it on the planet
 
+For plants, use the [planting and transition guide](planting.md) to design and check the walk between areas.
+
 - **World units.** The planet radius is `R = 10.4`. Sizes, offsets and clearances are in world units; convert to
   an angle with `/ R`. Old sizes tuned at R=5 use `K = 5 / R`. Props built in room units are placed at `HOME_S`
   (1.25).

@@ -53,17 +53,16 @@ export function buildYard(homeN, onHouse, lift) {
     k.use('scarecrow', at(...YARD.scarecrow))
     k.use('workbench', at(...YARD.bench))
     k.use('wateringCan', at(YARD.gardenCan[0], YARD.gardenCan[1], YARD.gardenCan[2]))
-    YARD.gardenBushes.forEach(([x, z, sc], i) => k.use('flowerBush', at(x, z, i * 2.1, S * sc), { flowers: 3, lo: BUSH_LO }))
+    for (const [x, z, sc, yaw] of YARD.gardenBushes) k.use('flowerBush', at(x, z, yaw, S * sc), { flowers: 3, lo: BUSH_LO })
     // the yard fence: an oval of fence runs round everything (a post where each run starts, so joints aren't doubled)
     const runs = fenceRuns()
     runs.forEach(([[x0, z0], [x1, z1]], i) => {
       const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(z0 - z1, x1 - x0) // the run's +x along (x0,z0) -> (x1,z1)
       k.use('fence', at((x0 + x1) / 2, (z0 + z1) / 2, yaw), { len: L / S, every: 0.24, posts: i === 0 ? 'none' : 'start' }) // the gate's own posts close both ends
     })
-    // the gate on the path, its posts in line with the fence; flowering bushes either side, outside
+    // The gate posts sit on the path. The leaf swings separately.
     const G = yardGate(), gy = Math.atan2(G.a[1] - G.b[1], G.b[0] - G.a[0]), gw = Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1])
     k.use('gate', at((G.a[0]+G.b[0])/2, (G.a[1]+G.b[1])/2, gy), { w: gw / S - 0.06, part: 'posts' })
-    for (const s of [-1, 1]) k.use('flowerBush', at(G.c[0] + s * (gw / 2 + 0.2), G.c[1] + 0.14, s, S * 0.85), { flowers: 3, lo: BUSH_LO })
   })
 }
 

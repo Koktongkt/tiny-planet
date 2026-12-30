@@ -1,22 +1,16 @@
 import {shoreStone} from "./shoreStone.js"
 import {atWater,ledges} from "./shoreWildlife.js"
 import * as T from 'three'
-import {around,height,R,distToCurve,pathDir,waterAt} from '../world.js'
-import {railOff} from './railway.js'
+import {around,height,R} from '../world.js'
 import {lake,waterRadius} from './lakeRide.js'
-import {bankSeat,lawn,guestBank,fishWatch} from './lakeBank.js'
 import {composeStatic as compose} from '../props/kit.js'
 import '../art/vegetation/recipes.js'
-import {mulberry32} from './scatter.js'
-
-import {coves,margin} from './lakeMargin.js'
-const clear=[bankSeat.n,lawn,fishWatch.n,guestBank.n]
+import {coveWater} from './lakePlanting.js'
 const frame=(n,h,spin=0)=>{
   const f=lake.clone().projectOnPlane(n).normalize().applyAxisAngle(n,spin)
   return new T.Matrix4().makeBasis(n.clone().cross(f),n,f).setPosition(n.clone().multiplyScalar(h))
 }
 export function garden(k){
-  const rand=mulberry32(36491)
   const stone=new T.DodecahedronGeometry(1)
   for(const [i,[x,z,w]] of ledges.entries()){
     k.within(frame(atWater(x,z),waterRadius-.014,i*.68),()=>shoreStone(k,stone,w,i===2||i%2===1,i<3))
@@ -30,57 +24,35 @@ export function garden(k){
     m.scale(new T.Vector3(size,1.08*size,size))
     k.use('vegFlowerBush',m,{tier:1,shadow:false,flowers:b<4.4?3:2,pal:{a:'#80ad50',b:'#98c25b',c:'#669644',f1:'#fff4de',f2:'#ffccdb'}})
   }
-  for(const b of coves){
-    const edge=margin(b)
-    for(let j=0;j<3;j++){
-      const n=around(lake,edge-.004,b-.048+j*.023)
-      if(clear.some(m=>m.angleTo(n)*R<.31))continue
-      const w=.075+rand()*.078
-      k.within(frame(n,waterRadius-.014,rand()*5),()=>{
-        shoreStone(k,stone,w,j===1)
-      })
-    }
-    for(let i=0;i<18;i++){
-      const n=around(lake,edge+.012+rand()*.044,b+(rand()-.5)*.226)
-      if(railOff(n)*R<.32||waterAt(n)||clear.some(m=>m.angleTo(n)*R<.32)||distToCurve(n,pathDir,900)*R<.44)continue
-      const size=.76+.52*rand(),m=frame(n,R+height(n)-.006,rand()*6)
-      m.scale(new T.Vector3(size,size,size))
-      k.use(i%3?'vegFlower':'vegGrass',m,{tier:1,shadow:false,pal:{petal:['#fff9dd','#ffcfdf','#ffdc79','#e0c5f7'][i%4]}})
-    }
+  for(const {n,spin,w,dark} of coveWater().rocks){
+    k.within(frame(n,waterRadius-.014,spin),()=>shoreStone(k,stone,w,dark))
   }
-
 }
+
 export function rushes(){
-  const rand=mulberry32(9051)
   return compose(k=>{
-    for(const b of coves){
-      for(let i=0;i<7;i++){
-        const a=b+.032+(rand()-.5)*.087,n=around(lake,margin(a)-.005-rand()*.007,a)
-        if(clear.some(m=>m.angleTo(n)*R<.29))continue
-        k.within(frame(n,waterRadius-.035,rand()*6),()=>{
-          // Rounded, cupped leaves in small fans with a few short seed heads.
-          const h=.082+rand()*.048
-          // Two tapered tufts among five broad-leaf fans in each cove.
-          if(i===0||i===4){
-            const blade=h+.104
-            for(let j=-1;j<=1;j++){
-              const length=blade*(1-.18*Math.abs(j)+.05*j)
-              k.cone([.014,length],[j*.026,length*.46,0],
-                ['#729845','#acbe58','#679549'][j+1],{n:5,rot:[.15*j,0,-.34*j],out:false})
-            }
-            return
-          }
+    for(const {n,h,spin,spike,head} of coveWater().rushes){
+      k.within(frame(n,waterRadius-.035,spin),()=>{
+        // Rounded, cupped leaves in small fans with a few short seed heads.
+        if(spike){
+          const blade=h+.104
           for(let j=-1;j<=1;j++){
-            k.ball([.024,h*.56,.015],[j*.036,h*.59,0],
-              ['#528957','#a9c958','#78ac57'][j+1],{lo:[7,5],rot:[.27*j,0,-j*.61]})
+            const length=blade*(1-.18*Math.abs(j)+.05*j)
+            k.cone([.014,length],[j*.026,length*.46,0],
+              ['#729845','#acbe58','#679549'][j+1],{n:5,rot:[.15*j,0,-.34*j],out:false})
           }
-          if(i===1||i===5){
-            const stem=h+.074
-            k.add(new T.CylinderGeometry(.005,.007,stem,5),[0,stem*.5,0],'#789548',{out:false})
-            k.ball([.019,.039,.019],[0,stem,0],'#aa673c',{lo:[8,6]})
-          }
-        })
-      }
+          return
+        }
+        for(let j=-1;j<=1;j++){
+          k.ball([.024,h*.56,.015],[j*.036,h*.59,0],
+            ['#528957','#a9c958','#78ac57'][j+1],{lo:[7,5],rot:[.27*j,0,-j*.61]})
+        }
+        if(head){
+          const stem=h+.074
+          k.add(new T.CylinderGeometry(.005,.007,stem,5),[0,stem*.5,0],'#789548',{out:false})
+          k.ball([.019,.039,.019],[0,stem,0],'#aa673c',{lo:[8,6]})
+        }
+      })
     }
   })
 }

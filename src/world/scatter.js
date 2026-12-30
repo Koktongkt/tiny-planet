@@ -12,7 +12,8 @@ export function regionOf(n, regions) {
 }
 
 // Drop one of each ten eligible placements after generation so surviving props keep their coordinates.
-export function thinWorldPlantings(items, eligible = () => true) {
+// A designed group can count locally while still occupying its old slots in the world.
+export function thinWorldPlantings(items, eligible = () => true, ordinal = (_, index) => index) {
   let count = 0
-  return items.filter(item => !eligible(item) || ++count % 10 !== 5)
+  return items.filter(item => !eligible(item) || ordinal(item, ++count) % 10 !== 5)
 }

@@ -49,3 +49,17 @@ apricot cooler. Amounts are in the [recipe plan](recipe-plan.md).
 The grove is in the follow camera only near the museum and the forest. Its trees use the shared tiers and shadows; the
 boulders are one body and one outline; boulders and flowers are culled as a group. The chop allocates its pieces when it
 starts and frees them when it ends.
+
+## Museum to forest walk
+
+Follow the main bank of daisies and the smaller patch opposite it from the edge of the museum lawn.
+The corner by the fossil trench and the road stay clear. White fades into cornflower blue across the
+grove, with the strongest blue under the eastern birches. Leave the sunny gap beyond the last white
+trunk open. Ferns pick up again at the foot of the first camphors.
+
+Each curved group in [groveFlora.js](../src/world/groveFlora.js) has its own seed. The flowers use
+the meadow meshes and the low grass and ferns use the existing world batches. Check both pickup and
+standing positions, and leave space for the chopping pose around all nine trunks. The wild grass
+filter runs after generation so this clearing leaves the rest of the world in place.
+
+Run `node --test tests/unit/birch-planting.test.mjs tests/unit/birch-grove.test.mjs`.

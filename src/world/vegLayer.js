@@ -5,7 +5,7 @@
 // moves. The world supplies its filters and shapes through `env` (see buildVeg); VegLayer.jsx draws the result.
 import * as THREE from 'three'
 import { PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
-import { mulberry32, regionOf } from './scatter.js'
+import { mulberry32, regionOf, thinWorldPlantings } from './scatter.js'
 export { mulberry32, regionOf }
 
 
@@ -34,6 +34,14 @@ const LIFT = { vegBush: -0.01, vegFlowerBush: -0.01 }
 
 const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a + w, 0); for (const [k, w] of weights) { t -= w; if (t <= 0) return k } return weights[weights.length - 1][0] }
 
+// The approved camphor beds leave a gap at the fourth plain shrub and ninth
+// flowering shrub, then every tenth. Count from the start of each bed on
+// both devices, independent of how much roadside scatter came before it.
+export function thinShrubs(id, items) {
+  let wood = id === 'vegBush' ? 1 : 6
+  return thinWorldPlantings(items, p => !p.planted, (p, index) => p.original ? ++wood : index)
+}
+
 /**
  * env: { seed, touch, dens (world DENS), LAWN (lawn amount, 1 = today's tuft count), K, R, regions, place(n, lift, spin),
  *        around(c, d, b), busy(n) (patch centres), clear(n) (each plant: path, bridge, water, yard, beds),
@@ -44,12 +52,15 @@ const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a 
 export function buildVeg(env) {
   const rng = mulberry32(env.seed), sets = new Map(), _c = new THREE.Color()
   const dirR = () => { const u = rng() * 2 - 1, t = rng() * Math.PI * 2, r = Math.sqrt(1 - u * u); return new THREE.Vector3(r * Math.cos(t), u, r * Math.sin(t)) }
-  const add = (id, n, preset, rngSource = rng, scale = 1, lift = 0) => {
-    const vs = variantsOf(id), variant = env.touch ? 0 : Math.floor(rngSource() * vs.length), key = id + '|' + variant
+  const add = (id, n, preset, rngSource = rng, scale = 1, lift = 0, planted = false) => {
+    const vs = variantsOf(id), choice = env.touch && !planted ? 0 : rngSource(), variant = env.touch ? 0 : Math.floor(choice * vs.length), key = id + '|' + variant
     let set = sets.get(key); if (!set) sets.set(key, set = { id, variant, opts: vs[variant], kind: PLANT_KIND[id], petals: id === 'vegFlower', sway: SWAY[id], items: [] })
     const s = 0.8 + rngSource() * 0.45, yaw = rngSource() * Math.PI * 2, b = 0.92 + rngSource() * 0.16
     const c = id === 'vegFlower' ? new THREE.Color(pick(rngSource, preset.flowers)) : _c.setScalar(b).clone()
-    set.items.push({ ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c })
+    const item = { ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c }
+    if (planted) item.planted = true
+    set.items.push(item)
+    return item
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
   const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
@@ -62,7 +73,22 @@ export function buildVeg(env) {
   }
   // path and river verges
   const verges = Math.round(1300 * env.dens * (env.touch ? 0.42 : 1) * (env.VERGE ?? 1))
-  for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n && !(env.solid && env.solid(n))) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
+  for (let i = 0; i < verges; i++) {
+    const pick = env.verge.pick(rng)
+    if (!pick) continue
+    const n = pick.dry ? pick.n : pick
+    if (env.solid && env.solid(n)) continue
+    // Shorten the dry approach to the village bridge. Both grass recipes
+    // take the same number of draws, preserving the river and later sites.
+    const id = plantOf(PRESETS.verge)
+    if (pick.dry && id === 'vegTallGrass') add('vegGrass', n, PRESETS.verge, rng, .78)
+    else add(id, n, PRESETS.verge)
+  }
+  // Mark only the original lawn and verge scatter. Wait until after thinning to
+  // remove it, or a changed shrub here would move the skip to another region.
+  if (env.villageVerge) for (const set of sets.values()) {
+    for (const item of set.items) if (!env.villageVerge.keep(item.n)) item.covered = true
+  }
   // ferns at tree feet
   for (const t of env.trees) { if (rng() < 0.35) continue; const k = 1 + Math.floor(rng() * 3)
     for (let j = 0; j < k; j++) { const n = env.around(t, (0.12 + rng() * 0.2) / env.R, rng() * Math.PI * 2); if (env.verge.ok(n) && !(env.solid && env.solid(n))) add('vegFern', n, PRESETS.forest) } }
@@ -70,19 +96,16 @@ export function buildVeg(env) {
   env.houses.forEach((h, i) => { if (h.own) return; const w = 0.55 + (i % 3) * 0.1 // her cottage: its yard props hug its walls
     for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
       if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
-  // Same variants, colours, wind and mobile LOD as the rest of the world.
+  // Remove incidental ground cover and house scatter inside the new gardens.
+  // Keep their slots until the final thinning pass so other areas stay put.
+  if (env.keepWild) for (const set of sets.values()) {
+    for (const item of set.items) if (!env.keepWild(item.n)) item.covered = true
+  }
+  // The low bank follows each cove's own waterline. All three ground
+  // recipes share the river's batches, with cream and yellow flowers here.
   if (env.lakeBank) {
-    const bank = mulberry32(1306)
-    const flowers = { flowers: even.slice(0, 2) }
-    for (const bearing of [.93,1.13,1.37,1.68,2.28,2.6,2.89,3.22,3.79,4.04,4.42,4.95,5.19,5.39,6.15]) {
-      const count = 10 + Math.floor(bank() * 17)
-      for (let i = 0; i < count; i++) {
-        const n = env.around(env.lakeBank.c, .307 + bank() * .041, bearing + (bank() - .5) * .149)
-        if (!env.lakeBank.ok(n)) continue
-        const roll = bank()
-        add(roll < .25 ? 'vegFlower' : roll < .42 ? 'vegTallGrass' : 'vegGrass', n, flowers, bank)
-      }
-    }
+    const bank = mulberry32(1306), flowers = { flowers: even.slice(0, 2) }
+    for (const p of env.lakeBank.plants) if (env.lakeBank.ok(p.n)) add(p.id, p.n, flowers, bank, p.s, p.lift, true)
   }
   // Keep fern clusters tied to the final camphors, independent of world scatter.
   if (env.grove) {
@@ -127,22 +150,45 @@ export function buildVeg(env) {
     }
   }
   // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
-  if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
-  // the river's bank pockets (bankPlants.js): own seed
-  if (env.bankPlants) { const river = mulberry32(2413); for (const p of env.bankPlants) add(p.id, p.n, PRESETS.lake, river, p.s, p.lift) }
-  // the sea coast's pockets (coastLife.js): own seed
-  if (env.coastPlants) { const coast = mulberry32(2513); for (const p of env.coastPlants) add(p.id, p.n, PRESETS.meadow, coast, p.s, p.lift) }
-  // the birch grove's ferns and grass (birchGrove.js): own seed
-  if (env.grovePlants) { const birch = mulberry32(2612); for (const p of env.grovePlants) add(p.id, p.n, PRESETS.forest, birch, p.s) }
-  // the apple orchard's grass (orchardFlora.js): own seed
-  if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s) }
-  // the toadstool glade's ferns and grass (gladeFlora.js): own seed
-  if (env.gladePlants) { const glade = mulberry32(2713); for (const p of env.gladePlants) add(p.id, p.n, PRESETS.forest, glade, p.s) }
-  // the heather rocks' ferns and grass (heatherFlora.js): own seed
-  if (env.heathPlants) { const heath = mulberry32(2714); for (const p of env.heathPlants) add(p.id, p.n, PRESETS.forest, heath, p.s) }
-  if(env.railPlants){
-    const railSeed=mulberry32(6589)
-    for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)
+  if (env.dense) {
+    const study = mulberry32(20261223)
+    for (const p of env.dense) {
+      // Touch uses one mesh but must still consume the desktop variant draw.
+      if (env.touch) study()
+      const item = add(p.id, p.n, PRESETS.forest, study, p.s)
+      if (p.original) item.original = p.original
+    }
+    // North Wood used to follow three draws per stem on touch. Preserve its
+    // original sequence for scale, rotation and tint on each device.
+    const north = env.touch ? mulberry32(20261223) : study
+    if (env.touch) for (let i = 0; i < 3 * env.dense.length; i++) north()
+    for (const p of env.northPlants || []) add(p.id, p.n, PRESETS.forest, north, p.s)
   }
+  // A bed has an independent stream for its appearance. The planted flag
+  // also keeps authored turns, scales and tints in step on both detail tiers.
+  const bed = (plants, seed, preset, authored = false) => {
+    const random = mulberry32(seed)
+    for (const p of plants) {
+      const palette = p.petal == null ? preset : { flowers: [[FL[p.petal], 1]] }
+      add(p.id, p.n, palette, random, p.s, p.lift, authored || p.planted)
+    }
+  }
+  if (env.bankPlants) {
+    bed(env.bankPlants.filter(p => !p.outlet), 301227, PRESETS.lake, true)
+    bed(env.bankPlants.filter(p => p.outlet), 301228, PRESETS.lake, true)
+  }
+  if (env.coastPlants) bed(env.coastPlants, 2513, PRESETS.meadow)
+  if (env.harbourPlants) bed(env.harbourPlants, 301229, PRESETS.village, true)
+  if (env.grovePlants) bed(env.grovePlants, 2612, PRESETS.forest)
+  // the apple orchard's grass (orchardFlora.js): own seed
+  if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s, 0, true) }
+  if (env.villageVerge) {
+    const lane = mulberry32(301226), cream = { flowers: [[FL[0], 1]] }
+    for (const p of env.villageVerge.items) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
+    for (const p of env.bridgeFlowers || []) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
+  }
+  if (env.gladePlants) bed(env.gladePlants, 2713, PRESETS.forest)
+  if (env.heathPlants) bed(env.heathPlants, 2714, PRESETS.forest)
+  if (env.railPlants) bed(env.railPlants, 6589, PRESETS.verge, true)
   return [...sets.values()]
 }

@@ -65,3 +65,15 @@ outline. Heather, gorse and cloudberries keep their colours all year. Bluebells 
 ## Next
 
 Area D, the dunes and pines, became the [sandy coast](sandy-coast.md) on 28 December 2026, planned over the whole shore as KT asked.
+
+## From the rice hut to the shade
+
+Keep the open lawn between the hut and the two stacks. Start the short grass again by the upper
+gorse and repeat it at the foot of the west stack. One long, broken sweep of lilac heather curves
+around this stone. A shorter one sits below the southern stone. Leave a stretch of grass between
+them and keep the face of the taller tor visible. The bluebells and ferns gather by the eastern
+stone and the firs, where the heath meets the camphors.
+
+Check the first step and the grass in front of it for both climbs. Allow room around every sprig,
+cloudberry and possible daily white flower. Run
+`node --test tests/unit/birch-planting.test.mjs tests/unit/heather-rocks.test.mjs`.

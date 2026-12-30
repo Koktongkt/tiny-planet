@@ -12,7 +12,8 @@ import { deckLevel } from './harbourPlan.js'
 import { footRocks } from './coastRocks.js'
 import { postLines, beached, driftwood, beachThings } from './coastFinds.js'
 import { boat, oar, driftLog } from './beachProps.js'
-import { beach, sandWidth, sandy } from './sandyCoast.js'
+import { beach, sandWidth, sandAt } from './sandyCoast.js'
+import { harbourThrift } from './harbourFlora.js'
 import { duneFlora } from './duneFlora.js'
 import '../props/items/dunes.js'
 
@@ -26,24 +27,43 @@ let pockets
 export function coastPockets() {
   if (pockets) return pockets
   const rng = mulberry32(2512), plants = [], cushions = [], trails = []
-  for (const { pts } of SHORE_RUNS.filter(r => r.kind === 'sea')) {
+  const runs = SHORE_RUNS.filter(r => r.kind === 'sea')
+  for (const { pts } of runs) {
     const at = [0]; for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + pts[i].n.angleTo(pts[i - 1].n) * R)
     for (let from = .4; from < at.at(-1);) {
       const long = .35 + .75 * rng() ** 1.4
       let k = 0
       const spot = (x, w) => { while (k > 0 && at[k] > from + x * long) k--; while (k < pts.length - 1 && at[k] < from + x * long) k++
         const p = pts[k], lon = Math.atan2(p.n.x, p.n.z), n = p.n.clone().addScaledVector(p.out, (w + Math.max(0, sandWidth(lon) - .06)) / R).normalize()
-        return !p.harbour && !beach(lon) && open(n) ? { n, sea: p.out.clone().negate() } : null }
+        // The lay of the harbour edge is separate. Leave room for shell and
+        // driftwood pickups where the sand pinches shut either side of it.
+        if (lon > .81 && lon < 2.44 || lon > -1.285 && lon < -1.2) return null
+        return !p.harbour && !beach(lon) && sandAt(n) < .91 && open(n) ? { n, sea: p.out.clone().negate() } : null }
       for (let i = 0, count = Math.round(long * 30); i < count; i++) {
         const x = (i + rng()) / count, mid = Math.sin(Math.PI * x), w = .085 + .33 * mid * rng() ** 1.6, roll = rng(), s = (.72 + .3 * rng()) * (.75 + .4 * mid), o = spot(x, w)
-        if (o) plants.push({ id: roll < .52 ? 'vegTallGrass' : roll < .86 ? 'vegGrass' : 'vegFlower', n: o.n, s, lift: drawnGround(o.n) - height(o.n) - .008 })
+        // The grasses on the inland half grow tallest. A low fringe joins
+        // the beach grass and thins out toward either tip of the bend.
+        if (o) {
+          const id = mid > .44 && w > .151 && roll < .78 ? 'vegTallGrass' : roll < .88 ? 'vegGrass' : 'vegFlower'
+          plants.push({ id, n: o.n, s, lift: drawnGround(o.n) - height(o.n) - .008, planted: true })
+        }
       }
       for (let i = 0, count = Math.round(long * 7); i < count; i++) {
         const x = (i + rng()) / count, mid = Math.sin(Math.PI * x), spill = rng() < .55, o = spot(x, spill ? .045 : .1 + .24 * mid * rng()), seed = Math.floor(rng() * 1e6), s = rng()
-        if (o && !(spill && sandy(Math.atan2(o.n.x, o.n.z)))) (spill ? trails : cushions).push({ ...o, seed, s: spill ? .07 + .05 * s : .036 + .02 * s * mid })
+        if (o && !spill) cushions.push({ ...o, seed, s: .036 + .02 * s * mid })
       }
       from += long + .45 + 1.5 * rng() ** 1.3
     }
+  }
+  // Three breaks in the cliff grass. Trail over the lip itself, clear of
+  // the keeper's shore find, the market shells and the granite below.
+  const edge = runs.flatMap(r => r.pts).map(p => ({ ...p, lon: Math.atan2(p.n.x, p.n.z) }))
+    .filter(p => p.lon > 1.2 && p.lon < 2.3)
+  for (const lon of [1.278,1.295,1.309, 1.348,1.36,1.373, 2.19,2.203]) {
+    const d = p => Math.abs(p.lon - lon)
+    const p = edge.reduce((a, b) => d(a) < d(b) ? a : b)
+    const n = p.n.clone().addScaledVector(p.out, .046 / R).normalize()
+    if (open(n)) trails.push({ n, sea: p.out.clone().negate(), seed: Math.round(lon * 1e6), s: .093 + .026 * Math.sin(lon * 78) })
   }
   cushions.push(...duneFlora().thrift)
   return pockets = { plants, cushions, trails }
@@ -108,7 +128,7 @@ export function coastStretches() {
   const { cushions, trails } = coastPockets(), by = new Map()
   const put = (n, draw) => { const key = Math.floor((Math.atan2(n.x, n.z) + Math.PI) / (Math.PI / 4)); if (!by.has(key)) by.set(key, []); by.get(key).push({ n, draw }) }
   for (const o of trails) put(o.n, k => k.within(frame(o.n, o.sea, R + drawnGround(o.n)), () => trail(k, o)))
-  for (const o of cushions) put(o.n, k => k.within(frame(o.n, o.sea, R + drawnGround(o.n), o.seed % 6), () => cushion(k, o)))
+  for (const o of [...cushions, ...harbourThrift()]) put(o.n, k => k.within(frame(o.n, o.sea, R + drawnGround(o.n), o.seed % 6), () => cushion(k, o)))
   footRocks.forEach((r, i) => { if (r.s > .11 && i % 3 === 0) put(r.n, k => k.within(frame(r.n, new THREE.Vector3(0, -1, 0), COAST_WATER).multiply(new THREE.Matrix4().makeRotationX(1.05).setPosition(0, r.s * .42, r.s * .72)), () => starfish(k, .036, i % 2 ? '#e8697d' : '#f08a5d'))) })
   for (const line of postLines) put(line[0].n, k => posts(k, line))
   put(beached.n, k => k.within(laid(beached.n, beached.fwd).multiply(new THREE.Matrix4().makeTranslation(0, -.02, 0)), () => boatSite(k)))

@@ -317,16 +317,12 @@ function treadGeometry(){
   })
 }
 
-// Everything around the treads: cut faces, the side edging and its stones in the slab design (in the court frame); and
-// where the kit's plants grow along it (map x, z, surface height, plant id, size, turn, tint), for KeeperCourt to draw.
-const VERGE_MIX=[['vegGrass',.66],['vegTallGrass',.2],['vegFlower',.05],['vegFern',.09]]
-const pickPlant=r=>{for(const [id,w] of VERGE_MIX){if(r<w)return id;r-=w}return 'vegGrass'}
+// The cut faces, stone edging and half-sunk rocks. KeeperCourt plants their exposed surfaces.
 function edgeGeometry(top,toCourt){
   const ground=(x,z)=>height(trailNormal(x,z))
   const rockAt=(x,z)=>{const v=sample(top,x,z);return v===NONE?-9:v}
   const L=(x,z,h)=>localPoint(x,z,h,R)
-  const plants=[],stones=[]
-  const plant=(x,z,h,rng,id=pickPlant(rng()))=>plants.push({x,z,h,id,s:.72+.4*rng(),yaw:rng()*Math.PI*2,b:rng()})
+  const stones=[]
   const edges=stoneGeometry(tri=>{
     function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
     flights.forEach((f,i)=>{
@@ -366,7 +362,7 @@ function edgeGeometry(top,toCourt){
           }
           if(p.rocky||q.rocky)for(let n=1;n<STRATA.length;n++)Q(p.wall[n-1],q.wall[n-1],q.wall[n],p.wall[n],'#7f7b70')
         }
-        // half-sunk stones in the slab design and the kit's grass along the open side, clear of the cut faces and the water
+        // half-sunk stones in the slab design along the open side, clear of the cut faces and the water
         const open=cols.every(c=>!c.rocky&&!c.wet)
         if(!open)continue
         // a curb of low mossy slabs in the shelf's design along the grass side, one per step, overlapping the next
@@ -377,28 +373,11 @@ function edgeGeometry(top,toCourt){
         if(i%2===(side>0?1:0)&&rng()<.75){
           const t=.2+.6*rng(),c=col(t),d=.44+.08*rng(),x=c.x(d),g=ground(x,c.z),size=.09+.05*rng()
           stones.push(slab(x,c.z,g-.05,axis(x,c.z,side),[size,size*(.7+.3*rng()),.07+.06*rng()],40+(i%4),12000+i*31+side,toCourt,0,true))
-          for(let n=0;n<2;n++){const u=rng()*Math.PI*2,px=x+Math.cos(u)*(size+.03),pz=c.z+Math.sin(u)*(size+.03);plant(px,pz,ground(px,pz),rng,rng()<.5?'vegFern':'vegTallGrass')}
-        }
-        // a dense fringe where the edging meets the turf, thinning out into the lawn
-        for(let n=0;n<4;n++){
-          if(rng()<.3)continue // gaps of bare turf
-          const t=(n+rng())/4,c=col(t),d=.32+.2*rng()**.8
-          plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
-        }
-        if(rng()<.4){
-          const t=rng(),c=col(t),d=.45+.4*rng()
-          plant(c.x(d),c.z,ground(c.x(d),c.z),rng)
         }
       }
     })
   })
-  // the landing stone's ring of grass
-  const s0=stations[0],rng=mulberry32(4471)
-  for(let n=0;n<7;n++){
-    const u=2*Math.PI*(n+rng()*.6)/7,r=1.06+.2*rng(),x=s0.x+Math.cos(u)*.48*r,z=s0.z+.36+Math.sin(u)*.38*r
-    plant(x,z,ground(x,z),rng)
-  }
-  return {edges:mergeGeometries([edges,...stones]),plants}
+  return mergeGeometries([edges,...stones])
 }
 
 // out from the steps on this side at map (x, z)
@@ -533,7 +512,7 @@ export function approachSteps(parts,toWorld) {
   const bed=mergeGeometries(clearSteps(parts))
   const rock=mergeGeometries([trimmed(bed),...walls])
   const treads=treadGeometry()
-  const {edges,plants}=edgeGeometry(top,toCourt)
+  const edges=edgeGeometry(top,toCourt)
   const ink=new THREE.BufferGeometry();ink.setAttribute('position',new THREE.Float32BufferAttribute(INK,3))
-  return {bed,rock,treads,edges,plants,ink}
+  return {bed,rock,treads,edges,ink}
 }

@@ -1,5 +1,5 @@
 import { T, VIEW } from "../common.jsx"
-import {meadowBloom,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
+import {meadowBloom,meadowFlowerScale,bloomColours,meadowGust,sailSpeed} from './meadowBloom.js'
 import {meadowPlant, meadowCrown} from './meadowPlants.js'
 import {SU} from '../art/season/hooks.js'
 import {fieldDistance} from './meadowRelief.js'
@@ -78,7 +78,7 @@ function field(open = []) {
     const patch=Math.sin(x*1.36+y*.52)*Math.cos(y*1.9-x*.44)
     const family=cut===1 && edge<.4 ? meadowBloom(x,y,(shade-.9)/.12) : -1
     const gold=Math.max(0,1-((x-5.79)**2+(y-1.28)**2)/2,1-((x+5.23)**2+(y-4.06)**2)/3)
-    items.push({ family,flowerScale:y< -2.45 && Math.abs(x)<2.8 ? 1.09+.12*Math.sin(23*x+18*y):1, ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
+    items.push({ family,flowerScale:family<0 ? 1 : meadowFlowerScale(x,y), ...place(n, -0.01, 0), s: Math.max(.02,s * cut * lookoutGrassScale(n) * GRASS_H * (.91+.18*patch)), c: new THREE.Color(.91+.16*patch+.39*gold,1,.96-.06*patch-.21*gold).multiplyScalar(shade) })
   }
   items.push(...meadowEdge()) // where the field thins out beside the bee farm
   return items
