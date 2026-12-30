@@ -15,6 +15,7 @@ import { periodAt, WEATHER } from '../../talk/state.js'
 import { forestSlot } from '../../npc/forestDays.js'
 import { poseLayer } from './poseLayer.js'
 import { villageItems, villagePoses } from './villagePoses.js'
+export { setDown } from './setDown.js' // from here, so that it shares this file's download
 
 const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan', 'jig', 'twirl', 'sneeze', 'pirate', 'slippery', 'pail', 'bigfish']) // left out when motion is reduced
 const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase', 'sneeze', 'jig', 'yawn', 'twirl', 'nod', 'pail', 'hooked', 'slippery']) // over as soon as somebody talks to them
@@ -53,10 +54,10 @@ const stageOf = (npc, st, wet) => {
 
 export function installMoments(st, name, reduced = false) {
   if (!st.contextual || !villagePoses[name]) return
-  const poses = villagePoses[name], under = st.stepIdle, hobby = { pose: 'free', t: 0, u: 0, turn: 0, talking: false, heard, felt, hold(L) { if (st.shop) { st.shop = atRest; if (L.shop) L.shop.action = null } } }, fore = new Vector3()
+  const poses = villagePoses[name], under = st.stepIdle, hobby = { pose: 'free', t: 0, u: 0, turn: 0, talking: false, heard, felt }, fore = new Vector3()
   let turn = null
   // the walker asks which way to face when they stand still
-  st.turnFor = fwd => { fore.copy(fwd); if (turn) fwd.copy(turn).sub(npc.n) }
+  st.turnFor = (fwd, no) => { if (no) return; fore.copy(fwd); if (turn) fwd.copy(turn).sub(npc.n) }
   let npc = null, now = null, layer = null, last = null, still = 0, hands = null, basket = null, unregister = null, size = 0
   const end = () => {
     now = null; if (st.woodCue === outward) delete st.woodCue; turn = null; delete st.hobby; st.dally = false; still = 0
@@ -97,7 +98,7 @@ export function installMoments(st, name, reduced = false) {
         else if (load) start(load, 1e4, here, 'carry')
       }
     }
-    if (now) { if (st.act !== 'sit') st.actW *= 1 - smooth(hobby.t / .35); if (name === 'Ishi') st.courtRest = true; st.sisterAct = null } // his cane and pipe wait
+    if (now) { if (st.act !== 'sit') st.actW *= 1 - smooth(hobby.t / .35); if (name === 'Ishi') st.courtRest = true; st.sisterAct = null; if (st.shop) { st.shop.action = null; st.shop = atRest } } // his cane and pipe wait, and so does a counter's own routine
     under?.(dt, busy || !!now && !carried.has(hobby.pose), near, stage, daylight)
   }
   const pose = st.momentPose = (B, S) => {

@@ -1330,7 +1330,7 @@ function Walker({ w, i }) {
         const state=L.fishCounter??={}
         const previous=state.act
         st.serving=customer
-        st.fishAction=customer||!st.hobby?stallAction(state,dt,visitor):null
+        st.fishAction=st.hobby&&!customer?null:stallAction(state,dt,visitor)
         st.fishTime=state.time
         if(st.fishAction==='fishStraighten'){
           if(previous!==st.fishAction){
@@ -1341,7 +1341,7 @@ function Walker({ w, i }) {
             THREE.MathUtils.smoothstep(state.time,.9,2.2))
         }
         if(customer && !talking)fwd.copy(customer.n).projectOnPlane(n).normalize()
-      }else L.fishCounter=st.serving=null
+      }else L.fishCounter=null
     }
     if(w.familyChild){
       const cue=familyAction(npc,npc.childStop,L.family,NPCS,t,dt,talking||travelled>=.0001||greetHold)
@@ -1416,7 +1416,6 @@ function Walker({ w, i }) {
         if(event==='fish'&&age>.54&&age<3.85)st.shop={action:'listen',u:(age-.54)/3.31}
         if(event==='crab'&&w.key==='nagi'&&age>2&&age<8)st.shop={action:'crab',u:(age-2)/6}
       }
-      if(w.vendor)st.hobby?.hold(L)
       npc.quayBench=arrived?dockStop.bench:null
       if(active&&dockStop===quay.depart&&P.harbour&&!P.harbour.fishing&&G.s.lastSeaTrip!==G.s.day){
         P.harbour.sendGonta()
@@ -1444,7 +1443,7 @@ function Walker({ w, i }) {
       const target=act==='teaPour' ? (forPlayer ? _pourAt.copy(teaTable).lerp(teaSeats[TEA.player].n,.45) : teaTable) : st.hobby?.pose==='vase' ? teaTable : near ? P.n : customer?.n
       if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
     }
-    if(travelled<.0001 && !talking && !greetHold)st.turnFor?.(fwd)
+    st.turnFor?.(fwd,talking||greetHold||travelled>.0001)
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if(w.mill && travelled>.0001 && st.millCarry)act='millWalk'
     else if (travelled>.0001 && w.farm && st.cart === 'push') act = 'pushCart' // leaning into the handcart (the grips take the hands)
