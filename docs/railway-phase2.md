@@ -140,7 +140,11 @@ Recheck sway, boarding, collisions and moving pedestrians in the gameplay pass.
   posts and staggered stonework. Keep the braced substructure and rail gauge.
 - Seed the rail verge independently. Append the established grass, tall grass,
   fern, bush and flowering bush recipes to the existing vegetation batches.
-  Keep new clumps away from platform approaches, crossings and the fishing net.
+  In [railVerge.js](../src/world/railVerge.js) use the actual grade and
+  distance along the line. The lake carries taller grass, the harbour only
+  short tufts, the shaded bends ferns and the meadow flowering shrubs.
+  Leave gaps between groups and keep the trestle, platform approaches,
+  crossings and fishing net clear. Check the live five-stop alignment.
 - Clearance checks include the canopy footprint, hanging fixtures, platform
   trim and individual post caps. These are static checks for the review train.
   This option does not provide interactive boarding or live station schedules.

@@ -59,9 +59,8 @@ Reserve symmetry for tended places like the lantern gate. Let some stretches sta
 - From the falls to the village bridge, [bank plants](../src/world/bankPlants.js)
   follow the two traced shores independently. Keep the wheel's working space
   clear in world coordinates. The mill and the bridge now share this planting.
-  The original outlet still uses its own sequence of turns and scales. The
-  resume pair at each old run records the numbers of plants and flowers that
-  came before it, so a change upriver cannot reshuffle the coast.
+  The upper banks and outlet use independent seeds for their turns, sizes and
+  colours. Either reach can change without shifting the other.
 - Keep the path side of the village bridge short. One group of cream flowers and
   grass sits behind the lantern. Keep authored pockets together when thinning
   stray plants and leave the sightline across the bridge open.
@@ -73,21 +72,45 @@ Reserve symmetry for tended places like the lantern gate. Let some stretches sta
   pier, fragments, museum and open channels clear. Retain the flowering shrubs
   between the reclining spot and the railway.
 
-For the review, compare the same daylight walk from the approved A and B baseline
-at `a711c7b1`. Follow Wildflower Valley, the Wind Compass, Sunset Ridge, the Stone
-Window, Whispering Lookout and the peak steps. Check the reverse shore view as
-well as the approach past the mill, terrace trail and bridge.
+## E · Museum to woodland
 
-## Later reviews
+- Let the museum lawn carry white flowers into the [birches](birch-grove.md).
+  Gather blue flowers around the farther rocks. Keep the walk between them
+  short and open, with small fans of fern beside the stones.
+- At [Heather Rocks](heather-rocks.md) keep the lilac sweeps uneven, with a
+  break between them and bluebells on the cooler side. Preserve every pick.
+- At the [camphors](camphor-forest.md) soften the edge with two sweeps of
+  shrubs around existing trunks and a low break between them. Keep the
+  taller cover near logs. Use shorter fronds by Ume's garden and the Rain
+  Basin. For thinning outside these beds, count the old shrub positions so a
+  change here cannot bring back a bush elsewhere.
+- Keep the southern opening at [Toadstool Glade](toadstool-glade.md) clear.
+  Gather ground plants around the roots and leave the ring visible.
 
-| Milestone | Approach | Look for |
-| --- | --- | --- |
-| E | Museum, birches, heather, camphors, glade | Let white flowers carry into the birches, then give way to blue flowers and fern. Break up the outer tree line and protect the mushroom entrance. |
-| F | Outlet, railway, harbour, dunes | Taper fresh-water plants before the trestle. Let the inland edge follow the neighbouring habitat, and reserve marram and thrift for the coast. |
-| G | Whole walking loop | Check both directions, time of day, seasonal cover, visibility, action reach, device parity, memory and render limits. Keep the reserved plot open. |
+## F · Outlet, railway and coast
+
+- On the lower [river](../src/world/bankPlants.js), follow the two banks
+  separately. End the reeds first, then the tall grass and ferns. Keep the
+  last stretch low and the trestle supports bare. Check both the authored
+  groups and any wild shrubs still coming from the shared scatter.
+- Vary the [rail verge](railway-phase2.md) with the adjacent lake, harbour,
+  forest and meadow. Leave breaks at crossings, platforms and the fishing net.
+- Put the first thrift on dry ground past the trestle. Group [harbour](harbour.md)
+  shrubs at sheltered cottage corners and keep the working quay open. Echo
+  the pink flowers at the lighthouse. Follow the [dune](sandy-coast.md)
+  crests with broken patches of marram and keep the shell beaches bare.
+
+Compare E and F against approved A through D at `f82ca925` using the same
+daylight and framing. All groups reuse existing art. Keep the review separate
+from the approved branch until the walks are signed off.
+
+## G · Whole walking loop
+
+Check both directions, time of day, seasonal cover, visibility, action reach,
+device parity, memory and render limits. Keep the reserved plot open.
 
 ## Verification
 
-Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,meadow-planting,keeper-planting,river-planting,lake-planting,veg-layer}.test.mjs`
+Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,meadow-planting,keeper-planting,river-planting,lake-planting,birch-planting,woodland-planting,outlet-planting,coast-planting,veg-layer}.test.mjs`
 in Bash. Check the [shared CI steps](ci-architecture.md) and run `npm run audit:footprints` against the
 served game for layout changes. Record the exact review revision and any areas still awaiting device checks.

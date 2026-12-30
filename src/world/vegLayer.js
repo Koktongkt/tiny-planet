@@ -52,6 +52,7 @@ export function buildVeg(env) {
     const item = { ...env.place(n, (LIFT[id] || 0)+lift, yaw), s: s*scale, c }
     if (planted) item.planted = true
     set.items.push(item)
+    return item
   }
   const plantOf = (preset) => pick(rng, Object.entries(preset.mix))
   const ok = (n) => env.clear(n) && !(env.solid && env.solid(n)) // every lawn plant, not just its patch centre
@@ -87,6 +88,11 @@ export function buildVeg(env) {
   env.houses.forEach((h, i) => { if (h.own) return; const w = 0.55 + (i % 3) * 0.1 // her cottage: its yard props hug its walls
     for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
       if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
+  // Remove incidental ground cover and house scatter inside the new gardens.
+  // Keep their slots until the final thinning pass so other areas stay put.
+  if (env.keepWild) for (const set of sets.values()) {
+    for (const item of set.items) if (!env.keepWild(item.n)) item.covered = true
+  }
   // The low bank follows each cove's own waterline. All three ground
   // recipes share the river's batches, with cream and yellow flowers here.
   if (env.lakeBank) {
@@ -136,25 +142,29 @@ export function buildVeg(env) {
     }
   }
   // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
-  if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
-  // the river's bank pockets (bankPlants.js): own seed
-  if (env.bankPlants) {
-    const upstream = mulberry32(301227)
-    let outlet = mulberry32(2413)
-    for (const p of env.bankPlants) {
-      if (p.resume) {
-        // In the original bank stream each plant drew scale, turn and tint,
-        // plus a desktop variant and an extra colour for each flower.
-        const [plants, flowers] = p.resume
-        outlet = mulberry32(2413 + (plants * (env.touch ? 3 : 4) + flowers) * 0x6d2b79f5)
-      }
-      add(p.id, p.n, PRESETS.lake, p.planted ? upstream : outlet, p.s, p.lift, p.planted)
+  if (env.dense) {
+    const study = mulberry32(20261223)
+    for (const p of env.dense) {
+      const item = add(p.id, p.n, PRESETS.forest, study, p.s)
+      if (p.original) item.original = p.original
     }
   }
-  // the sea coast's pockets (coastLife.js): own seed
-  if (env.coastPlants) { const coast = mulberry32(2513); for (const p of env.coastPlants) add(p.id, p.n, PRESETS.meadow, coast, p.s, p.lift) }
-  // the birch grove's ferns and grass (birchGrove.js): own seed
-  if (env.grovePlants) { const birch = mulberry32(2612); for (const p of env.grovePlants) add(p.id, p.n, PRESETS.forest, birch, p.s) }
+  // A bed has an independent stream for its appearance. The planted flag
+  // also keeps authored turns, scales and tints in step on both detail tiers.
+  const bed = (plants, seed, preset, authored = false) => {
+    const random = mulberry32(seed)
+    for (const p of plants) {
+      const palette = p.petal == null ? preset : { flowers: [[FL[p.petal], 1]] }
+      add(p.id, p.n, palette, random, p.s, p.lift, authored || p.planted)
+    }
+  }
+  if (env.bankPlants) {
+    bed(env.bankPlants.filter(p => !p.outlet), 301227, PRESETS.lake, true)
+    bed(env.bankPlants.filter(p => p.outlet), 301228, PRESETS.lake, true)
+  }
+  if (env.coastPlants) bed(env.coastPlants, 2513, PRESETS.meadow)
+  if (env.harbourPlants) bed(env.harbourPlants, 301229, PRESETS.village, true)
+  if (env.grovePlants) bed(env.grovePlants, 2612, PRESETS.forest)
   // the apple orchard's grass (orchardFlora.js): own seed
   if (env.orchardPlants) { const apple = mulberry32(2712); for (const p of env.orchardPlants) add(p.id, p.n, PRESETS.meadow, apple, p.s, 0, true) }
   if (env.villageVerge) {
@@ -162,13 +172,8 @@ export function buildVeg(env) {
     for (const p of env.villageVerge.items) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
     for (const p of env.bridgeFlowers || []) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
   }
-  // the toadstool glade's ferns and grass (gladeFlora.js): own seed
-  if (env.gladePlants) { const glade = mulberry32(2713); for (const p of env.gladePlants) add(p.id, p.n, PRESETS.forest, glade, p.s) }
-  // the heather rocks' ferns and grass (heatherFlora.js): own seed
-  if (env.heathPlants) { const heath = mulberry32(2714); for (const p of env.heathPlants) add(p.id, p.n, PRESETS.forest, heath, p.s) }
-  if(env.railPlants){
-    const railSeed=mulberry32(6589)
-    for(const p of env.railPlants)add(p.id,p.n,PRESETS.verge,railSeed,p.s,p.lift)
-  }
+  if (env.gladePlants) bed(env.gladePlants, 2713, PRESETS.forest)
+  if (env.heathPlants) bed(env.heathPlants, 2714, PRESETS.forest)
+  if (env.railPlants) bed(env.railPlants, 6589, PRESETS.verge, true)
   return [...sets.values()]
 }

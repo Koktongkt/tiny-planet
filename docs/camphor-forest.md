@@ -150,6 +150,14 @@ KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and c
 - **Climbers** (`dressing`, seed 20261222; meshes in `src/art/trees/climbers.js`): trunk ivy and hanging vines on about 60% of the camphors each. Redrawn on 23 December 2026: see [Rooted ivy, vines and climbing trees](#rooted-ivy-vines-and-climbing-trees--23-december-2026).
 - Placement lives in `src/world/forestDensity.js`. `src/world/ForestDensity.jsx` loads lazily once the forest is near (`Cull d=17`).
 
+### Planting the forest edge and lower walk · 30 December 2026
+
+[forestBeds.js](../src/world/forestBeds.js) bends the understory around the standing camphors. Two unequal groups extend beyond the west edge, with a patch of low grass between them. The fuller bushes stay against timber and in shaded hollows. Follow the lower walk past the Planting Stones to see the plants drop in height toward the light. Ume’s lavender stays at the door and low fern groups pick up again in the moss on either side of the Rain Basin.
+
+The vegetation layer takes its plant types and order from `denseUnderstory` so shrub thinning still reaches the same plants in the north wood. Give larger plants the centre of each curve and let shorter leaves trail off at the tips. The curved beds share the original checks for paths, stops, ruins and gathering spots. They also check the north walk, saplings, registered blockers, log mushrooms and Ume’s herb beds. Trees, climbing routes and seats stay in place. The wildlife system reads the new cover and picks open grazing stops around the same homes.
+
+Run `node --test tests/unit/woodland-planting.test.mjs tests/unit/forest-density.test.mjs` when adjusting the beds.
+
 ### How C was made lighter
 
 - Three distance tiers, with fewer and bigger leaves further away. The 12-triangle lens (`LEAF`) now serves only the bee farm.

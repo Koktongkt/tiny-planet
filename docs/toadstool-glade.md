@@ -15,7 +15,7 @@ and the lilac bonnet as the toadstool she forages. The [heather rocks](heather-r
 | Picking a clump, drawing those still there, and the ivory outline and glint on the nearest | `gather`, `Growing` and `findsAt` in [growing.jsx](../src/world/growing.jsx), shared with the heather rocks |
 | Finds and recipes | [fieldSet.js](../src/collections/fieldSet.js) (area "Toadstool glade"), [islandPlan.json](../src/collections/islandPlan.json) |
 
-Checks: `node --test tests/unit/toadstool-glade.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.
+Checks: `node --test tests/unit/toadstool-glade.test.mjs tests/unit/woodland-planting.test.mjs tests/unit/orchard.test.mjs tests/unit/field-plus.test.mjs`.
 
 ## The toadstools
 
@@ -26,6 +26,12 @@ Keep it that way: don't add lilac scenery, and don't make the red ones pickable.
 - `KINDS` holds the four shapes. `tier` 1 is the one the glade uses: no gill folds and no skirt, which nobody sees from above.
 - The ring has 13 and a gap to the south-southwest. The lawn inside stays empty so she can stand in it.
 - The railway passes along the north side. Keep everything south of `y = 2.1`, and lower toward the east.
+
+## Ground planting · 30 December 2026
+
+The largest fern group curves behind the west log, with a smaller one at the east stump. Short grass frames the walk through the south-southwest opening. Leave the seats, bounce caps and lilac mushrooms visible from that walk. Daisies and cornflowers grow in uneven patches, with just a few buttercups toward the railway. Keep the long flower beds on the south side and let the north side open into grass.
+
+The [planting](../src/world/gladeFlora.js) uses the existing 16 foliage plants and 45 flowers. Each flower bed has a separate seed. The lone flower bush stays in the ordinary shrub thinning pass.
 
 ## What she does
 

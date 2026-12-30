@@ -4,6 +4,7 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {R,dir,around,distToCurve,pathDir,streamNear,waterAt} from '../world.js'
 import {west,east,keeperPath} from './harbourPlan.js'
 import {railPoint,railOff} from './railway.js'
+import {drift} from './planting.js'
 
 const curve=points=>new CatmullRomCurve3(points).getSpacedPoints(14).map(p=>p.normalize())
 export const walks=[
@@ -30,42 +31,60 @@ export function wearDistance(n){
  return R*Math.sqrt(best)
 }
 
-// Small informal groups, with the river view and station approaches open.
-export const verge=[
- [1.305,-.37,.85],[1.328,-.405,.62],[1.363,.35,.95],
- [1.647,.39,.86],[1.669,.35,.58],[1.737,-.345,.73],[1.756,-.395,.53],
- [1.839,.354,.97],[1.864,.396,.57]
-].flatMap(([lon,offset,s],i)=>[0,1,2].map(j=>{
- const n=railPoint(lon+[0,-.016,.011][j],offset+[0,.018,-.035][j])
- const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i*1.79+j)
- return {n,fwd,id:j?'sprout':'flowerBush',s:j?1.12+.24*s:s,flowers:i%3===1?3:0}
-}))
+// A sheltered shrub group above the east abutment. Short sprouts take
+// over towards both crossings and the west landing. Keep the view of the
+// fishing gear and the dry salt-side shoulders free of flowering shrubs.
+const shoulder=[
+ [1.296,-.373,1.01],[1.304,-.402,1.32],[1.316,-.391,1.08],
+ [1.639,.412,.96],[1.648,.468,.78,1],[1.662,.42,.53,1],
+ [1.673,.453,.44,1],[1.68,.382,1.11],[1.679,.47,1.26],
+ [1.715,.357,1.18],[1.723,.369,.87]
+]
+export const verge=shoulder.map(([lon,offset,s,shrub],i)=>{
+ const n=railPoint(lon,offset)
+ const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i*2.4)
+ return {n,fwd,id:shrub?'flowerBush':'sprout',s,flowers:shrub?3:0}
+})
 
-// Small crescent-shaped drifts in the grass inside the market bend.
-// Fixed offsets keep the rest of the world's planting sequence unchanged.
+// West to east along the market bend. Cream gives way to a few pink
+// flowers on the drier lip. The grass breaks open at the water crossing.
+// [latitude, longitude, bearing, half length, stems, shrub sizes]
+const bends=[
+ [-.313,1.332,-.77,.4,10,[1.13,.72]],
+ [-.278,1.425,.33,.24,6,[]],
+ [-.356,1.451,-.59,.47,12,[1.08,.81,.54]],
+ [-.39,1.535,-.32,.23,5,[]],
+ [-.434,1.607,-.23,.36,9,[.89,.65]],
+ [-.331,1.52,-.43,.21,5,[]],
+ [-.308,1.386,-.46,.14,4,[]],
+ [-.285,1.49,.85,.31,7,[]],
+]
 export const marketBank=[]
-for(const [i,[lat,lon,size]] of [
- [-.313,1.332,1.23],[-.278,1.425,.88],[-.356,1.451,1.18],
- [-.39,1.535,.85],[-.434,1.607,1.09],[-.331,1.52,0],[-.249,1.35,0],
- [-.308,1.386,0],[-.456,1.666,0],[-.285,1.49,0]
-].entries()){
+for(const [i,[lat,lon,bearing,length,count,shrubs]] of bends.entries()){
  const centre=dir(lat,lon)
- const plant=(x,z,s,id,petal)=>{
-   const n=around(centre,Math.hypot(x,z)/R,Math.atan2(z,x)+i*2.37)
+ function plant(x,y,s,id,petal){
+   const n=around(centre,Math.hypot(x,y)/R,Math.atan2(y,x))
    const r=(id==='vegBush'?.17:.037)*s
    const near=streamNear(n)
    if(near.d<near.half+r+.14 || railOff(n)*R<r+.34 || distToCurve(n,pathDir,1800)*R<.32+r || waterAt(n))return
-   const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i+z*12)
+   const fwd=dir(-.8,lon).projectOnPlane(n).normalize().applyAxisAngle(n,i+y*12)
    marketBank.push({n,fwd,s,id,petal})
  }
- if(size){
-   plant(0,0,size,'vegBush')
-   plant(.18,.05,size*.71,'vegBush')
-   if(i%2===0)plant(-.135,.094,size*.55,'vegBush')
- }
- for(let j=0;j<5+i%4;j++){
-   const a=j*2.4,r=(size?.19:.014)+.023*j
-   plant(r*Math.cos(a),r*Math.sin(a),.83+.4*Math.sin(j*23+i)**2,'vegFlower',
-     ['#fff8df','#ffe084','#fffaf0','#edb4c8','#e0c4f5'][(i+j)%5])
+ shrubs.forEach((s,j)=>{
+   const [x,y]=drift(0,0,bearing,.19,.048,-.098,j===0?0:j===1?.9:-.84,j%2?1:-1)
+   plant(x,y,s,'vegBush')
+ })
+ for(let j=0;j<count;j++){
+   const t=2*(j+.46+.2*Math.sin(j*5+i))/count-1
+   const [x,y]=drift(0,0,bearing,length,.064,shrubs.length?.163:.072,t,Math.sin(j*2.4+i))
+   const petal=lon>1.5 && j%3 ? '#edb4c8' : j%4 ? '#fff8df' : '#ffe084'
+   plant(x,y,(1-.31*t*t)*(.89+.26*Math.sin(j*23+i)**2),'vegFlower',petal)
  }
 }
+
+// Dry ground outside the two approaches to the river trestle. The central
+// span and its granite walls have no soil. Keep the crossing itself bare.
+export const trestleThrift = [
+  [-.63,1.279], [-.635,1.289], [-.642,1.295],
+  [-.553,1.753], [-.555,1.765], [-.557,1.773], [-.561,1.78],
+].map(([lat,lon])=>dir(lat,lon))

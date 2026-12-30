@@ -1,6 +1,6 @@
 // The camphor forest's dense layers (KT chose step C of the density study, 19 December 2026). Pure placement, each
 // layer on its own seed, after every approved pass, so nothing already in the forest moves:
-//   understory  eye-level clumps of the existing plants (bushes, tall grass, ferns), drawn by the vegetation layer
+//   understory  original stock of bushes, tall grass and ferns for the planted sweeps in forestBeds.js
 //   trees       camphor saplings between the big trees and an edge ring just past the painted oval (blockers in App)
 //   fillers     crown-only puffs in the gaps between neighbouring crowns
 //   dressing    which big trunks carry ivy and hanging vines (ForestDensity.jsx draws all three)
@@ -29,7 +29,9 @@ function clear(n, o, spots) {
     && spots.every(p => far(n, p.n, o.spot) && (!p.stand || far(n, p.stand, o.spot)))
 }
 
-// understory for the vegetation layer, [{ id, n, s }]
+export { clear as clearForestSite }
+
+// Original order and scale for the vegetation layer, [{ id, n, s }]
 export function denseUnderstory(grove, spots) {
   const rng = mulberry32(20261219), out = []
   const o = { walk: .33, giant: 1.3, road: .45, house: 1.04, stop: .35, ruin: .08, spot: .36 }

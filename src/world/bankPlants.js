@@ -4,13 +4,13 @@
 import * as THREE from 'three'
 import { R, height, onBridgeDeck, distToCurve, pathDir } from '../world.js'
 import { mulberry32 } from './scatter.js'
-import { SHORE_RUNS, WATER_DROP } from './shore.js'
+import { SHORE_RUNS, WATER_DROP, shoreDist } from './shore.js'
 import { KEEP_CLEAR } from './shoreKit.js'
 import { drawnGround } from './groundGeo.js'
 import { riverNear } from './river.js'
-import { drift } from './planting.js'
+import { drift, blendEdge } from './planting.js'
 import { wheelCentre, millOrigin, millFrame } from './millLayout.js'
-import { bankRockSites } from './bankRocks.js'
+import { railOff } from './railway.js'
 
 const SPACING = .0125 // about how far apart the river's bank points are (shore.js), world units
 const _p = new THREE.Vector3(), wheel = wheelCentre.clone().applyQuaternion(millFrame).add(millOrigin).normalize()
@@ -49,9 +49,38 @@ const village = [
   [.314, .19, 8, flower, 0],
   [.345, .28, 12, fern, 0],
 ]
-function upperBank(run, beds, plants, reeds) {
+// Both outlet banks follow the same fall in height but at different bends.
+// Leave a window from the footbridge to the trestle. Ferns sit in the lee
+// of the three mossy stones. Only short tufts reach the rail embankment.
+const innerBend = [
+  [.666, .33, 12, tall, 4],
+  [.659, .15, 6, flower, 0],
+  [.677, .24, 9, grass, 2],
+  [.687, .46, 16, tall, 3],
+  [.702, .16, 7, flower, 0],
+  [.734, .22, 9, fern, 0],
+  [.743, .34, 12, fern, 0],
+  [.759, .15, 6, grass, 0],
+  [.778, .26, 9, grass, 0],
+  [.788, .1, 3, grass, 0],
+]
+const outerBend = [
+  [.659, .24, 10, grass, 2],
+  [.666, .29, 11, fern, 0],
+  [.671, .13, 5, fern, 0],
+  [.700, .41, 15, tall, 4],
+  [.707, .15, 5, grass, 1],
+  [.744, .22, 8, grass, 0],
+  [.751, .29, 10, tall, 0],
+  [.769, .18, 6, fern, 0],
+  [.776, .32, 11, fern, 0],
+  [.793, .19, 7, grass, 0],
+  [.799, .12, 4, grass, 0],
+]
+function plantBank(run, beds, plants, reeds, outlet) {
   for (const [station, length, count, main, wet] of beds) {
     const rng = mulberry32(station * 1e6)
+    const taper = outlet ? 1 - .37 * blendEdge(.705, .797, station) : 1
     const at = run.pts.findIndex(p => p.station >= station)
     if (at < 0) continue
     // Follow the traced edge rather than projecting stems from the river centre.
@@ -61,61 +90,55 @@ function upperBank(run, beds, plants, reeds) {
       const t = (i + .18 + .64 * rng()) / count * 2 - 1, full = 1 - t * t
       const [along, offset] = drift(0, .064, 0, length * .5, narrow ? .047 : .078, narrow ? .028 : .075, t, 2 * rng() - 1)
       const n = beside(point(run, at + along / SPACING), offset)
+      if (outlet && (shoreDist(n) < .04 || railOff(n) * R < .38)) continue
       const id = full < .4 || rng() < .31 ? grass : main
       const s = (.63 + full * (main === fern ? .27 : .59)) * (.87 + .24 * rng())
-      if (open(n)) plants.push({ id, n, s, lift: drawnGround(n) - height(n) - .008, planted: true })
+      if (open(n)) plants.push({ id, n, s: s * taper, lift: drawnGround(n) - height(n) - .008,
+        planted: true, outlet, petal: outlet && id === flower ? 0 : undefined })
     }
     for (let i = 0; i < wet; i++) {
       const t = (i + rng() * .6) / wet - .5
       const p = point(run, at + t * length * .82 / SPACING)
       const n = beside(p, -.015 - .045 * rng())
-      if (open(n)) reeds.push({ n, out: p.out, level: R + p.level - WATER_DROP, spin: rng() * Math.PI * 2, h: .09 + .08 * (1 - 3 * t * t), head: rng() < .55 })
+      if (open(n)) reeds.push({ n, out: p.out, level: R + p.level - WATER_DROP, spin: rng() * Math.PI * 2, h: taper * (.09 + .08 * (1 - 3 * t * t)), head: rng() < .55 })
     }
   }
 }
 
+// Keep the old random verge out of the lower river. This test is applied
+// after the original draws so moving a group here cannot reshuffle a garden.
+export function outsideOutlet(n) {
+  if (n.x < .72 || n.y > -.17 || n.y < -.61 || n.z < -.12 || n.z > .6) return true
+  const q = riverNear(n)
+  return q.u < .63 || q.u > .86 || q.d > q.half + .32
+}
+
+// Two shrub groups on the inside of the bend and one below the lake.
+// Leave the footbridge, the finds and the low view under the train open.
+const shelter = [
+  [.667, 1, .27, .83], [.673, 1, .23, .60],
+  [.743, 1, .27, .94], [.747, 1, .28, .66], [.752, 1, .24, .55],
+  [.700, -1, .28, .77], [.705, -1, .26, .62],
+]
+
 export function bankPockets() {
   const plants = [], reeds = []
   const rivers = SHORE_RUNS.filter(r => r.kind === 'river' && r.pts[0].station > .12)
-  const east = run => riverNear(run.pts[0].n).side === 1
-  const outlet = rivers.filter(r => r.pts[0].station > .6)
-  for (const run of rivers) if (!outlet.includes(run)) upperBank(run, east(run) ? terraces : village, plants, reeds)
-  // Independent seeds at the original outlet run boundaries keep the shore
-  // below the lake in place as the planting above it changes.
-  const pocket = (rng, run, at, length, wet) => {
-    for (let k = 0, count = Math.round(length / .015); k < count; k++) {
-      const along = (k + rng()) / count, mid = Math.sin(Math.PI * along)
-      const w = .025 + .27 * mid * rng() ** 1.6, roll = rng(), s = (.62 + .26 * rng()) * (.75 + .35 * mid)
-      const n = beside(point(run, at + (along - .5) * length / SPACING), w)
-      const id = w < .09 ? (roll < .6 ? 'vegTallGrass' : 'vegGrass') : roll < .5 ? 'vegGrass' : roll < .7 ? 'vegTallGrass' : roll < .86 ? 'vegFlower' : 'vegFern'
-      if (open(n)) plants.push({ id, n, s, lift: drawnGround(n) - height(n) - .008 })
-    }
-    if (wet) for (let k = 0, count = 1 + Math.floor(rng() * 3); k < count; k++) {
-      const p = point(run, at + (rng() - .5) * length * .6 / SPACING), n = beside(p, -.05 * rng())
-      const reed = { n, out: p.out, level: R + p.level - WATER_DROP, spin: rng() * Math.PI * 2, h: .1 + .06 * rng(), head: rng() < .6 }
-      if (open(n)) reeds.push(reed)
+  for (const run of rivers) {
+    const east = riverNear(run.pts[0].n).side === 1
+    const outlet = run.pts[0].station > .6
+    const beds = outlet ? (east ? innerBend : outerBend) : (east ? terraces : village)
+    plantBank(run, beds, plants, reeds, outlet)
+    if (outlet) for (const [station, side, inset, s] of shelter) {
+      if (east !== (side === 1)) continue
+      const p = run.pts.find(p => p.station >= station)
+      if (!p) continue
+      const n = beside(p, inset)
+      if (open(n) && distToCurve(n, pathDir, 900) * R > .42) {
+        plants.push({ id: 'vegBush', n, s, lift: drawnGround(n) - height(n) - .014, planted: true, outlet })
+      }
     }
   }
-  // Resume the original appearance stream in vegLayer.js at each section.
-  // Each pair records how many plants and flowers preceded that section.
-  for (const run of outlet) {
-    const start = plants.length, left = east(run)
-    const rng = mulberry32(left ? 4234359308 : 1337607340)
-    for (let i = Math.round(rng() * 12); i < run.pts.length;) {
-      const length = .075 + .1375 * rng() ** 1.4
-      pocket(rng, run, i + length / 2 / SPACING, length, rng() < .5)
-      i += Math.round((length + .175 + .4 * rng() ** 1.3) / SPACING)
-    }
-    if (plants[start]) plants[start].resume = left ? [88, 6] : [268, 18]
-  }
-  const start = plants.length, rng = mulberry32(942138355)
-  for (const rock of bankRockSites()) {
-    let run, at, best = Infinity
-    for (const r of outlet) r.pts.forEach((p, i) => { const d = p.n.angleTo(rock.n); if (d < best) { best = d; run = r; at = i } })
-    if (best * R > .2) continue
-    for (const end of [-1, 1]) pocket(rng, run, at + end * rock.w * .26 / SPACING, .04, false)
-  }
-  if (plants[start]) plants[start].resume = [399, 26]
   return { plants, reeds }
 }
 
