@@ -103,7 +103,10 @@ function millStop({ clock: c, i }, st, n, period, day, dt, paused, rain, occupie
   if (n && n.angleTo(cue[i + 1].n) * R < 0.02 && !paused) c.ready |= 1 << i
   else c.ready &= ~(1 << i)
   if (!i && c.ready === 3) c.time += dt
-  if (c.time >= cue[0] || (cue === rest && occupied)) {
+  // One of them is in the middle of something (npc/moments.js): the other waits, then their round goes on.
+  ;(c.pair ??= [])[i] = st
+  const wait = c.pair.some((o) => o?.hobby)
+  if ((c.time >= cue[0] && !wait) || (cue === rest && occupied)) {
     c.k = (c.k + 1) % c.list.length
     c.ready = c.time = 0
     if (cue === c.trip) {
@@ -126,6 +129,7 @@ function millStop({ clock: c, i }, st, n, period, day, dt, paused, rain, occupie
     const friend = actors.find((o) => ['yui', 'toddler', 'big sister'].includes(o.key) && o.n?.angleTo(p.n) * R < 1.7)
     if (friend) return { ...p, act: 'wave', at: friend.n }
   }
+  if (wait && !st.hobby && c.time >= cue[0] && next === cue && !p.bench && p.act !== 'inside') return { ...p, act: 'look', stage: p.stage }
   if (c.ready !== 3 && c.ready & (1 << i) && !p.bench && !p.carry && !c.time && p.act !== 'inside')
     return { ...p, act: 'look' }
   return p

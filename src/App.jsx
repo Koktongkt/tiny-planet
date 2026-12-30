@@ -1015,7 +1015,7 @@ function Walker({ w, i }) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         const stopAt = k => w.teaVisit ? teaStop(npc.key, pe[k], L.cur) : pe[k]
         pl=stopAt(L.stop)
-        if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold && !(npc.familyCue && t-npc.familyCue.at<.3)) L.dwell+=dt
+        if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold && !(w.farm && st.hobby) && !(npc.familyCue && t-npc.familyCue.at<.3)) L.dwell+=dt
         if (w.farmDay) { // the rice year: the work they do moves the crop on, the bales and the cart
           const f = Math.min(1, L.dwell / pl.dur), wk = pl.work
           if (wk && L.dwell > 0) { if (wk.kind === 'thresh') noteThresh(farmDay, wk.from + (wk.to - wk.from) * f); else if (['hoe', 'plant', 'cut'].includes(wk.kind)) noteWork(farmDay, wk.kind, wk.k, wk.s, f) }

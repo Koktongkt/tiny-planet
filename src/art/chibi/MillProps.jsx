@@ -174,7 +174,7 @@ function Watering({root,st}){
   const transform=useMemo(()=>new Matrix4(),[])
   useFrame(()=>{
     const water=drops.current, t=st.millTime||0
-    water.visible=st.act==='sprinkle' && st.millCarry==='can' && t>.24 && t<5.8
+    water.visible=!st.hobby && st.act==='sprinkle' && st.millCarry==='can' && t>.24 && t<5.8
     if(!water.visible)return
     const can=root.parent?.parent?.getObjectByName('can')
     if(!can?.visible){water.visible=false;return}
@@ -203,11 +203,11 @@ export function Tools({ held, child, st }) {
       lift = a === 'lift'
     for (const o of root.children) {
       const key = o.name
-      o.visible =
+      o.visible = !st.hobby && ( // hands busy with something else (rig/moment.js)
         key === st.millCarry ||
         key === a ||
         (lift && (key === 'sack' || (key === 'small' && (child ? t >= 4 : t < 4)))) ||
-        (key === 'butterfly' && a === 'chase')
+        (key === 'butterfly' && a === 'chase'))
       if (!o.visible) continue
       if (key === 'cart') {
         // Travel is accumulated after navigation so the wheels stop at the baker.

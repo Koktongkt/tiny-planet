@@ -51,6 +51,15 @@
    "day 95 14:30 to 16:46 meadow family"
   ]
  },
+ "chance": {
+  "mayDo": [
+   "sing 21s at pullSeedlings or plant {\"to\":720}",
+   "weave 30s at rest {\"from\":240,\"to\":840}",
+   "weed 9s at weed",
+   "ducklings 24s at inspectBund or checkWater or pullSeedlings or weed"
+  ],
+  "all": "0ff2dcf"
+ },
  "days": {
   "dry": {
    "repeats": 12,

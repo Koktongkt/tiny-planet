@@ -22,6 +22,7 @@ import { INK, Instanced, toon } from '../common.jsx'
 import { riverDir, riverLeft, RIVER_LEN } from './river.js'
 import { drawnGround } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
+import { FarmKeep } from './FarmKeep.jsx'
 import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
 import { SWAY } from './vegLayer.js'
 
@@ -535,7 +536,7 @@ export function RiceFarm() {
     const post=geometry.scarecrow.children[0]
     post.rotation.z=THREE.MathUtils.damp(post.rotation.z,.095*tug,10,dt)
   })
-  return <><primitive object={geometry.hut}/>
+  return <><primitive object={geometry.hut}/><FarmKeep at="hut"/>
     {Object.entries(geometry.fields.planting).map(([id,items])=><FieldPlants key={id} id={id} items={items}/>)}
     <RiceCrop/>
     <primitive object={geometry.scarecrow}/><mesh geometry={geometry.fields.body} material={material}/>

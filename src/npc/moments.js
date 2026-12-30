@@ -89,6 +89,32 @@ export const moments = {
   },
   nagi: { slip: [['hooked', 11, ['tackleShop']]], rare: ['whopper', 21, ['tackleShop']] }, // they have a full routine at the
   mio: { slip: [['slippery', 10, ['fishShop']]], rare: ['lobster', 20, ['fishShop']] }, // counter already (shopRoutine.js)
+  // The farm and the mill. The work itself is never touched: it waits, and goes on where it was
+  farmer: {
+    usual: [['sharpen', 22, ['survey', 'inspectBund', 'checkWater']], ['onigiri', 27, ['rest'], { from: 4 * H, to: 14 * H }]],
+    slip: [['frog', 14, ['inspectBund', 'checkWater', 'inspectRice', 'survey']]],
+    rare: ['crow', 20, ['survey', 'inspectBund', 'checkWater', 'repairScarecrow']],
+  },
+  'farm wife': {
+    usual: [['sing', 21, ['pullSeedlings', 'plant'], { to: 12 * H }], ['weave', 30, ['rest'], { from: 4 * H, to: 14 * H }]],
+    slip: [['weed', 9, ['weed']]],
+    rare: ['ducklings', 24, ['inspectBund', 'checkWater', 'pullSeedlings', 'weed']],
+  },
+  yui: {
+    usual: [['snail', 22, ['look', 'yuiRipple']], ['cradle', 22, ['look', 'yuiRipple', 'sit'], { to: 14 * H }]],
+    slip: [['hat', 15, ['look', 'sit'], { to: 14 * H }]],
+    rare: ['choir', 24, ['yuiRipple']],
+  },
+  genji: {
+    usual: [['loaf', 28, ['sit']], ['sieve', 22, ['scoop', 'dust']]],
+    slip: [['cloud', 11, ['scoop', 'dust']]],
+    rare: ['strong', 18, ['haul', 'dust', 'scoop']],
+  },
+  'miller girl': {
+    usual: [['listen', 21, ['count', 'breeze']], ['kite', 26, ['grass', 'chase'], { dry: true }]],
+    slip: [['dizzy', 10, ['count', 'grass', 'chase']]],
+    rare: ['ghost', 20, ['stamp', 'count', 'grass']],
+  },
 }
 // Who may have the day's rare moment: one villager at most in each of these parts of the village. The first whose chance
 // comes up has it and the others wait for another day, so somebody new goes at the END of their part, or in a new part:
@@ -96,6 +122,7 @@ export const moments = {
 export const rares = [
   ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler'], // square, road and forest
   ['fisherman', 'fishwife', 'sailor girl', 'dock boy', 'angler', 'nagi', 'mio'], // harbour and lake
+  ['farmer', 'farm wife', 'yui', 'genji', 'miller girl'], // farm and mill
 ]
 const RARE = 0.09, SLIP = 0.1, USUAL = 0.88 // per villager and day; per chance; the rest of the time they keep to their habits
 const BLOCK = 150 // minutes she carries the same thing
