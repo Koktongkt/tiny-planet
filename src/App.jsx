@@ -2355,12 +2355,14 @@ import {plantFilter} from './world/forestVisibility.js'
 function PlantVisibility(){
   const plants=useMemo(plantFilter,[]),active=useRef(false)
   useFrame(({camera})=>{
-    const grove=woodland&&VIEW.mode==='follow'&&(P.n.distanceToSquared(Zc.forest)<.33||nearNorthWood(P.n))
+    const forest=woodland&&VIEW.mode==='follow'&&P.n.distanceToSquared(Zc.forest)<.33
+    const grove=forest||(woodland&&VIEW.mode==='follow'&&nearNorthWood(P.n))
     // The rail verge shares broad grass and shrub batches with the rest of
     // the landscape. Cull their hidden instances after the ride camera moves.
     const trackside=liveRail&&VIEW.mode==='follow'
     if(!grove&&!trackside&&!active.current)return
     active.current=grove||trackside
+    plants.reset()
     let parent=null
     for(const batch of HCL){
       if(batch.orbit||!batch.mesh.parent)continue
@@ -2376,7 +2378,7 @@ function PlantVisibility(){
         }
       }
       if(caster)plants.blank(batch,R-1,!filter)
-      else plants.filter(batch,R-1,!filter)
+      else plants.filter(batch,R-1,!filter,forest&&!TOUCH ? LOD_D : 0)
     }
   })
   return null
