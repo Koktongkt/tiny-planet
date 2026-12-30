@@ -53,7 +53,9 @@ function still(o) {
     if (m.material.side === BackSide) for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name) // an ink hull has no colours of its own
     return g
   })), list[0].material)
-  const g = new Group(); for (const list of [fill, ink]) if (list.length) g.add(one(list))
+  const g = new Group(), body = one(fill); g.add(body)
+  // a thing that is inked all over draws its hull from the same shape, so it is only kept once
+  if (ink.length) g.add(ink.length === fill.length && ink.every((m, i) => m.geometry === fill[i].geometry) ? new Mesh(body.geometry, ink[0].material) : one(ink))
   new Set([...fill, ...ink].map(m => m.geometry)).forEach(x => x.dispose())
   return g
 }
