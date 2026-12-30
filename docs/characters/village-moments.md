@@ -110,7 +110,7 @@ All 20 as pictured, chosen on 30 December 2026.
 | Sachi | `sing`s to a seedling, `weave`s a basket | a `weed` that lets go all at once | `ducklings` that followed her |
 | Yui | a `snail` on a leaf, cat's `cradle` | Papa's big `hat` | conducts the frog `choir` |
 | Genji | a warm `loaf` on the bench, the `sieve` | pats a sack, and the `cloud` makes him sneeze | `strong`: a sack on his head, no hands |
-| Suzu | eyes shut to `listen` to the sails, a `kite` | spins like the sails until she is `dizzy` | the `ghost` of the mill, in a flour sack |
+| Suzu | eyes shut to `listen` to the sails, or to the rain on the porch, a `kite` | spins like the sails until she is `dizzy` | the `ghost` of the mill, in a flour sack |
 
 - Their things have a home (`FarmKeep.jsx`). The lunch box and the half-woven basket are on the hut bench and the hat hangs
   on its wall. The loaf is on the stump beside the two cups, the sieve on the mill table and the kite against the mill bench.
@@ -149,7 +149,8 @@ All 12 as pictured, chosen on 30 December 2026.
 - The village clock is cut into pieces of 24 minutes, one real minute each. In each piece a villager may do one thing
   that suits the place, the hour and the weather. The rest of the time they keep to their habits.
 - `usual` ones are dealt like cards, each once and then in a new order, so the same thing never comes three times
-  running. A `slip` has one chance in ten and never comes twice in a row.
+  running. Where only one of them fits, they give it a rest: one piece in three, and in the rain, when they stand in one
+  place for hours, every other. A `slip` has one chance in ten and never comes twice in a row.
 - `rare`: at most one villager in each part of the village has a rare moment on a day, within three hours of it, so a
   player who is there gets to see it. Many days have none. The parts are the lists in `rares`: square, road and forest,
   then harbour and lake, then farm and mill, then bee farm and store. Each part draws on its own, so a new part changes nobody's days in the others.
@@ -167,7 +168,7 @@ All 12 as pictured, chosen on 30 December 2026.
    the villager gets a stop there. Something there is only one of leaves its place while it is held (`StallKeep.jsx`).
    `sit` takes its height from the real seat. Items are made when they are first needed. The memory manager frees the ones nobody holds. Use few facets for tiny parts (`oval` does
    it by size): what one part of the village can hold should stay under 2.5 MiB (the harbour and lake: 2.4, the farm and mill: 1.7), since
-   scene memory on a phone has about 1 MiB to spare and only the things near her are ever made.
+   scene memory on a phone has about 3 MiB to spare and only the things near her are ever made.
 3. A row in `moments` with the stage it suits. **A new villager with a rare moment goes at the end of their part
    in `rares`, or in a new part.** The order decides who has the day, so anywhere else would move other people's.
 4. If something touches something, give it a row in `animation/moments.js` so sound and movement share a clock.

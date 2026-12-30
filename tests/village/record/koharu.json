@@ -8,7 +8,7 @@
    "sticky 15s at fruit or bag or bee",
    "beesuit 22s at bee or skip or flowers or bag {\"dry\":true,\"to\":720}"
   ],
-  "all": "edba094"
+  "all": "3d0268c"
  },
  "days": {
   "dry": {

@@ -46,7 +46,7 @@ left before her answer is not remembered and may start again.
 - One small moment about one thing, in that person's way of seeing. Not information about themselves.
 - Keep the balance in each file: between a fifth and a half just talk, ask once, and go back and forth (tested).
 - No wrong answers, no timers, and no note saying they will remember. Let the callback show it.
-- Only say what is true at that moment. If it needs rain or an oven, say so with `weather` or `stage`. Don't hand over an
+- Only say what is true at that moment. If it needs rain or an oven, say so with `weather` or `stage`. A `stage` must be a stop in that villager's own days (a test checks it against the village record). Don't hand over an
   item, promise an event or move anybody: talk changes nobody's day.
 - Up to 130 letters on a page and 34 in a reply. Plain words, read aloud once before it goes in.
 - Let them mention each other. It costs nothing, and it makes a village.

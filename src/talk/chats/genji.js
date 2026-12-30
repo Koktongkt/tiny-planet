@@ -23,7 +23,7 @@ export default [
     { you: 'Who made it?', back: ['Somebody with a lot of patience and a very flat idea.'] }] },
   { id: 'stone-asked', after: ['stone', 0], say: ['I asked the stone if it gets dizzy.', 'It said “grrrrrr”. But it says that about everything.'] },
   { id: 'fair', say: ['I had an argument with the mill door this week. I lost.', 'It’s a push door. It’s been a push door for twenty-two years.'] },
-  { id: 'bed-beans', stage: 'sprinkle', say: ['I’m not a gardener. I water what Suzu points at.'], replies: [
+  { id: 'bed-beans', stage: 'draw', say: ['I’m not a gardener. I draw the water, and Suzu points at who’s thirsty.'], replies: [
     { you: 'What’s she pointed at?', back: ['Everything, one after another. Twice for the sulky one on the end.'] },
     { you: 'It’s looking good', back: ['happy: Isn’t it! I’ve no idea what it is! We’ll find out when it’s on a plate!'] }] },
   { id: 'table', stage: ['scoop', 'dust'], say: ['There’s a clean side of this table and a floury side. They swap over when I’m not looking.', 'I put my elbow down on the clean one just now. Look at that. Look at my elbow.'] },

@@ -13,12 +13,12 @@
  },
  "chance": {
   "mayDo": [
-   "listen 21s at count or breeze",
+   "listen 21s at count or breeze or shelter",
    "kite 26s at grass or chase {\"dry\":true}",
    "dizzy 10s at count or grass or chase",
    "ghost 20s at stamp or count or grass"
   ],
-  "all": "2526a81"
+  "all": "c105824"
  },
  "days": {
   "dry": {

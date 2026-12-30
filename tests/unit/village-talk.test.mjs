@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { answer, asks, fits, line, openChat, pickChat, PER_DAY, remember } from '../../src/talk/chats/pick.js'
 import { files } from '../../src/talk/chats/index.js'
 import { schedule, shown } from '../../src/talk/typing.js'
@@ -107,6 +107,17 @@ test('there is something to say about every moment', () => {
   for (const [key, chats] of all) {
     const m = moments[key] || {}, poses = [...m.usual || [], ...m.slip || [], ...m.carry || [], ...m.rare ? [m.rare] : []].map(r => r[0])
     assert.deepEqual(chats.flatMap(c => c.doing || []).sort(), poses.sort(), key)
+  }
+})
+
+test('talk about their work belongs to a stop that they really make', () => {
+  const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'utf8')
+  const records = readdirSync(new URL('../village/record/', import.meta.url)).map(f => JSON.parse(read('tests/village/record/' + f)))
+  // the shop and the bee farm keep their own clocks, and name their stops themselves
+  const own = { masaru: read('src/npc/masaruCompany.js'), mitsuki: read('src/beefarm/Residents.jsx'), koharu: read('src/beefarm/Residents.jsx') }
+  for (const [key, chats] of all) {
+    const days = own[key] || JSON.stringify(records.find(r => r.villager === key))
+    for (const c of chats) for (const s of list(c.stage || [])) assert.match(days, new RegExp(`\\b${s}\\b`), `${key}: ${c.id} waits for ${s}`)
   }
 })
 
