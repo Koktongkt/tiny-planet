@@ -60,6 +60,11 @@ export function familyStop(state,people,period,day,time){
     }
     if(state.escort)return state.escort
   }else {state.lead=null;state.escort=null}
+  // What she is busy with is seen through before she moves on by herself.
+  if(state.quiet && people.find(p=>p.w?.familyChild)?.st?.hobby)return state.quiet
+  return state.quiet=quietStop(dad,mom,period,time)
+}
+function quietStop(dad,mom,period,time){
   if(period==='night' || [dad,mom].some(p=>p?.farmStop?.act==='sit' && near(p.n,p.farmStop.n,.09)))return rest
   return period==='morning'?home:banks[Math.floor(time/24)%banks.length]
 }

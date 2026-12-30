@@ -12,6 +12,7 @@ import {enableOutdoorShadows} from './outdoorLight.js'
 import '../props/items/market.js'
 import {sailCloth, axleVolume} from './millCanvas.js'
 import {MillTable, buildYardEquipment} from '../art/chibi/MillProps.jsx'
+import { FarmKeep } from './FarmKeep.jsx'
 import {WellRig} from './WellRig.jsx'
 import {millBucket} from './wellBucket.js'
 // The meadow's sea of tall grass and its windmill (KT, Dec 2026; layout in world/meadowLayout.js). A lazy chunk.
@@ -394,7 +395,7 @@ function MillYard(){
   },[])
   const home=useMemo(()=>enableOutdoorShadows(buildHouse('mill-cottage',{scale:HOME_S})),[])
   const well=useMemo(()=>enableOutdoorShadows(makeProp('market-well',{movingBucket:true})),[])
-  return <><WashingLine/><primitive object={equipment}/><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
+  return <><WashingLine/><FarmKeep at="mill"/><primitive object={equipment}/><group {...yardFrame(MILL_TABLE,.005)}><MillTable/></group>
     <group {...yardFrame(MILL_HOME,-.033)}><primitive object={home}/></group>
     <group {...yardFrame(MILL_WELL,.005)} scale={.6*HOME_S}><primitive object={well}/><WellRig state={millBucket}/></group></>
 }

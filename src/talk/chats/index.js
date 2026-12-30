@@ -19,6 +19,11 @@ export const files = {
   angler: () => import('./jiro.js'),
   nagi: () => import('./nagi.js'),
   mio: () => import('./mio.js'),
+  farmer: () => import('./tetsuo.js'),
+  'farm wife': () => import('./sachi.js'),
+  yui: () => import('./yui.js'),
+  genji: () => import('./genji.js'),
+  'miller girl': () => import('./suzu.js'),
 }
 const ready = {}
 export const chatsOf = key => ready[key]

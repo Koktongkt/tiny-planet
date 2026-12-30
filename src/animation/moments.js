@@ -25,6 +25,11 @@ export const TOWER = { set: 3.6, lean: 6.3, fall: 7.2 } // the last piece goes o
 
 // the harbour and the lake
 export const SIGNAL = 1.5, CLAW = 0.45, SQUEEZE = 2 * PI / 3.4, FLIP = 0.9
+// the farm and the mill
+export const RUB = 2 * PI / 5, CHOIR = 2 * PI / 3.4, SIFT = 2 * PI / 11
+export const rubbing = t => 1 - between(loop(t, 7), 4.9, 6.8) // then he tries the edge
+export const singing = t => 1 - between(loop(t, 6), 4.2, 5.8, 0.3) // then they take a bow
+export const sifting = t => loop(t, 6) < 4.5
 const waving = t => between(loop(t, 6), 1, 4, 0.3), greeting = t => between(loop(t, 5), 0.6, 3.4, 0.35) // the crab, the lobster
 
 // pose: [sound, first second, last second, every]. A sound starts once in each window.
@@ -72,6 +77,22 @@ const windows = {
   dragonfly: [['whirr', 0.2, 0.5, 8], ['whirr', 6.1, 6.4, 8]],
   nod: [['snore', 0.9, 1.2, 3.1]],
   flute: [['flute', 0.6, 0.9, 6.4]],
+  onigiri: [['munch', 1.7, 1.9, SLURP]],
+  frog: [['croak', 0.8, 1, 4]],
+  crow: [['flap', 0.9, 1.1], ['flap', 1.5, 1.7], ['caw', 3.4, 3.6, 6]],
+  sing: [['song', 0.05, 0.25, 4]],
+  weave: [['rustle', 0.9, 1.1, 4]],
+  weed: [['rustle', 0.2, 0.4], ['rustle', 1.4, 1.6], ['pop', 2.4, 2.6]],
+  ducklings: [['peep', 0.4, 0.6, 2.2]],
+  cradle: [['string', 0.4, 0.6, 3.5]],
+  hat: [['rustle', 0.9, 1.1, 5]],
+  loaf: [['crackle', 0.3, 0.5, SLURP * 4], ['crunch', 1.55, 1.75, SLURP]],
+  cloud: [['poof', 1.08, 1.3], ['choo', 2.35, 2.55]],
+  strong: [['huff', 0.3, 0.5, 6], ['creak', 2, 2.2, 6]],
+  listen: [['sails', 0.6, 0.8, 7], ['sails', 2.8, 3, 7]],
+  kite: [['flap', 0.3, 0.5, 2.6]],
+  dizzy: [['swish', 0.2, 0.4], ['swish', 1, 1.2], ['swish', 1.8, 2]],
+  ghost: [['boo', 1.2, 1.4, 5]],
 }
 // pose: [voice, first second, last second, every]
 const voiced = {
@@ -81,8 +102,10 @@ const voiced = {
   gull: ['happy', 3.4, 3.9], boot: ['surprise', 2.2, 2.7], bigfish: ['laugh', 0.8, 1.3], hawk: ['hello', 0.6, 1.1, 10], octopus: ['surprise', 0.6, 1.1], cat: ['happy', 1.6, 2.1],
   tangle: ['curious', 2.4, 2.9], bottle: ['curious', 1, 1.5], crab: ['happy', 1.4, 1.9], pail: ['laugh', 3.6, 4.1], pirate: ['laugh', 3.4, 3.9], hooked: ['laugh', 4.7, 5.2],
   whopper: ['happy', 0.7, 1.2, 14], slippery: ['surprise', 0.3, 0.8], lobster: ['laugh', 1, 1.5], nod: ['surprise', 9.4, 9.9],
+  onigiri: ['happy', 3.2, 3.7, SLURP * 3], frog: ['curious', 5.2, 5.7], crow: ['surprise', 2.2, 2.7], weed: ['surprise', 2.6, 3.1], ducklings: ['happy', 1.6, 2.1], snail: ['curious', 1, 1.5, 11], cradle: ['happy', 5, 5.5], hat: ['laugh', 1.8, 2.3],
+  choir: ['laugh', 4.4, 4.9], loaf: ['happy', 3.2, 3.7, SLURP * 3], sieve: ['happy', 4.6, 5.1, 12], cloud: ['laugh', 4.3, 4.8], strong: ['laugh', 3.8, 4.3], listen: ['curious', 4.9, 5.4], kite: ['laugh', 2, 2.5, 13], dizzy: ['laugh', 6.7, 7.2], ghost: ['laugh', 3.6, 4.1],
 }
-export const momentSounds = [...new Set([...Object.values(windows).flat().map(w => w[0]), 'whisk', 'click', 'carve', 'huff', 'grind', 'patter', 'drip', 'snip', 'pop', 'slap'])]
+export const momentSounds = [...new Set([...Object.values(windows).flat().map(w => w[0]), 'whisk', 'click', 'carve', 'huff', 'grind', 'patter', 'drip', 'snip', 'pop', 'slap', 'whet', 'croak', 'sift'])]
 
 /** The sound a moment makes now: [name, which one], or undefined. */
 export function heard({ pose, t, talking, wet }) {
@@ -99,6 +122,9 @@ export function heard({ pose, t, talking, wet }) {
   if (pose === 'octopus') return t > 1.6 && t < 6 && loop(t, SQUEEZE) > 0.5 && loop(t, SQUEEZE) < 0.8 ? ['pop', turn(t, SQUEEZE)] : undefined
   if (pose === 'slippery') return t < 5.4 && loop(t, FLIP) < 0.2 ? ['slap', turn(t, FLIP)] : undefined
   if (pose === 'nod' && t > 9) return
+  if (pose === 'sharpen') return rubbing(t) > 0.8 && loop(t, RUB) < 0.2 ? ['whet', turn(t, RUB)] : undefined
+  if (pose === 'choir') return singing(t) > 0.7 && loop(t - 0.36, CHOIR / 3) < 0.2 ? ['croak', turn(t - 0.36, CHOIR / 3)] : undefined // one frog after another
+  if (pose === 'sieve') return sifting(t) && loop(t, SIFT) < 0.2 ? ['sift', turn(t, SIFT)] : undefined
   if (pose === 'parcel') return ['huff', turn(t + 4, 5)]
   for (const [name, a, b, every = 1e9] of windows[pose] || []) { const k = loop(t, every); if (k >= a && k < b) return [name, turn(t, every)] }
 }

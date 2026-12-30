@@ -7,7 +7,7 @@ import { arm, crouch, hold, HUG, lerp, put } from './poseLayer.js'
 import * as I from './villageItems.js'
 import { Vector3 } from 'three'
 import { smooth } from '../../animation/hobby.js'
-import { CARVE, CLICK, FLUTTER, GRIND, HOP, POUR, SLURP, SNORE, STEP, TOSS, TOWER, WHISK, beat, between, blowing, dealing, eating, grinding, growling, loop, pouring, sipping, tossing, turning, whisking } from '../../animation/moments.js'
+import { CARVE, CHOIR, CLICK, FLUTTER, GRIND, HOP, POUR, RUB, SIFT, SLURP, SNORE, STEP, TOSS, TOWER, WHISK, beat, between, blowing, dealing, eating, grinding, growling, loop, pouring, rubbing, sifting, singing, sipping, tossing, turning, whisking } from '../../animation/moments.js'
 
 const { sin, cos, PI, max, min, abs } = Math
 const SEAT = 0.085
@@ -22,7 +22,7 @@ function sit(B, S, h, swing = 0) {
   for (const [k, s] of [['L', -1], ['R', 1]]) { B['th' + k].rotation.set(-1.45, 0, s * 0.06); B['sh' + k + 'n'].rotation.set(1.4 + s * swing, 0, 0); B['ft' + k].rotation.set(0.05, 0, 0) }
 }
 // Ume's cane hangs by its handle from her left forearm while both hands are busy
-const _c = new Vector3()
+const _c = new Vector3(), UP = new Vector3(0, 1, 0)
 function hangCane(B, S, cane) {
   B.foL.updateWorldMatrix(true, false); B.foL.localToWorld(_c.subVectors(S.hdL, S.elL).multiplyScalar(0.62)); cane.parent.worldToLocal(_c)
   put(cane, _c.x, _c.y + 0.012, _c.z, 0.06)
@@ -444,6 +444,134 @@ export const villagePoses = {
         put(flute, 0.004, mouth(S) - 0.008 - 0.06 * h.talk, face(S) + 0.017, 0.1, 0.2, -0.1 + 0.03 * sway); chest(B, -0.02, 0.06 * sway * k, 0.04 * sway * k); head(B, h, 0.05, 0.1, 0.07 * sway); B.root.rotation.z = 0.018 * sway * k
         notes.position.set(0.12, mouth(S) + 0.03, face(S)); notes.children.forEach((c, i) => { const u = loop(t * 0.3 + i / 3, 1); c.position.set(0.05 * u + 0.014 * sin(u * 8 + i), 0.13 * u, 0.01); c.rotation.z = 0.25 * sin(u * 7 + i); show(c, sin(PI * u) ** 0.6 * 1.5 * k) })
         hold(B, S, 'L', flute, 0.045, -0.008, 0.008, [-1.3, 0.1, -1.5, -0.5]); hold(B, S, 'R', flute, 0.108, -0.008, 0.004, [-1.3, 0.6, -1.4, -0.1]) } },
+  },
+  // The farm and the mill
+  Tetsuo: {
+    // a few slow strokes, then he tries the edge against the light
+    sharpen: { items: ['sickle', 'whetstone'], face: h => loop(h.t, 7) > 5 ? { mood: 'happy', gy: 0.1 } : { mood: 'focus', gy: -0.35 },
+      pose(B, S, { sickle, whetstone }, h) { const { t } = h, look = 1 - rubbing(t), w = (1 - look) * sin(2 * PI * t / RUB)
+        put(sickle, lerp(0.034, 0.06, look), lerp(S.bellyY + 0.052, S.chestY + 0.03, look), 0.158, 0.1, 0, lerp(1.35, 0.35, look))
+        put(whetstone, lerp(-0.004 + 0.018 * w, -0.045, look), lerp(S.bellyY + 0.05, S.bellyY + 0.034, look), 0.172 - 0.02 * look, 0.2, 0.15, 0.1)
+        chest(B, 0.07 - 0.06 * look, 0.03 * w); head(B, h, 0.22 - 0.2 * look, -0.16 * look, 0.05 + 0.06 * look)
+        hold(B, S, 'R', sickle, 0, -0.04, 0, HUG); hold(B, S, 'L', whetstone, -0.02, -0.002, 0, HUG) } },
+    // lunch from home. Sachi puts the plum in the middle
+    onigiri: { items: ['lunch', 'onigiri'], face: h => eating(h.t) > 0.5 ? { mood: 'happy', shut: 1 } : { mood: 'happy', gy: -0.2 },
+      pose(B, S, { lunch, onigiri }, h) { const { t } = h, bite = eating(t); sit(B, S, h)
+        put(lunch, -0.018, S.hipY + 0.032, 0.118, 0.04); put(onigiri, lerp(0.05, 0.012, bite), lerp(S.chestY + 0.006, mouth(S) - 0.026, bite), lerp(0.128, face(S) + 0.026, bite), -0.15, -0.1, 0.06)
+        chest(B, 0.08); head(B, h, 0.08 + 0.05 * bite, 0, 0.03 * sin(t * 6) * bite); hold(B, S, 'R', onigiri, 0.022, -0.016, 0, HUG); hold(B, S, 'L', lunch, -0.036, 0, 0.01, HUG) } },
+    // everybody has seen it but him
+    frog: { items: ['frog'], face: h => ({ mood: 'happy', gx: 0.5 * sin(h.t * 1.3), gy: 0.35 }),
+      pose(B, S, { frog }, h) { const { t } = h, k = loop(t, 4), croak = between(k, 0.8, 2, 0.2), look = sin(t * 1.3)
+        head(B, h, -0.06, 0.16 * look, 0.05 * look); chest(B, -0.03, 0.08 * look); put(frog, 0.012, S.headC.y + S.headR.y + 0.078, 0.03, 0.06, 0.3, -0.05 * look); frog.scale.setScalar(1.6)
+        frog.children[1].position.set(0, 0.0125, 0.0165); frog.children[1].scale.setScalar(0.55 + 0.75 * croak * (0.8 + 0.2 * sin(t * 24)))
+        arm(B, 'R', -0.55, 0.12, -2.05 + 0.08 * sin(t * 5), -0.5); arm(B, 'L', 0.35, 0.6, -1.35, -1.0) } },
+    // the crow sat down, so now he cannot move
+    crow: { items: ['crow'], face: h => h.t < 3 ? { mood: 'focus', gx: 0.3 } : { mood: 'excited', gx: 0.9, gy: 0.15 },
+      pose(B, S, { crow }, h) { const { t } = h, land = smooth((t - 1) / 1.2), k = loop(t, 6), caw = between(k, 3.4, 4.4, 0.15), flap = max(1 - land, 0.6 * caw), w = flap * sin(t * 20), sway = 0.02 * sin(t * 1.6)
+        for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, 0, 1.46 + s * sway, -0.05, 0.05)
+        B.foR.updateWorldMatrix(true, false); B.foR.localToWorld(_c.subVectors(S.hdR, S.elR).multiplyScalar(0.6)); crow.parent.worldToLocal(_c)
+        put(crow, _c.x, _c.y + 0.02 + 0.12 * (1 - land), _c.z, -0.12 * caw, -0.6, 0); crow.scale.setScalar(1.2)
+        for (const [i, s] of [[1, -1], [2, 1]]) { const g = crow.children[i]; g.position.set(s * lerp(0.016, 0.012, flap), 0.035, -0.004); g.rotation.set(0, lerp(s * 1.35, 0, flap), s * (0.15 + 0.75 * w) * flap - s * 0.12 * (1 - flap)) }
+        chest(B, -0.02, 0, sway); head(B, h, 0, 0.22 * land, sway) } },
+  },
+  Sachi: {
+    // every sprout gets a song
+    sing: { items: ['seedling', 'notes'], face: h => loop(h.t, 4) < 2.9 ? { mood: 'laugh', shut: 1 } : { mood: 'happy', gy: -0.3 },
+      pose(B, S, { seedling, notes }, h) { const { t } = h, s = sin(t * 2.1)
+        put(seedling, 0.008 * s, S.chestY - 0.016, 0.142, 0.05, 0.1, 0.07 * s); notes.position.set(0.09, S.headC.y - 0.02, 0.06); notes.children.forEach((c, i) => { const k = loop(t * 0.38 + i / 3, 1); c.position.set(0.02 + 0.05 * k + 0.012 * sin(k * 9 + i), 0.13 * k, 0); show(c, 1.25 * sin(PI * k)) })
+        chest(B, 0.02, 0, 0.05 * s); head(B, h, 0.08, 0, 0.12 * s); hold(B, S, 'R', seedling, 0.016, -0.006, 0.006, HUG); hold(B, S, 'L', seedling, -0.016, -0.006, 0.006, HUG) } },
+    // over one, under one, pull it snug
+    weave: { items: ['reedbasket', 'reed'], face: h => loop(h.t, 6) > 4.6 ? { mood: 'happy' } : { mood: 'focus', gy: -0.4 },
+      pose(B, S, { reedbasket, reed }, h) { const { t } = h, k = loop(t, 2), pull = between(k, 0.9, 1.7, 0.3), y = S.hipY + 0.024; sit(B, S, h)
+        put(reedbasket, -0.012, y, 0.126, 0.22, 0.6 * Math.floor(t / 2) + 0.6 * smooth((k - 1.6) / 0.4), 0.02); put(reed, 0.02, y + 0.034, 0.16, 0, -0.1, 0.12 + 0.35 * pull); reed.scale.x = 0.75 + 0.3 * pull
+        chest(B, 0.12); head(B, h, 0.24, -0.04, 0.05); hold(B, S, 'R', reed, 0.07, -0.004, 0.004, HUG); hold(B, S, 'L', reedbasket.parent, -0.056, y + 0.026, 0.14, HUG) } },
+    // it let go rather suddenly
+    weed: { items: ['tuft', 'muddrops'], face: h => h.t < 2.4 ? { mood: 'focus', squint: 1, gy: -0.4 } : h.t < 3.6 ? { mood: 'excited', gy: 0.3 } : { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, { tuft, muddrops }, h) { const { t } = h, pop = smooth((t - 2.4) / 0.3), tug = (1 - pop) * max(0, sin(t * 4.5)), tip = between(t, 2.4, 4.1, 0.35), laugh = smooth((t - 4) / 0.4) * sin(t * 12), w = tip * sin(t * 11)
+        crouch(B, S, 0.55 * (1 - pop) + 0.1 * tip); chest(B, lerp(0.42 - 0.12 * tug, -0.1 - 0.12 * tip + 0.02 * laugh, pop)); head(B, h, lerp(0.05, -0.1 - 0.08 * tip + 0.03 * laugh, pop), 0.08 * pop, 0.08 * pop)
+        B.root.rotation.x -= 0.16 * tip; B.root.position.z -= 0.02 * pop; if (tip > 0.05) { B.thR.rotation.x = lerp(B.thR.rotation.x, -0.75, tip); B.shRn.rotation.x = lerp(B.shRn.rotation.x, 0.5, tip) }
+        put(tuft, lerp(0, 0.07, pop) + 0.006 * w, lerp(S.hipY - 0.03 + 0.012 * tug, S.headC.y - 0.004, pop), lerp(0.16, 0.12, pop), 0, 0, -0.2 * pop + 0.03 * laugh); tuft.scale.setScalar(1.15)
+        muddrops.position.set(0.04, S.shY, 0.14); muddrops.children.forEach((c, i) => { const k = min(1, max(0, (t - 2.4) / 0.9)); c.position.set((i - 1.5) * 0.085 * k, 0.12 * sin(PI * k) - 0.18 * k, 0.03 * k); show(c, k > 0 && k < 1 ? 1.5 : 0) })
+        hold(B, S, 'R', tuft, 0.006, 0.018, 0, pop > 0.5 ? [-1.8, 0.5, -0.9, 0] : HUG); if (pop < 0.5) hold(B, S, 'L', tuft, -0.008, 0.032, 0, HUG); else arm(B, 'L', -0.2 + 0.5 * w, lerp(0.7, 1.25, tip), -0.35, 0) } },
+    // they have decided whose they are
+    ducklings: { floor: ['ducklings'], face: h => ({ mood: 'laugh', shut: loop(h.t, 5) > 2 ? 1 : 0, blush: 1 }),
+      pose(B, S, { ducklings }, h) { const { t } = h; crouch(B, S, 0.55); chest(B, 0.3, 0.16); head(B, h, 0.1, 0.2, 0.09)
+        ;[[0.115, 0.15, -0.75], [0.185, 0.115, -0.95], [0.245, 0.05, -1.1], [0.29, -0.03, -1.2]].forEach(([x, z, a], i) => { const c = ducklings.children[i], hop = max(0, sin(t * 6 + i * 1.7)) * between(loop(t + i * 0.9, 4), 0.3, 2.2); c.position.set(x, 0.008 * hop, z); c.rotation.set(-0.12 * hop, a + 0.2 * sin(t * 1.4 + i), 0.12 * sin(t * 9 + i) * hop); c.scale.setScalar([1.45, 1.4, 1.4, 1.2][i]) })
+        arm(B, 'R', -0.85 + 0.05 * sin(t * 2), 0.18, -0.35, 0); hold(B, S, 'L', B.thL, -0.004, -0.035, 0.04, HUG) } },
+  },
+  Yui: {
+    // it is in no hurry, and neither is she
+    snail: { items: ['bigleaf', 'snail'], face: h => ({ mood: 'excited', gy: -0.3, gx: 0.3 * sin(h.t * 0.3) }),
+      pose(B, S, { bigleaf, snail }, h) { const { t } = h, x = -0.02 + 0.04 * smooth(t / 20), y = S.chestY - 0.022, r = 0.03 * sin(t * 1.4)
+        put(bigleaf, 0, y, 0.145, 0.22, 0, r); put(snail, x, y + 0.006 + r * x, 0.147, 0.22, 0, r); snail.scale.set(1.3 + 0.06 * sin(t * 2), 1.3, 1.3)
+        chest(B, 0.05); head(B, h, 0.2, 0, 0.06 * sin(t * 0.8)); hold(B, S, 'R', bigleaf, 0.034, -0.004, 0.006, HUG); hold(B, S, 'L', bigleaf, -0.034, -0.004, 0.006, HUG) } },
+    // she can tie the first loop. Papa does the second
+    cradle: { items: ['cradle'], face: h => loop(h.t, 7) > 5 ? { mood: 'laugh' } : { mood: 'focus', gy: -0.4 },
+      pose(B, S, { cradle }, h) { const { t } = h, up = between(loop(t, 7), 4.8, 6.8, 0.4), w = 0.5 + 0.5 * sin(t * 1.8), k = lerp(0.86 + 0.14 * w, 1.05, up)
+        put(cradle, 0, S.chestY + 0.002 + 0.02 * up, 0.145, 0.25, 0, 0.05 * sin(t * 1.3)); cradle.scale.set(k, 1, 1); chest(B, 0.05 - 0.07 * up); head(B, h, 0.2 - 0.18 * up, 0, 0.05)
+        hold(B, S, 'R', cradle, 0.058, -0.004, 0, HUG); hold(B, S, 'L', cradle, -0.058, -0.004, 0, HUG) } },
+    // Papa's other hat. It fits him
+    hat: { items: ['strawhat'], face: { mood: 'laugh', blush: 1 },
+      pose(B, S, { strawhat }, h) { const { t } = h, k = loop(t, 5), up = between(k, 1.6, 3.8, 0.3), drop = 1 - up
+        head(B, h, -0.02 + 0.06 * drop, 0, 0.05 * sin(t * 2)); chest(B, -0.03); put(strawhat, 0, S.headC.y + lerp(0.052, 0.082, up), -0.004 - 0.012 * up, lerp(0.14, -0.3, up), 0, 0.06 * sin(t * 2)); strawhat.scale.set(1.84, 2.2, 2.08)
+        if (up > 0.02 || k < 1.6 && k > 1) for (const [K, s] of [['R', 1], ['L', -1]]) hold(B, S, K, strawhat, s * 0.082, -0.013, 0.03, [-1.6, 0.5, -1.2, -0.2]); else for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, -0.4 + 0.25 * sin(t * 7 + s), 0.7, -0.5, 0) } },
+    // the paddy has been practising
+    choir: { items: ['baton'], floor: ['frogs'], face: h => loop(h.t, 6) > 4.4 ? { mood: 'laugh', shut: 1 } : { mood: 'happy', gy: -0.3 },
+      pose(B, S, { baton, frogs }, h) { const { t } = h, a = t * 2 * PI / CHOIR, up = 1 - singing(t)
+        ;[[-0.12, 0.15, -3.1], [0.02, 0.215, -2.55], [0.15, 0.16, -2]].forEach(([x, z, r], i) => { const f = frogs.children[i], k = max(0, sin(a - i * 2 * PI / 3)) ** 0.6 * (1 - up); f.position.set(x, 0, z); f.rotation.y = r + 2.45; f.scale.setScalar([1.5, 1.75, 1.4][i]); f.children[1].position.set(0, 0.0125, 0.0165); f.children[1].scale.setScalar(0.5 + 0.95 * k); f.children[0].rotation.x = -0.12 * k })
+        put(baton, 0.085 + 0.02 * sin(a), S.chestY + 0.03 + 0.02 * sin(2 * a) + 0.03 * up, 0.12, 0.25, 0, -0.35 + 0.35 * sin(a)); chest(B, 0.05 - 0.09 * up, 0.04); head(B, h, 0.16 - 0.18 * up, 0.12 * sin(a / 3), 0.05 * sin(a))
+        hold(B, S, 'R', baton, 0, -0.008, 0, [-1.3, 0.4, -1.0, -0.1]); arm(B, 'L', -0.75 - 0.3 * sin(a) * (1 - up) - 0.5 * up, 0.55, -0.85, 0.1) } },
+  },
+  Genji: {
+    // this morning's flour, this morning's loaf
+    loaf: { items: ['loaf', 'loafbit', 'steam'], face: h => eating(h.t) > 0.4 ? { mood: 'happy', shut: 1, blush: 1 } : { mood: 'happy', gy: -0.25 },
+      pose(B, S, { loaf, loafbit, steam }, h) { const { t } = h, bite = eating(t), y = S.bellyY + 0.03; sit(B, S, h)
+        put(loaf, -0.03, y, 0.142, 0.15, 0.2, 0.08); put(loafbit, lerp(0.058, 0.014, bite), lerp(y + 0.028, mouth(S) - 0.018, bite), lerp(0.15, face(S) + 0.026, bite), 0, 0.3, 0.2)
+        steam.position.set(-0.03, y + 0.04, 0.142); steam.children.forEach((c, i) => { const k = loop(t * 0.4 + i * 0.25, 1); c.position.set(0.012 * sin(k * 7 + i * 2) + (i - 1.5) * 0.014, 0.075 * k, 0); show(c, 1.4 * sin(PI * k)) })
+        chest(B, 0.02); head(B, h, 0.1 - 0.06 * bite, 0, 0.04); hold(B, S, 'R', loafbit, 0.012, -0.012, 0.004, HUG); hold(B, S, 'L', loaf, -0.034, -0.014, 0.01, HUG) } },
+    // tap, tap, tap, and it comes down like snow
+    sieve: { items: ['sieve', 'flourfall'], face: h => ({ mood: loop(h.t, 6) > 4.5 ? 'laugh' : 'happy', gy: -0.4 }),
+      pose(B, S, { sieve, flourfall }, h) { const { t } = h, w = sin(2 * PI * t / SIFT) * (sifting(t) ? 1 : 0.2), y = S.chestY - 0.008
+        put(sieve, 0.007 * w, y, 0.162, 0.12, 0, 0.03 * w); flourfall.position.set(0, 0, 0.165); flourfall.children.forEach((c, i) => { const k = loop(t * 1.1 + i * 0.61, 1); c.position.set(0.034 * sin(i * 2.4), lerp(y - 0.016, S.hipY - 0.01, k), 0.028 * cos(i * 2.4)); show(c, 1.1 * sin(PI * min(1, k * 1.1)) ** 0.4) })
+        chest(B, 0.05, 0.02 * w); head(B, h, 0.2, 0, 0.05); hold(B, S, 'R', sieve, 0.056, -0.004, 0.006, HUG); hold(B, S, 'L', sieve, -0.056, -0.004, 0.006, HUG) } },
+    // he only gave it a pat
+    cloud: { items: ['flourbag', 'poofs', 'dusted'], face: h => h.t < 1.2 ? { mood: 'happy', gy: -0.3 } : h.t < 3.6 ? { mood: 'focus', shut: 1, squint: 1 } : { mood: 'laugh', shut: 1 },
+      pose(B, S, { flourbag, poofs, dusted }, h) { const { t } = h, puff = min(1, max(0, (t - 1.1) / 2.2)), hit = beat(t, 1.1, 0.6), ah = beat(t, 2.4, 0.75), choo = beat(t, 3.1, 0.45), laugh = smooth((t - 3.8) / 0.4) * sin(t * 12)
+        put(flourbag, 0, S.bellyY + 0.034 - 0.006 * hit, 0.142, 0, 0, 0.03 * laugh); flourbag.scale.set(1.12 + 0.12 * hit, 1.12 - 0.15 * hit, 1.12)
+        poofs.position.set(0, S.chestY + 0.01, 0.15); poofs.children.forEach((c, i) => { const a = i * 2.4, r = 0.05 + 0.1 * smooth(puff * 1.6); c.position.set(r * sin(a) * (0.7 + 0.3 * sin(i)), 0.02 + 0.13 * smooth(puff * 1.3) * (0.4 + 0.6 * abs(cos(a))) + 0.03 * puff, 0.02 * cos(a * 2)); show(c, puff > 0 && puff < 1 ? 1.75 * sin(PI * puff ** 0.6) * (0.7 + 0.35 * sin(i * 1.7) ** 2) : 0) })
+        head(B, h, 0.1 - 0.2 * hit - 0.22 * ah + 0.4 * choo, 0, 0.04 + 0.03 * laugh); chest(B, 0.04 - 0.14 * hit - 0.08 * ah + 0.16 * choo + 0.02 * laugh); put(dusted, 0, S.headC.y - 0.034, face(S) + 0.016, 0.06); show(dusted, t > 1.25 ? 1 : 0)
+        hold(B, S, 'R', flourbag, 0.036, -0.006, 0.012, HUG); hold(B, S, 'L', flourbag, -0.036, -0.006, 0.012, HUG) } },
+    // no hands. Suzu is counting
+    strong: { items: ['bigsack'], face: h => loop(h.t, 6) > 3.6 ? { mood: 'laugh' } : { mood: 'excited', squint: 1 },
+      pose(B, S, { bigsack }, h) { const { t } = h, w = sin(t * 2.3), q = sin(t * 5.1)
+        crouch(B, S, 0.42 + 0.06 * w, 0.03 * q); chest(B, -0.05, 0, 0.05 * w); head(B, h, 0, 0, -0.04 * w); put(bigsack, 0.012 * w, crownY(S) - 0.03, -0.004, 0, 0.1 * w, -0.08 * w)
+        for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, -0.1, 1.3 + 0.16 * s * w, -0.25 + 0.1 * q, 0.15); B.root.position.x = 0.006 * w } },
+  },
+  Suzu: {
+    // the wind has a mood, and the sails tell her what it is
+    listen: { face: h => loop(h.t, 7) < 4.8 ? { mood: 'happy', shut: 1 } : { mood: 'excited', gy: 0.4 },
+      pose(B, S, _, h) { const { t } = h, on = 1 - between(loop(t, 7), 4.7, 6.8, 0.35), s = sin(t * 1.2)
+        chest(B, 0.03, 0.12 * on, 0.05 * on); head(B, h, -0.02, -0.2 * on, -0.16 * on + 0.04 * s); arm(B, 'R', lerp(-0.9, -1.35, on), lerp(0.55, 0.95, on), lerp(-1.4, -1.75, on), lerp(0.2, -0.55, on))
+        arm(B, 'L', lerp(-1.9, 0.3, on), lerp(0.35, 0.5, on), lerp(-0.8, -1.3, on) + 0.04 * s, lerp(0, -0.9, on)) } },
+    // borrowed wind
+    kite: { items: ['kite', 'kitetail', 'line', 'reel'], face: { mood: 'laugh', gy: 0.6, gx: 0.3 },
+      pose(B, S, { kite, kitetail, line, reel }, h) { const { t } = h, s = sin(t * 1.1), q = sin(t * 2.7), x = 0.25 + 0.05 * s, y = S.headC.y + S.headR.y + 0.27 + 0.025 * q, z = 0.02, a = -0.35 - 0.25 * s, hx = 0.03, hy = S.chestY + 0.012, hz = 0.125
+        put(kite, x, y, z, 0.1, -0.15, a); kite.scale.setScalar(1.15); put(reel, hx, hy, hz, 0, 0, 0.15 + 0.1 * q)
+        kitetail.position.set(x + 0.085 * sin(a), y - 0.085 * cos(a), z); kitetail.children.forEach((c, i) => { const k = i + 1; c.position.set(-0.012 * k + 0.012 * sin(t * 5 - k * 1.2), -0.027 * k, 0.004 * k); c.rotation.z = 0.5 * sin(t * 5 - k); c.scale.setScalar(1.05) })
+        const dx = x - hx, dy = y - 0.01 - hy, dz = z - hz, len = Math.hypot(dx, dy, dz); line.position.set(hx + dx / 2, hy + dy / 2, hz + dz / 2); line.quaternion.setFromUnitVectors(UP, _c.set(dx / len, dy / len, dz / len)); line.scale.set(1, len, 1)
+        chest(B, -0.12, 0.14); head(B, h, -0.22, 0.26, 0.08); hold(B, S, 'R', reel, 0.02, -0.002, 0, HUG); hold(B, S, 'L', reel, -0.02, -0.002, 0, HUG) } },
+    // round with the sails, once too often
+    dizzy: { items: ['stars'], face: h => h.t < 3 ? { mood: 'laugh' } : h.t < 6.5 ? { mood: 'focus', squint: 1, blush: 1 } : { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, { stars }, h) { const { t } = h, spin = smooth(t / 3), woozy = between(t, 2.8, 6.5, 0.5), w = sin(t * 3.1) * woozy, q = sin(t * 2.2 + 1) * woozy
+        B.root.rotation.y = spin * 4 * PI; B.root.rotation.z = 0.12 * w; B.root.position.x = 0.018 * w; for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, 0.05, lerp(1.45, 0.75 + 0.2 * s * w, woozy), -0.15, 0.1)
+        chest(B, 0.04 * q, 0, -0.1 * w); head(B, h, 0.08 * q, 0, 0.2 * q); crouch(B, S, 0.12 * woozy, 0.12 * w)
+        stars.position.set(0, S.headC.y + S.headR.y + 0.055, 0); stars.children.forEach((c, i) => { const a = t * 2.6 + i * PI / 2; c.position.set(0.135 * cos(a), 0.012 * sin(a * 2), 0.11 * sin(a)); c.rotation.y = 0; show(c, 1.8 * woozy) }) } },
+    // it lives in the mill. It says boo
+    ghost: { items: ['ghostsack'], face: { mood: 'laugh' },
+      pose(B, S, { ghostsack }, h) { const { t } = h, k = loop(t, 5), boo = between(k, 1.2, 3.4, 0.2), w = sin(t * 3)
+        put(ghostsack, 0, S.headC.y + 0.04, 0.008, 0.02 - 0.05 * boo, 0.08 * w, 0.06 * w); ghostsack.scale.set(0.15, 0.152, 0.168)
+        chest(B, 0.05 - 0.1 * boo, 0, 0.04 * w); head(B, h, 0, 0.08 * w, 0.06 * w); B.root.position.y += 0.014 * abs(sin(t * 7)) * boo
+        for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, lerp(-1.1, -1.55, boo) + 0.08 * w * s, lerp(0.35, 0.75, boo), lerp(-0.7, -0.95, boo), lerp(-0.1, 0.2, boo)) } },
   },
 }
 for (const who in villagePoses) villagePoses[who].free = {}

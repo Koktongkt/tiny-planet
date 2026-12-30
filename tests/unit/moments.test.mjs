@@ -18,9 +18,9 @@ test('every moment has a pose, a place and a length', () => {
     n++; assert.match(poses, new RegExp(`\\n    ${pose}: \\{`), pose); assert.ok(secs > 0 && stages.length)
     assert.ok(secs * 60 / 150 < SLOT * 2 || secs === 1e4, `${pose} fits between two chances`)
   }
-  assert.equal(n, 63)
+  assert.equal(n, 83)
 })
-const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo', fisherman: 'gonta', fishwife: 'oharu', 'sailor girl': 'mina', 'dock boy': 'kenta', angler: 'jiro', nagi: 'nagi', mio: 'mio' }
+const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo', fisherman: 'gonta', fishwife: 'oharu', 'sailor girl': 'mina', 'dock boy': 'kenta', angler: 'jiro', nagi: 'nagi', mio: 'mio', farmer: 'tetsuo', 'farm wife': 'sachi', yui: 'yui', genji: 'genji', 'miller girl': 'suzu' }
 test('they really stop where their moments are', () => {
   for (const key of keys) {
     const record = JSON.parse(readFileSync(new URL(`../village/record/${file[key]}.json`, import.meta.url), 'utf8'))
@@ -112,4 +112,13 @@ test('Oharu’s drying fish are the stall’s own four: hanging there, or in her
   assert.match(read('world/StallKeep.jsx'), /what: 'dried', who: 'fishwife', pose: 'dry'/)
   const stock = read('props/items/market.js').split('\nfunction fishStock')[1]
   assert.ok(stock && !/driedFish\(k/.test(stock.split('\nfunction ')[0]), 'the stock does not hang a second set')
+})
+test('what they take up at the hut and the mill is one thing: in its place, or in their hands', () => {
+  const src = readFileSync(new URL('../../src/world/FarmKeep.jsx', import.meta.url), 'utf8')
+  const kept = [...src.matchAll(/make: (\w+), who: '([^']+)', pose: '(\w+)'/g)].map(m => m.slice(1))
+  assert.equal(kept.length, 6)
+  for (const [make, who, pose] of kept) {
+    assert.ok(rowsOf(who).some(r => r[0] === pose), `${who} has ${pose}`)
+    assert.match(poses.split(`\n    ${pose}: {`)[1].split('\n')[0], new RegExp(`'${make}'`), `${pose} holds the same ${make}`)
+  }
 })

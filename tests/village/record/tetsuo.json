@@ -2,6 +2,15 @@
  "villager": "farmer",
  "name": "Tetsuo",
  "placeInList": 16,
+ "chance": {
+  "mayDo": [
+   "sharpen 22s at survey or inspectBund or checkWater",
+   "onigiri 27s at rest {\"from\":240,\"to\":840}",
+   "frog 14s at inspectBund or checkWater or inspectRice or survey",
+   "crow 20s at survey or inspectBund or checkWater or repairScarecrow"
+  ],
+  "all": "97650f0"
+ },
  "days": {
   "dry": {
    "repeats": 4,

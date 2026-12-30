@@ -79,10 +79,11 @@ function stump(k,tea=false){
   }
   peg(k,.102,.012,[0,.145,0],sap)
   hoop(k,.074,.002,[0,.152,0],pine)
+  // the two cups stand at the back: Genji's loaf has the front (FarmKeep.jsx)
   if(tea)for(const s of [-1,1]){
-    peg(k,.028,.047,[s*.04,.176,.012*s],s===1?'#599590':cream)
-    peg(k,.022,.003,[s*.04,.2,.012*s],bark)
-    hoop(k,.014,.004,[s*.068,.178,.012*s],s===1?'#599590':cream,true)
+    peg(k,.028,.047,[s*.04,.176,-.044+.006*s],s===1?'#599590':cream)
+    peg(k,.022,.003,[s*.04,.2,-.044+.006*s],bark)
+    hoop(k,.014,.004,[s*.068,.178,-.044+.006*s],s===1?'#599590':cream,true)
   }
   else for(const s of [-1,1])peg(k,.028,.144,[0,.18,s*.023],oak,[0,.22,Math.PI/2])
   for(let i=0;i<5;i++)tuft(k,.127*Math.sin(i),.124*Math.cos(i),i)

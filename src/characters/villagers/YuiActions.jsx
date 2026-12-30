@@ -25,7 +25,7 @@ export function YuiGround({st}){
   const ring=useRef(),sprout=useRef()
   useFrame(()=>{
     const time=(st.rippleTime||0)%7, phase=(time-1.65)/2.7
-    ring.current.visible=st.act==='yuiRipple' && phase>=0 && phase<1
+    ring.current.visible=st.act==='yuiRipple' && !st.hobby && phase>=0 && phase<1
     if(ring.current.visible){
       if(st.ripplePoint)ring.current.position.copy(st.ripplePoint)
       ring.current.scale.setScalar(.010+.055*phase)

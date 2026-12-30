@@ -12,6 +12,15 @@
   "meadow stroll": "look, at -0.9092 0.4143 -0.0418, facing -0.9693 0.2451 0.0199",
   "meadow sunset": "sit, at -0.7779 0.5479 0.3076, facing -0.9693 0.2451 0.0199"
  },
+ "chance": {
+  "mayDo": [
+   "loaf 28s at sit",
+   "sieve 22s at scoop or dust",
+   "cloud 11s at scoop or dust",
+   "strong 18s at haul or dust or scoop"
+  ],
+  "all": "4c4e6fc"
+ },
  "days": {
   "dry": {
    "repeats": 4,

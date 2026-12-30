@@ -18,7 +18,7 @@ const member = batches.flat().find(m => m[1] === name), M = models[name]
 window.__rot = { a: 0.3 }
 
 function Model() {
-  const ref = useRef(), st = useMemo(() => ({ contextual: true, force: true, seed: 0, phase: 0, t: 0, move: 0, actW: 0, act: null, look: 0, wave: 0, turn: 0 }), [])
+  const ref = useRef(), st = useMemo(() => ({ contextual: true, force: true, seed: 0, phase: 0, t: 0, move: 0, actW: 0, act: null, look: 0, wave: 0, turn: 0, basket: false }), [])
   const npc = useMemo(() => ({ st, key: member?.[0] ?? 'yukata lady', stage: 'studio', ready: true, w: { mode: 'anchor' } }), [st])
   useFrame((_, real) => {
     const dt = free ? Math.min(real, 0.05) : 1 / 20

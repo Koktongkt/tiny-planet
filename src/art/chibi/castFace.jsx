@@ -506,9 +506,10 @@ export function makeFace({ kind, glasses: glassC, wire = null, defaultSquint = 0
       if(kind==='suzu'||kind==='genji'){
         const t=st.millTime||0,child=kind==='suzu'
         const smile=(start,len)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(t-start)/len)))**2
-        arc=st.act==='nose'?smile(child?4.32:4.81,1.64):st.act==='wind'?.74*smile(child?2.75:3.5,1.67):st.act==='lift'?.74*smile(child?4.42:4.67,1.25):0
-        squint+=(child?.08:.15)+.21*arc
-        if(child && st.act==='nose' && arc>.32)cell=CELL.excited
+        const mill=st.act==='nose'?smile(child?4.32:4.81,1.64):st.act==='wind'?.74*smile(child?2.75:3.5,1.67):st.act==='lift'?.74*smile(child?4.42:4.67,1.25):0
+        squint+=(child?.08:.15)+.21*mill
+        if(child && st.act==='nose' && mill>.32)cell=CELL.excited
+        arc=Math.max(arc,mill)
       }
       if(kind==='shizuka' && st.act==='teaLaugh') arc=Math.sin(Math.PI*Math.min(1,(st.teaTime||0)/2.6))**2
       if(kind==='shizuka' && st.act==='teaWelcome' && st.teaTime<1.2) cell=CELL.excited
