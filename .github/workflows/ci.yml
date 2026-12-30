@@ -219,6 +219,57 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  render-profile:
+    name: Profile desktop.${{ matrix.view }}
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[render profile]')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [forest, orbit]
+    steps:
+      - *checkout
+      - uses: ./.github/actions/browser-check
+      - name: Measure submitted geometry by component and pass
+        run: node tests/perf/profile-desktop.mjs ${{ matrix.view }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: draw-profile-${{ matrix.view }}
+          path: profile-${{ matrix.view }}.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  keeper-review:
+    name: Keeper’s Peak (${{ matrix.review }})
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.body, '[keeper review]')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 105
+    strategy:
+      fail-fast: false
+      matrix:
+        review: [budget, zoom]
+    steps:
+      - *checkout
+      - uses: ./.github/actions/browser-check
+      - name: Build and check the isolated review candidate
+        run: |
+          git apply tests/perf/keeper-review.patch
+          npx eslint src/KeeperLookout.jsx
+          node tests/perf/keeper-review.mjs ${{ matrix.review }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeper-${{ matrix.review }}
+          path: |
+            perf-report.*
+            keeper-review/
+          if-no-files-found: warn
+          retention-days: 7
+
   full-render:
     name: Full performance (${{ matrix.label }})
     if: *fullRegression
