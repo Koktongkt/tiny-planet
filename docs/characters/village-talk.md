@@ -9,7 +9,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | Each villager's conversations | [`src/talk/chats/`](../../src/talk/chats): one file each, listed in `index.js`, fetched when she comes near |
 | Picking one, following an answer, remembering | [`src/talk/chats/pick.js`](../../src/talk/chats/pick.js) (pure) |
 | The box, keys and touch | [`src/talk/Talk.jsx`](../../src/talk/Talk.jsx), `talk.css`, [`typing.js`](../../src/talk/typing.js) |
-| Passing remarks, and villagers without a file yet | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
+| Passing remarks, once they have talked twice in a day | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
 | The voice for each line | [`src/audio/conversation.js`](../../src/audio/conversation.js), [Living soundscape](../living-soundscape.md#conversation-voice-review) |
 | Checks | [`tests/unit/village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [`tests/smoke/talk.spec.js`](../../tests/smoke/talk.spec.js) |
 
