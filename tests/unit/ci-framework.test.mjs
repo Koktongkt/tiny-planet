@@ -148,3 +148,15 @@ test('desktop profiling is additive and requires a same-repo PR opt-in', () => {
   assert.ok(job.steps.some(s => s.run === 'node tests/perf/profile-desktop.mjs ${{ matrix.view }}'))
   assert.ok(job.steps.some(s => s.with?.path === 'profile-${{ matrix.view }}.json'))
 })
+
+test('the Keeper candidate and captures stay isolated from release checks', () => {
+  const job = jobs['keeper-review']
+  assert.ok(job.if.includes("github.event_name == 'pull_request'"))
+  assert.ok(job.if.includes('github.event.pull_request.head.repo.full_name == github.repository'))
+  assert.ok(job.if.includes('[keeper review]'))
+  assert.deepEqual(job.strategy.matrix.review, ['budget','zoom'])
+  assert.equal(job.needs, 'check')
+  for (const [key, other] of Object.entries(jobs)) {
+    if (key !== 'keeper-review') assert.ok(!JSON.stringify(other).includes('keeper-review.patch'))
+  }
+})

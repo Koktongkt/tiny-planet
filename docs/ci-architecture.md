@@ -162,6 +162,8 @@ The profiler builds a separate production bundle with readable component names a
 
 Each `draw-profile-<view>` artifact contains ten consecutive complete frames, including shadow refreshes. For each real draw, the profiler records the change in Three.js counters, component ancestry, instance count, material, actor and pass. Frame totals must match the published counters. Category names are estimates from the component path and batch metadata. Check mixed groups in the raw rows. Outlines and shadow draws are separate columns within each category. Compare ordinary and refresh frames separately.
 
+The draft-only `[keeper review]` marker runs the unmodified desktop Orbit budget and a second browser capture in independent checkouts. Each applies `tests/perf/keeper-review.patch` locally and builds a separate preview. Only the capture preview enables frame readback. Its paired frames reuse the same camera, wind and simulation state. When the original mesh is already active, only one PNG is saved except for the control pairs. Neither job updates the shared build.
+
 ### Full release checks on a pull request
 
 Include `[full regression]` in the description of a same-repository PR before opening it or pushing the next commit. This runs all smoke shards, all render views, four mobile memory suites and an installed Chromium app check in addition to ordinary PR checks. Editing the description alone does not start a run. The installation uses a disposable browser profile. The test checks standalone display mode, field registrations and station panels in the production build. Safari and iOS Home Screen checks still require a device.
