@@ -24,6 +24,9 @@ export const files = {
   yui: () => import('./yui.js'),
   genji: () => import('./genji.js'),
   'miller girl': () => import('./suzu.js'),
+  mitsuki: () => import('./mitsuki.js'),
+  koharu: () => import('./koharu.js'),
+  masaru: () => import('./masaru.js'),
 }
 const ready = {}
 export const chatsOf = key => ready[key]

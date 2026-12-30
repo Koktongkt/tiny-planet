@@ -16,6 +16,15 @@
   "board": "board, at -0.1911 0.0173 0.9814, turned 0.8323 -0.5417 0.1178",
   "home": "home, at -0.5640 -0.2132 0.7978, turned -0.5102 -0.5914 -0.6244"
  },
+ "chance": {
+  "mayDo": [
+   "soroban 24s at counter or ledger",
+   "sweets 21s at counter or stock or wrap",
+   "tins 15s at stock or counter",
+   "spintop 24s at front or watch or sweep or board"
+  ],
+  "all": "ea908de"
+ },
  "days": {
   "dry": {
    "rolled": 840,

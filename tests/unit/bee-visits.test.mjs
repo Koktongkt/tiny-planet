@@ -6,7 +6,7 @@ import {FARM_BLOCKERS} from '../../src/beefarm/layout.js'
 import {actors,addBlockers,insideBlocker,clearBlockers} from '../../src/world/blockers.js'
 import {slotPoint,SLOTS,spot,marketObstacles,slotColliders,crossesMarketFence} from '../../src/world/square.js'
 import {entersWater} from '../../src/world/playerWater.js'
-import {dailyWalker} from '../../src/beefarm/daily.js'
+import {dailyWalker,roundOf} from '../../src/beefarm/daily.js'
 import {visits,outingDay,playPartner,playSession} from '../../src/beefarm/visits.js'
 
 test.before(()=>{
@@ -71,7 +71,9 @@ test('one delivery and play round, then both resume work without repeats on remo
   const {actions}=simulate(t,records,1,friend)
   for(const id of ['delivery','outing','play'])assert.equal(actions.filter(x=>x===id).length,1,id)
   assert.equal(records[0].delivered,1)
-  assert.ok(actions.indexOf('B2')>actions.indexOf('delivery')&&actions.indexOf('C6')>actions.indexOf('play'))
+  // Each goes on with the next job of that day's round.
+  const next=i=>roundOf('day',i,1)[1].id
+  assert.ok(actions.indexOf(next(0))>actions.indexOf('delivery')&&actions.indexOf(next(1))>actions.indexOf('play'))
   assert.equal(friend.playCue,undefined)
   assert.ok(!simulate(t,records,1,friend).actions.some(a=>['delivery','outing','play'].includes(a)))
 })
@@ -126,7 +128,9 @@ test('full trips with occupied vendor positions and Momo keep every footprint se
     const hosts=stands()
     const {actions}=simulate(t,[{},{}],day,momo(),Infinity,hosts)
     for(const id of actions)seen.add(id)
-    assert.ok(actions.includes('B2')&&actions.includes('C6'))
+    // Both are back at work after the trip, whatever the order of that day's round.
+    const back=actions.slice(actions.findLastIndex(id=>!/^[BC]\d/.test(id))+1)
+    assert.ok(back.some(id=>id[0]==='B')&&(!outingDay(day,true)||back.some(id=>id[0]==='C')),day+' '+actions)
     assert.ok(hosts.every(h=>!h.beeGuest))
   }
   for(const stop of counters)assert.ok(seen.has(stop.id),stop.id)

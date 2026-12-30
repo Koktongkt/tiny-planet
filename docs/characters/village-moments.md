@@ -4,7 +4,8 @@ A villager's day says where they are. A moment is something small they do **ther
 feeds the sparrows, Tanabe squints at an address. Moments never send anybody anywhere, so nobody else's day can change.
 So far the nine villagers of the square and the road have them, the forest's three (Granny Ume, Natsu and Momo),
 the seven of the harbour and the lake (Gonta, Oharu, Mina, Kenta, Jiro, Nagi and Mio),
-and the five of the farm and the mill: Tetsuo, Sachi, Yui, Genji and Suzu.
+the five of the farm and the mill (Tetsuo, Sachi, Yui, Genji and Suzu),
+and the bee farm's two and the shopkeeper: Mitsuki, Koharu and Masaru.
 Sota and Ren have [their daybook](daybook.md).
 
 | Part | File |
@@ -14,7 +15,7 @@ Sota and Ren have [their daybook](daybook.md).
 | What stands in its place on a stall until it is taken up | [`src/world/StallKeep.jsx`](../../src/world/StallKeep.jsx), [`CoolingRack.jsx`](../../src/world/CoolingRack.jsx) |
 | The stalls' stools | [`src/world/stallStools.js`](../../src/world/stallStools.js), drawn in [`market.js`](../../src/props/items/market.js), sat on with `onStool` in [`src/npc/spots.js`](../../src/npc/spots.js) |
 | Ume's mortar on her workbench until she takes it up | [`src/world/ForestKeep.jsx`](../../src/world/ForestKeep.jsx) |
-| The farmers' lunch box, basket and hat, and the mill's loaf, sieve and kite, until they are taken up | [`src/world/FarmKeep.jsx`](../../src/world/FarmKeep.jsx) |
+| The farmers' lunch box, basket and hat, the mill's loaf, sieve and kite, the smoker, honey pot and bee costume at the bee farm, and the shop's abacus, sweets and tins, until they are taken up | [`src/world/FarmKeep.jsx`](../../src/world/FarmKeep.jsx) |
 | A rod or a fisherman's gear that stays where it was laid while its owner turns | [`src/characters/rig/setDown.js`](../../src/characters/rig/setDown.js), used by [`ChibiGonta.jsx`](../../src/characters/villagers/ChibiGonta.jsx) and [`Pilot.jsx`](../../src/characters/rig/Pilot.jsx) |
 | The poses and their movement | [`src/characters/rig/villagePoses.js`](../../src/characters/rig/villagePoses.js), on the shared [`poseLayer.js`](../../src/characters/rig/poseLayer.js) |
 | What they hold | [`src/characters/rig/villageItems.js`](../../src/characters/rig/villageItems.js) |
@@ -123,6 +124,27 @@ All 20 as pictured, chosen on 30 December 2026.
 - Yui finishes hers before she trots after her parents (`yuiFamily.js`). A hand held out to her, a lesson or a twirl goes first.
 - The kite stays indoors in the rain, and lunch, weaving, the cradle and the hat keep to the daytime.
 
+### The bee farm and the general store
+All 12 as pictured, chosen on 30 December 2026.
+
+| | Usual | Now and then | Rare |
+|---|---|---|---|
+| Mitsuki | puffs the `smoker` by a hive, tastes one `honeydrop` | a bee sits on her nose (`nosebee`) | the bees fly her a heart (`beeheart`) |
+| Koharu | the `beedance`, her bag's `finds` | `sticky` hands with petals on them | buzzes about in her `beesuit` |
+| Masaru | clicks the `soroban`, tests the `sweets` | a tower of `tins` | the `spintop` champion |
+
+- KT asked that the bees in a pose be "the same bee in the bee farm". There is one set of bees
+  ([`bees.js`](../../src/beefarm/bees.js)). A pose asks for one with `h.bee(i, bone, x, y, z, yaw)`, the nearest free bee
+  flies over, and it goes back to its flowers after. So those moments only come by day and in the dry (`bees` in
+  `moments.js`), when the bees are out. See [Bee farm](../bee-farm.md).
+- These three have their own walkers (`LOCALS` in `neighbours.js`), not the village's. They only have a moment **between
+  two jobs**: `st.spare` names the job just done while nothing else is waiting, and the next job waits until the moment
+  is over. Trips to the square, visits, shared scenes, customers, Pip and the honey delivery go first, and closing time is kept.
+- Their things have a home (`FarmKeep.jsx`): the smoker and the honey pot at the back of the honey table, Koharu's bee
+  costume on the orchard ladder, the abacus and the sweet jar on the shop counter, and the tins in a row on the top shelf
+  where three painted jars stood. The acorn, the button and the feather come out of her bee bag, the top out of his apron.
+- What stands still is merged into two draws each (`still`), however many beads it has.
+
 ## How chance picks
 - The village clock is cut into pieces of 24 minutes, one real minute each. In each piece a villager may do one thing
   that suits the place, the hour and the weather. The rest of the time they keep to their habits.
@@ -130,7 +152,7 @@ All 20 as pictured, chosen on 30 December 2026.
   running. A `slip` has one chance in ten and never comes twice in a row.
 - `rare`: at most one villager in each part of the village has a rare moment on a day, within three hours of it, so a
   player who is there gets to see it. Many days have none. The parts are the lists in `rares`: square, road and forest,
-  then harbour and lake, then farm and mill. Each part draws on its own, so a new part changes nobody's days in the others.
+  then harbour and lake, then farm and mill, then bee farm and store. Each part draws on its own, so a new part changes nobody's days in the others.
 - `carry` is for the road: the same thing in her arms for 150 minutes, put down where she stops.
 - The answer depends only on the villager, the day and the minute. A reload changes nothing and nothing is saved.
 - Talking holds the moment. The clumsy ones (`alone` in `moment.js`: `doze`, `burnt`, `pail`, `hooked` and so on) are over as soon as she says

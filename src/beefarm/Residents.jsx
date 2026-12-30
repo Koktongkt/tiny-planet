@@ -19,6 +19,7 @@ import {makeSignature,signatures} from '../animation/beeSignatures.js'
 import {pairedMotion} from '../animation/beeTogether.js'
 import {gathering} from './gathering.js'
 import {farmCompany} from './company.js'
+import {SLOTS,callBee} from './bees.js'
 import {companyMotion} from '../animation/beeCompany.js'
 import {familyClock} from './together.js'
 import {dailyWalker} from './daily.js'
@@ -32,6 +33,9 @@ const topics={
   C1:'bee',C2:'flowers',C3:'flowers',C7:'bench',C8:'bee',C9:'flowers',
   F6:'pip',F7:'pip',F8:'pip',G6:'bee',G9:'bench',delivery:'delivery'
 }
+// Where they are between two jobs, for the small things that happen by chance (npc/moments.js)
+const spares={B1:'hive',B6:'hive',B2:'honey',B5:'honey',B3:'flowers',B4:'breeze',B7:'breeze',
+  C1:'bee',C8:'bee',C2:'flowers',C9:'flowers',C3:'flowers',C4:'bag',C5:'skip',C10:'skip',C6:'fruit'}
 function resident(kid){
   const record=records[Number(kid)]
   const walk=dailyWalker(kid,record),obj=new Group()
@@ -41,10 +45,11 @@ function resident(kid){
   const local=makeLocal(npc)
   walk.connect(npc)
   const gaze=new Vector3(),front=new Vector3()
-  let chatTime=0
+  let chatTime=0,turned=false
   const refs={visitor:new Group(),flower:makeProp('vegFlower',{pal:{petal:'#ff9785'}}),bloom:new Group()}
   const {visitor,flower,bloom}=refs
-  const bee=makeProp('honey-bee'),props=new Group()
+  // Only a mark: one of the farm's own bees flies there (bees.js).
+  const bee=new Group(),props=new Group(),beeAt=new Vector3(),beeWay=new Vector3()
   visitor.add(bee)
   flower.add(bloom);bloom.position.y=.062
   flower.scale.setScalar(kid?1.12:1.5)
@@ -81,6 +86,7 @@ function resident(kid){
     const {n,face,id,time:t,mode}=walk
     npc.ready=obj.visible=mode!=='inside'
     if(!talking)npc.stage=topics[id]||(walk.trip?'market':undefined)
+    st.spare=mode==='rest'&&!walk.trip&&!moment&&visit?.index!==Number(kid)&&spares[id]||null
     const seated=mode==='perform'&&(id==='B8'||id==='C7')
     const action=!talking&&mode==='perform'&&!walk.trip?id:''
     if(!kid&&TALK.keeper){
@@ -100,11 +106,19 @@ function resident(kid){
     // Face the player independently of the saved route heading.
     const player=window.__player?.n
     if(talking&&!seated&&player){
-      if(!chatTime)front.copy(face)
       gaze.copy(player).projectOnPlane(n).normalize()
-      const angle=front.angleTo(gaze)
-      front.applyAxisAngle(n,Math.min(angle,dt*4)*(side.crossVectors(front,gaze).dot(n)<0?-1:1))
-    }else front.copy(face)
+      turned=true
+    }else{
+      gaze.copy(face)
+      st.turnFor?.(gaze)
+      gaze.projectOnPlane(n).normalize()
+      if(st.hobby)turned=true
+    }
+    // Round to her and back again on their feet, never in one jump. The walk goes on from the way they are turned.
+    if(turned&&!talking&&!st.hobby&&(mode==='walk'||mode==='rest')){face.copy(front).projectOnPlane(n).normalize();gaze.copy(face);turned=false}
+    const angle=front.angleTo(gaze)
+    if(turned&&!seated&&angle>.02)front.projectOnPlane(n).normalize().applyAxisAngle(n,Math.min(angle,dt*4)*(side.crossVectors(front,gaze).dot(n)<0?-1:1))
+    else{front.copy(gaze);if(!talking&&!st.hobby)turned=false}
     chatTime=talking?chatTime+dt:0
     // The shared layers: noticing, making way, weather, bumps. Signatures,
     // paired moments and visits are authored and keep the pose (st.scene).
@@ -159,7 +173,15 @@ function resident(kid){
       stepBee(st,dt,d,n,face,{weather:WEATHER.kind})
     }
   }
-  return {st,walk,refs,props,update,npc,local}
+  // One of the farm's bees to wherever a scene has set its mark, or to where a small moment asks for one.
+  const call=(slot,node)=>callBee(slot,node.localToWorld(beeAt),beeWay.transformDirection(node.matrixWorld))
+  st.bee=(i,root,x,y,z,yaw=0)=>{beeAt.set(x,y,z);beeWay.set(Math.sin(yaw),0,Math.cos(yaw));call(SLOTS[key]+i,root)}
+  const visit=()=>{
+    if(!obj.visible||!visitor.visible||!bee.visible)return
+    beeAt.setScalar(0);beeWay.set(0,0,1)
+    call(SLOTS.visitor+Number(kid),visitor)
+  }
+  return {st,walk,refs,props,update,npc,local,visit}
 }
 function Local({a,kid=false}){
   const {st,refs,props,walk}=a
@@ -202,6 +224,7 @@ export default function Residents(){
     mother.update(dt,moment,motion.steps[0],visit,dist[0])
     child.update(dt,moment,motion.steps[1],visit,dist[1])
     motion.prepare(moment)
+    mother.visit();child.visit()
   },-2)
   return <>
     <Local a={mother}/><Local a={child} kid/>

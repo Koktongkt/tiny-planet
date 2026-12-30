@@ -17,12 +17,13 @@ import { poseLayer } from './poseLayer.js'
 import { villageItems, villagePoses } from './villagePoses.js'
 export { setDown } from './setDown.js' // from here, so that it shares this file's download
 
-const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan', 'jig', 'twirl', 'sneeze', 'pirate', 'slippery', 'pail', 'bigfish', 'weed', 'cloud', 'dizzy', 'strong']) // left out when motion is reduced
-const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase', 'sneeze', 'jig', 'yawn', 'twirl', 'nod', 'pail', 'hooked', 'slippery', 'weed', 'cloud', 'dizzy']) // over as soon as somebody talks to them
+const lively = new Set(['bowls', 'bear', 'burnt', 'chase', 'puff', 'fan', 'jig', 'twirl', 'sneeze', 'pirate', 'slippery', 'pail', 'bigfish', 'weed', 'cloud', 'dizzy', 'strong', 'beedance', 'beesuit', 'tins']) // left out when motion is reduced
+const alone = new Set(['doze', 'burnt', 'sock', 'squint', 'chase', 'sneeze', 'jig', 'yawn', 'twirl', 'nod', 'pail', 'hooked', 'slippery', 'weed', 'cloud', 'dizzy', 'tins']) // over as soon as somebody talks to them
 const carried = new Set(['laundry', 'groceries', 'parcel', 'read'])
 // They mostly look out to sea, in at a stall or down at their work. These they turn round for, a little past her, so that they can be seen.
 const shown = new Set(['flask', 'gull', 'boot', 'bigfish', 'hawk', 'dry', 'octopus', 'cat', 'chart', 'bottle', 'tangle', 'crab', 'boat', 'pail', 'pirate', 'flies', 'dragonfly', 'flute',
-  'sharpen', 'frog', 'crow', 'sing', 'ducklings', 'snail', 'cradle', 'hat', 'choir', 'cloud', 'strong', 'listen', 'kite', 'dizzy', 'ghost'])
+  'sharpen', 'frog', 'crow', 'sing', 'ducklings', 'snail', 'cradle', 'hat', 'choir', 'cloud', 'strong', 'listen', 'kite', 'dizzy', 'ghost',
+  'smoker', 'honeydrop', 'nosebee', 'beeheart', 'beedance', 'finds', 'sticky', 'beesuit'])
 const own = { Aiko: 'lakeside-gear', Kenta: 'dockCoil' } // what they always carry, put away meanwhile
 const seen = 9 // units: further off is over the horizon, where nobody would see it
 // Ume turns from her bench to the path with the mortar, so that what she does is seen. The walker does the turning.
@@ -47,6 +48,7 @@ const besideMomo = (npc, wet) => {
   return forestSlot(npc.key, dayFromPhase(a), periodAt(a), a, wet)?.stage || 'stand'
 }
 const stageOf = (npc, st, wet) => {
+  if (st.local) return st.spare || 'busy' // Masaru and the bee family keep their own clock: between two jobs they say where they are
   if (st.move > .12) return 'walk'
   if (npc.w.follow) return besideMomo(npc, wet)
   if (npc.w.mode !== 'path') return st.act ? npc.stage : 'walk' // the stage is where they are bound for until they get there
@@ -67,18 +69,20 @@ export function installMoments(st, name, reduced = false) {
     basket = null
   }
   const start = (pose, secs, stage, key) => {
+    hobby.bee = st.bee // the farm's own bees come when a pose asks for them (beefarm/bees.js)
     now = { secs, stage, key }; hobby.pose = pose; hobby.t = 0; st.hobby = hobby; if (pose === 'grind') st.woodCue = outward
     turn = shown.has(pose) && st.act !== 'sit' ? towardHer(npc.n, fore) : null
     st.dally = stage === 'pause' && !carried.has(pose) // the round waits, as any other stop does
     if (name === 'Hana' && st.life) { basket = !!st.life.basket; st.life.basket = false }
   }
   st.stepIdle = (dt, busy, near, stage, daylight) => {
-    npc ??= window.__npcs?.find(o => o.st === st)
+    npc ??= st.local ?? window.__npcs?.find(o => o.st === st)
     const a = window.__rot?.a
+    st.clock = (st.clock || 0) + dt
     if (!npc || a == null) return under?.(dt, busy, near, stage, daylight)
     const talking = !!npc.w.talking, wet = /rain|drizzle|storm/.test(WEATHER.kind), here = stageOf(npc, st, wet), pinned = window.__moment?.[name]
     const her = window.__player?.n, unseen = VIEW.mode === 'orbit' || her && npc.n && npc.n.distanceTo(her) * R > seen + (now ? 3 : 0)
-    const taken = unseen || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || st.quayCrate || st.fetching || st.fishAction || st.serving || st.familyLink || st.act === 'yuiTwirl' || npc.childStop?.escort || npc.childStop?.familyAct || st.holdBale || st.cart || gull(st) || npc.trip && !npc.w.leads || npc.w.event || st.woodCue && st.woodCue !== outward // Momo is on a trip all day: it only means that his sister follows
+    const taken = unseen || st.local && !st.spare || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || st.quayCrate || st.fetching || st.fishAction || st.serving || st.familyLink || st.act === 'yuiTwirl' || npc.childStop?.escort || npc.childStop?.familyAct || st.holdBale || st.cart || gull(st) || npc.trip && !npc.w.leads || npc.w.event || st.woodCue && st.woodCue !== outward // Momo is on a trip all day: it only means that his sister follows
     if (now) {
       if (!talking || hobby.t < 3) hobby.t += dt * (reduced ? .5 : 1)
       hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking; hobby.wet = wet
@@ -92,7 +96,7 @@ export function installMoments(st, name, reduced = false) {
       still = here === now?.stage || here === last?.here ? still + dt : 0; (last ??= {}).here = here
       const day = dayFromPhase(a), minute = minuteAt(a)
       if (pinned) { if (poses[pinned]?.pose && !greeting(st)) start(pinned, 1e4, here, 'pinned') }
-      else if (still > (here === 'pause' || here === 'walk' ? .3 : settle) && !(busy && here !== 'walk') && !greeting(st)) {
+      else if (still > (here === 'pause' || here === 'walk' ? .3 : st.local ? .7 : settle) && !(busy && here !== 'walk') && !greeting(st)) {
         const m = momentAt(npc.key, day, minute, here, wet), key = m && m.kind + day + ':' + m.slot
         const load = !m && (here === 'pause' || here === 'walk' && !near) && carrying(npc.key, day, minute, wet)
         if (m && last.key !== key && !(reduced && lively.has(m.pose))) { last.key = key; start(m.pose, m.secs, here, key) }

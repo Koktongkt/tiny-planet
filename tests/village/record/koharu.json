@@ -1,6 +1,15 @@
 {
  "villager": "koharu",
  "name": "Koharu",
+ "chance": {
+  "mayDo": [
+   "beedance 18s at bee or skip or flowers {\"dry\":true,\"to\":720}",
+   "finds 24s at bag or flowers or fruit",
+   "sticky 15s at fruit or bag or bee",
+   "beesuit 22s at bee or skip or flowers or bag {\"dry\":true,\"to\":720}"
+  ],
+  "all": "edba094"
+ },
  "days": {
   "dry": {
    "rolled": 840,

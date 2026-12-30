@@ -15,6 +15,7 @@ import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { SWAY } from '../world/vegLayer.js'
 import { TreeSet } from '../world/TreeSet.jsx'
 import { wildflowers, flowerDetail } from '../world/MeadowField.jsx'
+import { FarmKeep } from '../world/FarmKeep.jsx'
 import { farmFlowers, farmTufts, meadowEdge } from './planting.js'
 import { BeeLife } from './BeeLife.jsx'
 import { TreeShake } from './TreeShake.jsx'
@@ -85,5 +86,5 @@ export default function BeeFarm() {
   useEffect(() => { ground.traverse(m => { m.castShadow = false }) }, [ground]) // after <OutdoorScenery> has switched its children on
   return <>
     <React.Suspense fallback={null}>{FamilyReview ? <FamilyReview /> : <NearbyFamily />}</React.Suspense>
-    <primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
+    <primitive object={yard} /><primitive object={ground} /><primitive object={cottage} /><group ref={trees}>{SETS.map(([id, items]) => <TreeSet key={id} id={id} items={items} />)}</group><FarmKeep at="bees" /><TreeShake trees={trees} /><FarmWork /><Plants /><Flowers /><BeeLife /></>
 }
