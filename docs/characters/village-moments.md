@@ -110,7 +110,7 @@ All 20 as pictured, chosen on 30 December 2026.
 | Sachi | `sing`s to a seedling, `weave`s a basket | a `weed` that lets go all at once | `ducklings` that followed her |
 | Yui | a `snail` on a leaf, cat's `cradle` | Papa's big `hat` | conducts the frog `choir` |
 | Genji | a warm `loaf` on the bench, the `sieve` | pats a sack, and the `cloud` makes him sneeze | `strong`: a sack on his head, no hands |
-| Suzu | eyes shut to `listen` to the sails, or to the rain on the porch, a `kite` | spins like the sails until she is `dizzy` | the `ghost` of the mill, in a flour sack |
+| Suzu | eyes shut to `listen` to the sails, in the rain from the porch, a `kite` | spins like the sails until she is `dizzy` | the `ghost` of the mill, in a flour sack |
 
 - Their things have a home (`FarmKeep.jsx`). The lunch box and the half-woven basket are on the hut bench and the hat hangs
   on its wall. The loaf is on the stump beside the two cups, the sieve on the mill table and the kite against the mill bench.
