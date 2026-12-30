@@ -12,7 +12,9 @@ import { addSwarm } from '../world/liveFlies.js'
 import { eveningGlow, softHalo } from '../world/softGlow.js'
 import { ARCH_LAMPS, LANTERN_GLASS, LANTERN_DROP } from '../props/items/beefarm.js'
 import { beesAwake } from './rhythm.js'
-import { HOUSE, HIVES, NESTS, ARCH, frame, pt } from './layout.js'
+import { BEE_SIZE, answerCalls, beeAt, calls, colony } from './bees.js'
+import { farmFlowers } from './planting.js'
+import { HOUSE, ARCH, frame, pt } from './layout.js'
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), ss = THREE.MathUtils.smoothstep
 // bees and fireflies roam inside this sphere, so they are skipped when the whole farm is out of view
@@ -66,20 +68,22 @@ function Fireflies() { // the meadow's fireflies, a small group of their own ove
   return <><instancedMesh ref={core} args={[FF, mats.core, CAP]} /><instancedMesh ref={halo} args={[FF, mats.halo, CAP]} renderOrder={4} /></>
 }
 
-const _m = new THREE.Matrix4(), _x = V(0, 0, 0), _f = V(0, 0, 0), _q = V(0, 0, 0)
-function Bees() { // three to a hive or nest: out over the flowers and back to the door; all in by dusk, and in the rain
+const _m = new THREE.Matrix4(), _x = V(0, 0, 0), _f = V(0, 0, 0), _q = V(0, 0, 0), _t = V(0, 0, 0)
+function Bees() { // from flower to flower and home (bees.js); all in by dusk, and in the rain
   const body = useRef(), ink = useRef()
-  const { bees, geo } = useMemo(() => { const parts = makeProp('honey-bee').children.filter(m => m.isMesh), bees = [], r = mulberry32(3131)
-    const from = (x, y, h, dx, dy, n) => { const c = pt(x, y), e = pt(x + dx, y + dy).sub(c).normalize(), s = c.clone().cross(e); for (let i = 0; i < n; i++) bees.push({ base: c.clone().multiplyScalar(R + height(c)), n: c, e, s, h, ph: r() * 40, sp: .5 + r() * .35, far: .28 + r() * .4, w: .16 + r() * .24, up: .1 + r() * .2, k: 1.05 + r() * .25 }) }
-    for (const h of HIVES) from(h.x + .17, h.y - .06, .2, 1, -.3, 4)
-    for (const t of NESTS) from(t.x + t.dx * .2, t.y + t.dy * .2, .5, t.dx, t.dy, 3)
-    return { bees, geo: { body: parts[0], ink: parts.find(m => m.userData.outline) } } }, [])
-  const at = (b, t, out) => { const a = t * b.sp + b.ph, go = .5 - .5 * Math.cos(a); return out.copy(b.base).addScaledVector(b.e, b.far * go).addScaledVector(b.s, b.w * Math.sin(a * 2) * go + .012 * Math.sin(t * 9 + b.ph)).addScaledVector(b.n, b.h + b.up * Math.sin(a) * go + .012 * Math.sin(t * 13 + b.ph)) }
+  const { bees, geo } = useMemo(() => { const parts = makeProp('honey-bee').children.filter(m => m.isMesh); return { bees: colony(farmFlowers()).map(b => ({ ...b, was: V(0, 0, 0), way: b.e.clone(), out: 0 })), geo: { body: parts[0], ink: parts.find(m => m.userData.outline) } } }, [])
   useEffect(() => { bound(body.current); bound(ink.current) }, [])
-  useFrame(({ clock }) => { const m = body.current, l = ink.current; if (!m) return; const awake = beesAwake(T); m.visible = l.visible = awake > .03; if (!m.visible) return
+  useFrame(({ clock }, delta) => { const m = body.current, l = ink.current; if (!m) return; const awake = beesAwake(T), dt = Math.min(delta, .1); m.visible = l.visible = awake > .03; if (!m.visible) return
     const t = clock.elapsedTime
-    bees.forEach((b, i) => { at(b, t, _p); at(b, t + .06, _q); _f.copy(_q).sub(_p).addScaledVector(b.n, -_f.dot(b.n)).normalize(); _x.crossVectors(b.n, _f).normalize(); _f.crossVectors(_x, b.n); const s = 1.25 * b.k * awake
-      _m.makeBasis(_x, b.n, _f).scale(_q.set(s, s, s)).setPosition(_p); m.setMatrixAt(i, _m); l.setMatrixAt(i, _m) })
+    answerCalls(dt, bees.length, (i, out) => beeAt(bees[i], t, out))
+    bees.forEach((b, i) => { let out = beeAt(b, t, _p)
+      const c = calls.find(c => c.bee === i); if (c) { const k = ss(c.w, 0, 1); _t.copy(c.at); m.worldToLocal(_t); _p.lerp(_t, k).addScaledVector(b.n, .1 * Math.sin(Math.PI * k)); out = Math.max(out, Math.min(1, c.w * 4)) }
+      // it looks where it is flying, or the way it was asked to, and only turns so fast
+      _f.copy(_p).sub(b.was); const step = _f.length(); b.was.copy(_p)
+      if (c?.w === 1) _f.copy(c.way).transformDirection(_m.copy(m.matrixWorld).invert()); else if (step < .02 * dt || step > .5) _f.copy(b.way)
+      _f.addScaledVector(b.n, -_f.dot(b.n)).normalize(); b.way.lerp(_f, 1 - Math.exp(-9 * dt)); b.way.addScaledVector(b.n, -b.way.dot(b.n)); if (b.way.lengthSq() < 1e-6) b.way.copy(b.e); b.way.normalize()
+      _x.crossVectors(b.n, b.way); const s = BEE_SIZE * b.k * awake * Math.max(.001, out)
+      _m.makeBasis(_x, b.n, b.way).scale(_q.set(s, s, s)).setPosition(_p); m.setMatrixAt(i, _m); l.setMatrixAt(i, _m) })
     m.instanceMatrix.needsUpdate = l.instanceMatrix.needsUpdate = true })
   return <><instancedMesh ref={body} args={[geo.body.geometry, geo.body.material, bees.length]} /><instancedMesh ref={ink} args={[geo.ink.geometry, geo.ink.material, bees.length]} /></>
 }

@@ -7,7 +7,7 @@ import { arm, crouch, hold, HUG, lerp, put } from './poseLayer.js'
 import * as I from './villageItems.js'
 import { Vector3 } from 'three'
 import { smooth } from '../../animation/hobby.js'
-import { CARVE, CHOIR, CLICK, FLUTTER, GRIND, HOP, POUR, RUB, SIFT, SLURP, SNORE, STEP, TOSS, TOWER, WHISK, beat, between, blowing, dealing, eating, grinding, growling, loop, pouring, rubbing, sifting, singing, sipping, tossing, turning, whisking } from '../../animation/moments.js'
+import { BEAD, CARVE, CHOIR, CLICK, FLUTTER, GRIND, HOP, POUR, RUB, SIFT, SLURP, SNORE, STEP, TOSS, TOWER, WHISK, beat, between, blowing, counting, dealing, eating, grinding, growling, loop, pouring, rubbing, sifting, singing, sipping, tossing, turning, whisking } from '../../animation/moments.js'
 
 const { sin, cos, PI, max, min, abs } = Math
 const SEAT = 0.085
@@ -572,6 +572,84 @@ export const villagePoses = {
         put(ghostsack, 0, S.headC.y + 0.04, 0.008, 0.02 - 0.05 * boo, 0.08 * w, 0.06 * w); ghostsack.scale.set(0.15, 0.152, 0.168)
         chest(B, 0.05 - 0.1 * boo, 0, 0.04 * w); head(B, h, 0, 0.08 * w, 0.06 * w); B.root.position.y += 0.014 * abs(sin(t * 7)) * boo
         for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, lerp(-1.1, -1.55, boo) + 0.08 * w * s, lerp(0.35, 0.75, boo), lerp(-0.7, -0.95, boo), lerp(-0.1, 0.2, boo)) } },
+  },
+  // The bee farm and the general store
+  Mitsuki: {
+    // two slow puffs, and nobody at home minds
+    smoker: { items: ['smoker', 'puffs'], face: h => ({ mood: loop(h.t, 5) > 3.4 ? 'happy' : 'focus', gy: -0.25, gx: 0.3 }),
+      pose(B, S, { smoker, puffs }, h) { const { t } = h, sq = beat(t, 0.5 + 5 * Math.floor(t / 5), 0.8) + beat(t, 1.7 + 5 * Math.floor(t / 5), 0.8), y = S.chestY - 0.012
+        put(smoker, 0.012, y, 0.158, 0.12, 0.5, -0.12); smoker.scale.setScalar(1.12); puffs.position.set(0.045, y + 0.075, 0.18)
+        puffs.children.forEach((c, i) => { const k = loop(t * 0.4 + i / 6, 1); c.position.set(0.15 * k + 0.012 * sin(k * 8 + i), 0.13 * k, 0.04 * k); show(c, (0.7 + 2.1 * k) * min(1, 6 * k) * (1 - k * k)) })
+        chest(B, 0.05); head(B, h, 0.1, 0.1, 0.06); hold(B, S, 'R', smoker, 0.02, -0.014, 0.012, HUG); hold(B, S, 'L', smoker, -0.012, -0.004, -0.045 + 0.006 * sq, HUG) } },
+    // one drop, to be sure
+    honeydrop: { items: ['honeypot', 'dipper', 'thread'], face: h => loop(h.t, 7) > 4.2 ? { mood: 'laugh', shut: 1, blush: 1 } : { mood: 'happy', gy: -0.25 },
+      pose(B, S, { honeypot, dipper, thread }, h) { const { t } = h, k = loop(t, 7), up = between(k, 0.6, 3.4, 0.6), sip = between(k, 4, 6.4, 0.45), y = S.bellyY + 0.03
+        put(honeypot, -0.022, y, 0.148, 0.05, 0.1, 0); const dx = lerp(lerp(-0.018, 0.012, up), 0.016, sip), dy = lerp(lerp(y + 0.034, y + 0.105, up), mouth(S) - 0.036, sip), dz = lerp(0.15, face(S) + 0.012, sip)
+        put(dipper, dx, dy, dz, lerp(-0.1, 0.35, sip), 0, lerp(-0.35, -1.15, max(up, sip))); const len = max(0.001, dy - 0.012 - y - 0.024)
+        thread.position.set(dx, dy - 0.012, dz); thread.scale.set(1, len, 1); thread.visible = up > 0.1 && sip < 0.1
+        chest(B, 0.03); head(B, h, 0.12 - 0.08 * sip, -0.05, 0.06 + 0.05 * sip); hold(B, S, 'R', dipper, 0, 0.066, 0, HUG); hold(B, S, 'L', honeypot, -0.034, -0.008, 0.006, HUG) } },
+    // hold very still. It is only looking for a flower
+    nosebee: { face: h => h.t < 5.5 ? { mood: 'focus', gx: 0, gy: -0.7, cross: 1 } : { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, _, h) { const { t } = h, on = smooth((t - 0.2) / 1.1), off = smooth((t - 5.6) / 1.6), a = 1 - on + off
+        if (t < 7.4) h.bee?.(0, B.head, 0.16 * a * sin(t * 2.2), S.headC.y - B.head.userData.rest.y - 0.026 + 0.09 * a + 0.03 * a * sin(t * 5), face(S) + 0.016 + 0.03 * a, PI + 0.6 * a * sin(t * 2))
+        const still = on * (1 - off); chest(B, -0.05 * still); head(B, h, -0.07 * still, 0, 0.015 * sin(t * 13) * still)
+        for (const K of ['R', 'L']) arm(B, K, -0.75 * still - 0.15, 0.5 + 0.35 * still, -1.15 * still - 0.25, 0.15 + 0.4 * still) } },
+    // she has never told anybody that they do this
+    beeheart: { face: h => ({ mood: 'laugh', gy: 0.6, blush: 1 }),
+      pose(B, S, _, h) { const { t } = h, form = smooth((t - 0.6) / 2.4), y = S.headC.y + S.headR.y + 0.25
+        for (let i = 0; i < 14; i++) { const a = 2 * PI * (i / 14 + t * 0.045), u = 0.0072 * 16 * sin(a) ** 3, v = 0.0072 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)), w = t * 1.7 + i * 2.4
+          h.bee?.(i, B.root, lerp(0.26 * sin(w), u, form), y + lerp(-0.12 + 0.1 * sin(w * 1.3), v, form) + 0.004 * sin(t * 9 + i), lerp(0.16 * cos(w), 0.02, form), lerp(w, cos(a) > 0 === sin(a) > 0 ? 1.3 : -1.3, form)) }
+        chest(B, -0.08); head(B, h, -0.26, 0, 0.05 * sin(t * 1.1)); for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, -1.0 - 0.06 * sin(t * 1.3), 0.45, -1.35, -0.45 + 0.04 * s * sin(t * 1.3)) } },
+  },
+  Koharu: {
+    // left, left, wiggle. That means: flowers by the gate
+    beedance: { face: h => ({ mood: 'laugh', shut: loop(h.t, 3) > 2 ? 1 : 0 }),
+      pose(B, S, _, h) { const { t } = h, w = sin(t * 9), g = sin(t * 1.6), f = abs(sin(t * 14))
+        crouch(B, S, 0.3 + 0.05 * abs(w), 0.12 * w); chest(B, 0.18, 0.2 * g, 0.12 * w); head(B, h, -0.16, 0, -0.1 * w); B.root.position.x = 0.016 * w; B.root.rotation.y = 0.4 * g
+        for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, 0.55, 0.95 + 0.28 * f, -0.75, -0.35 + 0.1 * s * w)
+        for (const s of [-1, 1]) h.bee?.((s + 1) / 2, B.root, s * 0.165 + 0.02 * w, S.headC.y + 0.045 + 0.02 * sin(t * 3 + s), 0.05, 0.5 * g - s * 0.3 + 0.35 * w) } },
+    // an acorn, a button and somebody's best feather
+    finds: { items: ['finds'], face: h => loop(h.t, 6) > 3.8 ? { mood: 'laugh', blush: 1 } : { mood: 'excited', gy: -0.45 },
+      pose(B, S, { finds }, h) { const { t } = h, k = loop(t, 6), up = between(k, 3.6, 5.6, 0.4), y = S.chestY - 0.006 + 0.03 * up, z = 0.142
+        put(finds, 0, y, z, 0.2, 0, 0); const [acorn, button, feather] = finds.children; put(acorn, -0.017, 0.006, 0.006, 0.4, 0, -0.5); put(button, 0.009, 0.001, 0.014, 0.5, 0, 0.1); put(feather, 0.019, 0.01, -0.006, -0.35, 0, -0.45 + 0.1 * sin(t * 2.4)); finds.scale.setScalar(1.75)
+        chest(B, 0.05 - 0.07 * up); head(B, h, 0.22 - 0.22 * up, 0, 0.08 * sin(t * 0.9)); hold(B, S, 'R', finds, 0.017, -0.011, -0.004, HUG); hold(B, S, 'L', finds, -0.017, -0.011, -0.004, HUG) } },
+    // the petal was on that hand a moment ago
+    sticky: { items: ['stuck'], face: h => loop(h.t, 5) > 3.4 ? { mood: 'laugh', shut: 1, blush: 1 } : { mood: 'surprise', gx: 0.35 * sin(h.t * 2), gy: -0.3 },
+      pose(B, S, { stuck }, h) { const { t } = h, k = loop(t, 5), shake = between(k, 0.8, 2.6, 0.25) * sin(t * 24), side = Math.floor(t / 5) % 2 ? -1 : 1
+        const [p1, p2, p3, smear] = stuck.children; chest(B, 0.02, 0.05 * side); head(B, h, 0.06, 0.12 * side, 0.07 * side)
+        arm(B, 'R', -0.95 + 0.07 * shake * (side > 0 ? 1 : 0.2), 0.62, -1.15, -0.1); arm(B, 'L', -0.95 + 0.07 * shake * (side < 0 ? 1 : 0.2), 0.62, -1.15, -0.1)
+        put(smear, 0.012, mouth(S) - 0.012, face(S) + 0.012, 0.12); smear.scale.setScalar(1.7); put(p1, 0.004, S.headC.y - 0.006, face(S) + 0.022, 0.2, 0, 0.3); p1.scale.setScalar(1.8)
+        for (const [p, K] of [[p2, 'R'], [p3, 'L']]) { _c.copy(S['hd' + K]).sub(S['el' + K]); B['fo' + K].localToWorld(_c); stuck.worldToLocal(_c); p.position.copy(_c); p.position.z += 0.034; p.position.y += 0.012; p.rotation.set(0.1, 0, 0.6 + 0.2 * shake); p.scale.setScalar(1.9) } } },
+    // she has been practising the buzzing as well
+    beesuit: { items: ['feelers', 'leafwings'], face: { mood: 'laugh' },
+      pose(B, S, { feelers, leafwings }, h) { const { t } = h, f = sin(t * 16), g = sin(t * 1.8), hop = abs(sin(t * 5))
+        put(feelers, 0, S.headC.y + 0.03, 0.018, 0.06, 0, 0.05 * g + 0.03 * f); feelers.scale.setScalar(1.3); put(leafwings, 0, S.chestY + 0.03, -0.075, 0, 0, 0); leafwings.scale.setScalar(2.1); leafwings.children.forEach((c, i) => c.rotation.set(0, (i ? 1 : -1) * (0.15 + 0.3 * f), 0))
+        B.root.position.y += 0.02 * hop; B.root.rotation.z = -0.1 * g; chest(B, 0.1, 0.12 * g); head(B, h, -0.1, 0, 0.1 * g); crouch(B, S, 0.12 * (1 - hop), 0.18 * sin(t * 5))
+        for (const [K, s] of [['R', 1], ['L', -1]]) arm(B, K, 0.2, 1.25 + 0.16 * s * g + 0.06 * f, -0.2, 0.1)
+        for (let i = 0; i < 2; i++) { const a = t * 1.5 + i * PI; h.bee?.(i, B.root, 0.21 * cos(a), S.headC.y + 0.06 + 0.03 * sin(t * 2 + i), 0.12 * sin(a), -a) } } },
+  },
+  Masaru: {
+    // click, click, carry the one
+    soroban: { items: ['soroban'], face: h => loop(h.t, 6) > 4.4 ? { mood: 'happy' } : { mood: 'focus', gy: -0.4 },
+      pose(B, S, { soroban }, h) { const { t } = h, n = Math.floor(t / BEAD), look = 1 - counting(t), y = S.bellyY + 0.052, x = -0.045 + 0.0165 * (n % 7)
+        put(soroban, 0, y, 0.166, -0.75, 0, 0.04); soroban.children.slice(1).forEach((b, i) => { const c = i % 7, r = Math.floor(i / 7), up = (n * 7 + c * 3 + r) % 3 > 0 && c <= n % 7; b.position.set((c - 3) * 0.0165, r === 2 ? 0.0165 + 0.006 * (up ? 0 : 1) : -0.024 + r * 0.0088 + (up ? 0.013 : 0), 0) })
+        chest(B, 0.07); head(B, h, 0.2 - 0.18 * look, 0.03, 0.06 * look); hold(B, S, 'L', soroban, -0.062, -0.006, 0.002, HUG); hold(B, S, 'R', soroban, lerp(x, 0.05, look), 0.002, 0.026 + 0.006 * abs(sin(t * 8)), HUG) } },
+    // somebody has to check them
+    sweets: { items: ['sweetjar', 'sweet'], face: h => { const k = loop(h.t, 7); return k < 2.2 ? { mood: 'happy', gx: 0.9 * sin(h.t * 3), gy: 0 } : k < 3.6 ? { mood: 'focus', gy: -0.3 } : { mood: 'laugh', shut: 1, blush: 1 } },
+      pose(B, S, { sweetjar, sweet }, h) { const { t } = h, k = loop(t, 7), look = between(k, 0.3, 2.2, 0.3) * sin(t * 3), up = smooth((k - 2.6) / 0.8) * (1 - smooth((k - 6.2) / 0.6)), y = S.bellyY + 0.026
+        put(sweetjar, -0.034, y, 0.142, 0.04, 0, 0.04); sweetjar.scale.setScalar(1.1); put(sweet, lerp(-0.02, 0.012, up), lerp(y + 0.05, mouth(S) - 0.04, up), lerp(0.145, face(S) + 0.012, up), 0, 0.2, 0.3); sweet.visible = k > 2 && k < 4
+        chest(B, 0.03); head(B, h, 0.05, 0.3 * look, 0.05 * up); hold(B, S, 'L', sweetjar, -0.036, -0.012, 0.006, HUG); hold(B, S, 'R', sweet, 0.012, -0.006, 0.002, HUG) } },
+    // the big one goes at the bottom. He knows that
+    tins: { items: ['tins'], face: h => ({ mood: loop(h.t, 5) > 4 ? 'laugh' : 'surprise', gy: 0.45, gx: 0.5 * sin(h.t * 2.4) }),
+      pose(B, S, { tins }, h) { const { t } = h, w = sin(t * 2.4), q = sin(t * 3.7), y = S.bellyY + 0.04; let top = 0, x = 0.01 * w; put(tins, 0.022, y, 0.142, 0, 0, 0); tins.scale.setScalar(0.88)
+        const high = [0.04, 0.044, 0.034, 0.04, 0.03]; tins.children.forEach((c, i) => { x += (0.004 + 0.0065 * i) * w + 0.003 * q * i; c.position.set(x, top, 0); c.rotation.set(0, i * 0.7, -0.035 * i * w); top += high[i] })
+        crouch(B, S, 0.12 + 0.04 * w, 0.1 * w); chest(B, -0.08, 0, -0.07 * w); head(B, h, -0.12, 0.1, 0.1 * w); B.root.position.x = 0.012 * w
+        hold(B, S, 'R', tins.children[0], 0.036, 0.006, 0.012, HUG); hold(B, S, 'L', tins.children[0], -0.036, 0.006, 0.012, HUG) } },
+    // he was the champion of the square once, and he has not forgotten
+    spintop: { items: ['top', 'whirl'], face: h => loop(h.t, 6) > 3.6 ? { mood: 'laugh', blush: 1 } : { mood: 'excited', gy: -0.1, gx: 0.3 },
+      pose(B, S, { top, whirl }, h) { const { t } = h, w = sin(t * 2.2), x = 0.085 + 0.008 * w, y = S.chestY + 0.052, z = 0.142
+        put(top, x, y, z, 0.05 * sin(t * 5), 0, 0.09 * cos(t * 5)); top.rotation.y = t * 21; top.scale.setScalar(1.2); whirl.position.set(x, y + 0.006, z); whirl.children.forEach((c, i) => { c.rotation.y = t * 9 + i * 2.1; c.position.y = 0.008 * i - 0.004 })
+        chest(B, 0.0, 0.08, 0.04 * w); head(B, h, 0.02, 0.24, 0.07); hold(B, S, 'R', whirl, 0, -0.052, -0.006, [-1.0, 0.45, -1.3, 0]); arm(B, 'L', 0.35, 0.62, -1.35, -0.9) } },
   },
 }
 for (const who in villagePoses) villagePoses[who].free = {}

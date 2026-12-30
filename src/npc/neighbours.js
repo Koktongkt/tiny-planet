@@ -32,6 +32,7 @@ export function makeLocal(member){
   member.facing=turn.facing
   member.velocity=new Vector3()
   st.pivot=pivot
+  st.local=member // for the layers that know a person only by their body (characters/rig/moment.js)
   return {
     join(){LOCALS.add(member)},
     leave(){LOCALS.delete(member);known=false},

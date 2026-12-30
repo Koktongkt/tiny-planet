@@ -70,9 +70,10 @@ function createDay(store){
     if(want==='arrival'&&last===undefined)walk.step('home',0,0)
     sleeping=false;base.visible=true
     now+=dt
-    const dest=want==='sleep'?'home':want==='arrival'?'counter':want
+    // A small moment is seen through before the next errand (characters/rig/moment.js).
+    const dest=st.hobby&&walk.at?walk.at:want==='sleep'?'home':want==='arrival'?'counter':want
     const dog=window.__dog
-    const pip=dog?.visitKey==='masaru'&&dog.state==='visitGreet'&&!talking
+    const pip=dog?.visitKey==='masaru'&&dog.state==='visitGreet'&&!talking&&!st.hobby
     const ds=talking||pip?0:walk.step(dest,dt,speed)
     const {n,face,at}=walk
     if(q.has('storeAudit'))window.__storeAudit={m,want,at,job:shop.name,t,wet,ds,service:st.service}
@@ -96,13 +97,13 @@ function createDay(store){
     const player=HOME.inside||HOME.alt?null:window.__player
     const near=keeper.ready&&keeper.distance(player)<(at==='counter'?.62:.72)
     const welcome=greet(dt,near,talking)
-    let cue=friends.step(at,n,NPCS,now,talking||pip||near||!!TALK.open||!!queued)
+    let cue=friends.step(at,n,NPCS,now,talking||pip||near||!!TALK.open||!!queued||!!st.hobby)
     const honey=keeper.honeyVisit
-    if(!cue&&honey&&at==='counter'&&!near&&!talking&&!pip&&!TALK.open&&!queued&&
+    if(!cue&&honey&&at==='counter'&&!near&&!st.hobby&&!talking&&!pip&&!TALK.open&&!queued&&
       honey.n.distanceTo(n)*R<.7&&['look','content','focus','idle'].includes(shop.name)){
       cue={kind:'honey',other:honey.n,t:honey.t}
     }
-    keeper.pipReady=!cue&&!talking&&!wet&&(at==='front'||at==='watch')
+    keeper.pipReady=!cue&&!talking&&!st.hobby&&!wet&&(at==='front'||at==='watch')
     if(st.company!==cue)st.visitProp=visits.show(cue?.kind)
     st.company=cue
     st.pip=pip?dog.t:0
@@ -124,8 +125,11 @@ function createDay(store){
     st.service=talking?1:welcome
     st.serviceTime=st.service?(st.serviceTime||0)+dt:0
     const paused=!!(st.service||cue||pip)
-    if(!at)return stride(ds/KEEPER_SCALE,dt)
-    if(t>=end+rest&&(!paused||!end)){
+    if(!at){st.spare=null;return stride(ds/KEEPER_SCALE,dt)}
+    // Between two jobs his hands are free, and that is where a small moment fits.
+    if(st.hobby&&shop.name!=='look'){beginWork(st,shop,'look');t=end=duration.look}
+    if(!st.hobby)st.spare=end&&t>=end&&!queued&&!paused&&!showing&&!showLater&&at!=='bench'?at==='counter'?shopStage(at,shop.name):at:null
+    if(!st.hobby&&t>=end+rest&&(!paused||!end)){
       if(!queued&&at==='counter'&&want==='counter'&&!showLater){
         const special=rare(m,now,wet,shop.name)
         if(special==='perfect')queued='straighten'

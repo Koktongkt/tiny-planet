@@ -7,6 +7,7 @@ import {makeBirdRig} from '../home/RoofVisitor.jsx'
 import {roofPose,stepRoofVisit,ROOF_PERCH} from '../home/roofVisit.js'
 import {T} from '../common.jsx'
 import {StallKeep} from './StallKeep.jsx'
+import {FarmKeep} from './FarmKeep.jsx'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -97,4 +98,4 @@ function Blossoms(){
   </instancedMesh></Anchor>
 }
 
-export function MarketDetails() {return <><MarketGarden/><BakeryPond/><Blossoms/><Anchor slot={SLOTS.well}><WellRig state={wellBucket}/></Anchor><TeaChime/><Feeder/><StallKeep Anchor={Anchor}/></>}
+export function MarketDetails() {return <><MarketGarden/><BakeryPond/><Blossoms/><Anchor slot={SLOTS.well}><WellRig state={wellBucket}/></Anchor><TeaChime/><Feeder/><StallKeep Anchor={Anchor}/><FarmKeep at="store"/></>}

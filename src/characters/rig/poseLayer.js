@@ -38,8 +38,8 @@ export function poseLayer(S, poses, build, { onRight, before, eager } = {}) {
   return {
     group, floor, items,
     pose(B, st) {
-      const now = st.hobby || idle, p = poses[now.pose] || poses.free, dt = last == null ? 0 : max(0, min(0.1, st.t - last))
-      last = st.t
+      const now = st.hobby || idle, p = poses[now.pose] || poses.free, clock = st.clock ?? st.t, dt = last == null ? 0 : max(0, min(0.1, clock - last)) // st.clock: for those whose st.t is the time within a job
+      last = clock
       if (moved) { B.root.position.x = B.root.position.z = B.root.rotation.y = B.root.rotation.z = 0 } // the rig only resets height and lean
       moved = !!p.pose
       if (p !== current) {
@@ -59,7 +59,7 @@ export function poseLayer(S, poses, build, { onRight, before, eager } = {}) {
       }
       before?.(B, st)
       h.t = now.t; h.u = now.u; h.live = !now.still; // the studio holds the approved picture
-      h.turn = now.turn; h.seat = now.seat; h.step = st.move > 0.05 ? Math.sin(2 * st.phase) * st.move : 0
+      h.turn = now.turn; h.seat = now.seat; h.bee = now.bee; h.step = st.move > 0.05 ? Math.sin(2 * st.phase) * st.move : 0
       h.talk = max(0, min(1, h.talk + (now.talking ? 1 : -1) * dt / 0.3))
       const wave = st.act === 'wave' && onRight?.has(now.pose) // hands full on the right: wave with the left
       if (wave) { const { upR, foR, upL, foL } = B; upL.rotation.set(upR.rotation.x, -upR.rotation.y, -upR.rotation.z); foL.rotation.set(foR.rotation.x, -foR.rotation.y, -foR.rotation.z) }

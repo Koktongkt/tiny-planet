@@ -4,7 +4,7 @@ import {R} from '../../src/world.js'
 import {actors,addBlockers,insideBlocker,bodyRadius,clearBlockers} from '../../src/world/blockers.js'
 import {FARM_BLOCKERS,BENCH,pt} from '../../src/beefarm/layout.js'
 import {signatures} from '../../src/animation/beeSignatures.js'
-import {dailyWalker,farmPeriod,rounds} from '../../src/beefarm/daily.js'
+import {dailyWalker,farmPeriod,rounds,roundOf} from '../../src/beefarm/daily.js'
 
 const fitted=[.12173883904,.088630743312].map(speed=>({pilot:{speed}}))
 const dt=.05
@@ -37,6 +37,22 @@ test('the clock selects all four rounds and both indoor conditions',()=>{
   assert.deepEqual([-1,0,.8,1.4,3].map(phase=>farmPeriod({phase})),['morning','day','afternoon','evening','night'])
   assert.equal(farmPeriod({phase:0,rain:.5}),'rain')
   assert.deepEqual(new Set(Object.values(rounds).flat(2).map(a=>a.id)),new Set(Object.keys(signatures)))
+})
+test('every round has all its stops once, in another order from day to day, and none twice running',()=>{
+  for(const period of ['morning','day','afternoon','evening'])for(const i of [0,1]){
+    const ids=(day,lap)=>roundOf(period,i,day,lap).map(s=>s.id),all=rounds[period][i].map(s=>s.id).sort(),orders=new Set()
+    for(let day=0;day<30;day++){
+      orders.add(ids(day,0).join())
+      for(let lap=0;lap<4;lap++){
+        assert.deepEqual(ids(day,lap).sort(),all)
+        assert.deepEqual(ids(day,lap),ids(day,lap))
+        if(period!=='evening')assert.notEqual(ids(day,lap+1)[0],ids(day,lap).at(-1),period+' '+day)
+      }
+      if(period==='day')assert.equal(ids(day,0)[0],['B5','C3'][i],'trips to the square leave from there')
+      if(period==='evening')assert.deepEqual(ids(day,0),rounds.evening[i].map(s=>s.id))
+    }
+    if(period!=='evening')assert.ok(orders.size>12,period+' '+orders.size)
+  }
 })
 for(const phase of [-1,0,.8,1.4]){
   const period=farmPeriod({phase})

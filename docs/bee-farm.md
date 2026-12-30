@@ -11,7 +11,8 @@ lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, op
 | [layout.js](../src/beefarm/layout.js) | Every position, the trail, ground colour, blockers and the scatter filters. Pure data, loaded at startup |
 | [planting.js](../src/beefarm/planting.js) | The flower sea, the lawn tufts and the thinning edge of the meadow's grass, from one seed |
 | [BeeFarm.jsx](../src/beefarm/BeeFarm.jsx) | The scene: baked props, trees, plants and flowers. A lazy chunk with its own culling |
-| [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies and flying bees |
+| [BeeLife.jsx](../src/beefarm/BeeLife.jsx) | Evening glow, fireflies, and drawing the bees |
+| [bees.js](../src/beefarm/bees.js) | Where every bee is: its door, its flowers, its flight, and `callBee` for whoever needs one. Pure |
 | [rhythm.js](../src/beefarm/rhythm.js) | When bees are out, how loud they hum and how a shaken tree leans. Pure, shared by picture, sound and pose |
 | [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | Which trees can be shaken. The prompt, her step in, the leaning tree and the falling leaves are [shakeTrees.jsx](../src/world/shakeTrees.jsx), shared with the [apple orchard](orchard.md) |
 | [work.js](../src/beefarm/work.js) | The daily rules: tries, chances, which hive is ready, the honey table. Pure |
@@ -36,6 +37,11 @@ Positions are world units in the plot's own frame: x east toward her house, y no
 - **Entrance:** the rose arch alone, without fences. **Bench:** faces the hives, clear of the branches.
 - **The lone meadow tree stands alone.** Keep everything at least 2.3 units from it.
 - **Evening:** warm panes, lantern glass, halos and ground pools on the market lanterns' dusk curve. No lights. Bees go in at dusk and in rain.
+- **Bees:** one set of 36, four to a hive and three to a nest. Each flies out of its own door to as many as four flowers near
+  each other, sits a moment on every one, and goes home for a rest indoors. KT found them too big (30 December 2026) and picked
+  **half** out of today's size, three quarters, half and a third: `BEE_SIZE` .74, about a tenth of Mitsuki's height.
+  Nobody draws a second bee: a pose, a lesson or a shared scene calls one of these with `callBee`, every frame for as
+  long as it should stay (`SLOTS` says whose calls are whose).
 
 ## Living details (stage 2)
 

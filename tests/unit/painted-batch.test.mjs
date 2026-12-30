@@ -13,6 +13,8 @@ import '../../src/props/items/market.js'
 import { buildHouse } from '../../src/props/houses/buildHouse.js'
 import { tideSanctuary } from '../../src/world/tideSanctuary.js'
 import { coastalWood } from '../../src/world/coastalWood.js'
+import { lookoutRuins } from '../../src/world/lookoutRuins.js'
+import { shoreFragments } from '../../src/world/lakeField.js'
 
 const start = () => memory.start({ touch: true, inside: true, oldWorld: false, query: new URLSearchParams() })
 const expanded = g => g.index ? g.toNonIndexed() : g
@@ -89,6 +91,23 @@ test('the harbour pier retains its timber, ink, lamps and culling bounds', () =>
       assert.deepEqual(mesh.geometry.boundingSphere, prior.geometry.boundingSphere)
     })
   } finally { memory.disposeWorld() }
+})
+
+test('the old stone ruins keep every cut face, colour and ink line in less storage', () => {
+  // the carved disc of the Peak, as each site hands it over
+  const build = pieces => lookoutRuins(() => 10.4, new SphereGeometry(.06, 24, 12), pieces)
+  const layers = ({ body, ink }) => [body, ...ink.map(i => i.geometry)]
+  for (const pieces of [undefined, shoreFragments]) {
+    const original = build(pieces)
+    start()
+    try {
+      const current = build(pieces)
+      assert.deepEqual(current.ink.map(i => i.position), original.ink.map(i => i.position))
+      layers(current).forEach((g, i) => sameStream(layers(original)[i], g))
+      const size = ruins => layers(ruins).reduce((n, g) => n + bytes(g), 0)
+      assert.ok(size(current) < size(original) * .85, 'kept ' + size(current) / size(original))
+    } finally { memory.disposeWorld() }
+  }
 })
 
 test('packing preserves one-bit differences, uses large indices and skips dynamic geometry', () => {

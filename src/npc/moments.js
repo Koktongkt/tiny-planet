@@ -5,7 +5,7 @@
 // Each row is [pose, seconds, stages, { from, to, dry }]. A stage is where it fits in their day; 'walk' is on the way
 // somewhere, 'pause' a stop along the road. `from` and `to` are minutes after sunrise (06:00).
 const H = 60, front = ['greet', 'eat', 'rest'], digs = ['excavation', 'ammonite', 'ring', 'inscription']
-const ownStall = { from: 70, to: 12 * H }
+const ownStall = { from: 70, to: 12 * H }, bees = { dry: true, to: 12 * H } // the bees are home by dusk, and in the rain
 export const SLOT = 24 // village minutes (one real minute) between two chances
 export const moments = {
   baker: {
@@ -115,6 +115,23 @@ export const moments = {
     slip: [['dizzy', 10, ['count', 'grass', 'chase']]],
     rare: ['ghost', 20, ['stamp', 'count', 'grass']],
   },
+  // The bee farm and the general store. These three keep their own clocks, so the stages here are where they are between two
+  // jobs (`spare`, set in beefarm/Residents.jsx and characters/villagers/StoreDay.jsx)
+  mitsuki: {
+    usual: [['smoker', 20, ['hive']], ['honeydrop', 21, ['honey']]],
+    slip: [['nosebee', 11, ['flowers', 'hive', 'breeze'], bees]],
+    rare: ['beeheart', 20, ['hive', 'flowers', 'breeze', 'honey'], bees],
+  },
+  koharu: {
+    usual: [['beedance', 18, ['bee', 'skip', 'flowers'], bees], ['finds', 24, ['bag', 'flowers', 'fruit']]],
+    slip: [['sticky', 15, ['fruit', 'bag', 'bee']]],
+    rare: ['beesuit', 22, ['bee', 'skip', 'flowers', 'bag'], bees],
+  },
+  masaru: {
+    usual: [['soroban', 24, ['counter', 'ledger']], ['sweets', 21, ['counter', 'stock', 'wrap']]],
+    slip: [['tins', 15, ['stock', 'counter']]],
+    rare: ['spintop', 24, ['front', 'watch', 'sweep', 'board']],
+  },
 }
 // Who may have the day's rare moment: one villager at most in each of these parts of the village. The first whose chance
 // comes up has it and the others wait for another day, so somebody new goes at the END of their part, or in a new part:
@@ -123,6 +140,7 @@ export const rares = [
   ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler'], // square, road and forest
   ['fisherman', 'fishwife', 'sailor girl', 'dock boy', 'angler', 'nagi', 'mio'], // harbour and lake
   ['farmer', 'farm wife', 'yui', 'genji', 'miller girl'], // farm and mill
+  ['mitsuki', 'koharu', 'masaru'], // bee farm and general store
 ]
 const RARE = 0.09, SLIP = 0.1, USUAL = 0.88 // per villager and day; per chance; the rest of the time they keep to their habits
 const BLOCK = 150 // minutes she carries the same thing

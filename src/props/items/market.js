@@ -742,7 +742,8 @@ function storeStock(k, w, d, eave, y, shelfZ, lit, working) {
     k.ball([0.021, 0.024, 0.021], [x, y + 0.052, z], i % 3 ? '#bc6d48' : '#d4aa63', SMALL)
     block(k, [0.006, 0.013, 0.006], [x, y + 0.074, z], OLIVE, PLAIN)
   }
-  for (const [i, color] of ['#708e84', '#cb9655', '#bc7664'].entries()) {
+  // in the village his row of tins stands here instead (world/FarmKeep.jsx), for he takes them down to count
+  if (!working) for (const [i, color] of ['#708e84', '#cb9655', '#bc7664'].entries()) {
     storeJar(k, -.095+i*.083,.629,back+.014,.078-i*.01,color)
   }
   for (const [i, color] of [CREAM, '#bb8b68', '#a3ac8c'].entries()) {

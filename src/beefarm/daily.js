@@ -12,6 +12,7 @@ import {steer} from '../npc/makeWay.js'
 import {COMPANY,hurry} from '../npc/neighbours.js'
 import {signatures,signatureSpeed} from '../animation/beeSignatures.js'
 import {periodAt} from '../talk/state.js'
+import {chance} from '../npc/moments.js'
 import {pt,facing,BENCH,HIVES,TABLE} from './layout.js'
 
 export function farmPeriod({phase=0,rain=0}){
@@ -47,6 +48,19 @@ export const rounds={
  evening:[[call,table,jar],[gift,bag,seat('C7')]],
  rain:[[],[]],night:[[],[]]
 }
+// The same stops in a new order for every round, so no two mornings look alike. The day opens with the same
+// job for each (Mitsuki packs at the honey table, Koharu chases a butterfly) because their trips to the square leave from
+// there. The evening keeps its way home, and no stop comes twice running from one round to the next.
+const dealt=(list,...words)=>list.map(s=>[chance(...words,s.id),s]).sort((a,b)=>a[0]-b[0]).map(p=>p[1])
+export function roundOf(period,i,day=0,lap=0){
+  const list=rounds[period][i]
+  if(period==='evening'||list.length<3)return list
+  const opens=period==='day'&&!lap
+  const order=opens?[list[0],...dealt(list.slice(1),'round',day,period,i,lap)]:dealt(list,'round',day,period,i,lap)
+  if(!lap||opens)return order
+  const before=roundOf(period,i,day,lap-1).at(-1)
+  return order[0]===before?[...order.slice(1),order[0]]:order
+}
 for(const [i,name] of ['mitsuki','koharu'].entries()){
   const locations=new Set([...counters,home[i],visits[i],{n:entrance},...Object.values(rounds).flatMap(pair=>pair[i])])
   auditSpots('villager',name,[...locations].map(stop=>stop.n))
@@ -68,7 +82,7 @@ export function dailyWalker(kid,record={}){
   const set=m=>{mode=m;time=stuck=0}
   function plan(){
     const exitPoint=goal.approach||approach
-    const list=rounds[period][i]
+    const list=roundOf(period,i,day,lap)
     goal=meeting||(trip?(extra||visits[i]):list[index]||home[i])
     if(goal.id==='B4'&&!windy)goal=call
     if(!meeting&&seated(goal.id)&&!actors.available(goal.n,radius,n))goal=kid?bag:tend
@@ -222,7 +236,7 @@ export function dailyWalker(kid,record={}){
         dir.copy(n).addScaledVector(face,1/R).normalize()
         return move(dir,dt*signatureSpeed(goal.id,time,s))
       }
-    }else if(time>(seated(goal.id)||goal.id==='C10'?.1:1.6+((index*7+lap*3+i*2)%5)))advance()
+    }else if(!s.hobby&&time>(seated(goal.id)||goal.id==='C10'?.1:1.6+((index*7+lap*3+i*2)%5)))advance()
     return 0
   }
   return {n,face,tick,leave,connect(person){self=person},

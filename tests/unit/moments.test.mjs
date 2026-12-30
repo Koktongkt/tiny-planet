@@ -18,15 +18,23 @@ test('every moment has a pose, a place and a length', () => {
     n++; assert.match(poses, new RegExp(`\\n    ${pose}: \\{`), pose); assert.ok(secs > 0 && stages.length)
     assert.ok(secs * 60 / 150 < SLOT * 2 || secs === 1e4, `${pose} fits between two chances`)
   }
-  assert.equal(n, 83)
+  assert.equal(n, 95)
 })
 const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo', fisherman: 'gonta', fishwife: 'oharu', 'sailor girl': 'mina', 'dock boy': 'kenta', angler: 'jiro', nagi: 'nagi', mio: 'mio', farmer: 'tetsuo', 'farm wife': 'sachi', yui: 'yui', genji: 'genji', 'miller girl': 'suzu' }
 test('they really stop where their moments are', () => {
-  for (const key of keys) {
+  for (const key of keys) if (file[key]) {
     const record = JSON.parse(readFileSync(new URL(`../village/record/${file[key]}.json`, import.meta.url), 'utf8'))
     const stops = [...Object.values(record.routines || {}).flat(), ...record.round?.stops || []].join('\n')
     for (const s of stagesOf(key)) if (key === 'postman' && s === 'bench') assert.match(stops, /sits on the bench/); else if (key === 'big sister' && s === 'stand') assert.match(JSON.stringify(record), /beside:toddler/); else if (s !== 'walk' && s !== 'pause') assert.match(stops, new RegExp(`^${s}\\b`, 'm'), `${key} at ${s}`)
   }
+})
+test('the bee family and the shopkeeper really have the jobs their moments come between', () => {
+  const read = f => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8')
+  const farm = read('beefarm/Residents.jsx').match(/spares\s*=\s*\{[^}]*\}/)[0], shop = read('npc/masaruDay.js') + read('npc/masaruCompany.js')
+  for (const key of ['mitsuki', 'koharu']) for (const s of stagesOf(key)) assert.match(farm, new RegExp(`['"]${s}['"]`), `${key} ${s}`)
+  for (const s of stagesOf('masaru')) assert.match(shop, new RegExp(`'${s}'`), s)
+  // the bees are home by dusk and in the rain, so whoever needs one must ask by day and in the dry
+  for (const key of ['mitsuki', 'koharu']) for (const [pose, , , rule] of rowsOf(key)) if (/h\.bee/.test(poses.split(`\n    ${pose}: {`)[1].split(/\n {4}\w+: \{/)[0])) assert.ok(rule?.dry && rule.to <= 720, pose)
 })
 test('the same minute always gives the same answer, and a stage they are not at gives nothing', () => {
   for (const key of keys) for (const s of stagesOf(key)) assert.deepEqual(momentAt(key, 12, 300, s), momentAt(key, 12, 300, s))
@@ -113,12 +121,12 @@ test('Oharu’s drying fish are the stall’s own four: hanging there, or in her
   const stock = read('props/items/market.js').split('\nfunction fishStock')[1]
   assert.ok(stock && !/driedFish\(k/.test(stock.split('\nfunction ')[0]), 'the stock does not hang a second set')
 })
-test('what they take up at the hut and the mill is one thing: in its place, or in their hands', () => {
+test('what they take up at the hut, the mill, the bee farm and the store is one thing: in its place, or in their hands', () => {
   const src = readFileSync(new URL('../../src/world/FarmKeep.jsx', import.meta.url), 'utf8')
   const kept = [...src.matchAll(/make: (\w+), who: '([^']+)', pose: '(\w+)'/g)].map(m => m.slice(1))
-  assert.equal(kept.length, 6)
+  assert.equal(kept.length, 13)
   for (const [make, who, pose] of kept) {
     assert.ok(rowsOf(who).some(r => r[0] === pose), `${who} has ${pose}`)
-    assert.match(poses.split(`\n    ${pose}: {`)[1].split('\n')[0], new RegExp(`'${make}'`), `${pose} holds the same ${make}`)
+    assert.match(poses.split(`\n    ${pose}: {`)[1].split('\n')[0], new RegExp(`'${{ potted: 'honeypot', shelved: 'tins' }[make] || make}'`), `${pose} holds the same ${make}`)
   }
 })

@@ -4,6 +4,8 @@ import { R, height } from '../world.js'
 import { column, plinth } from './keeperStone.js'
 import { track } from './peakLayout.js'
 import { mulberry32 } from './scatter.js'
+import { memory } from '../memory/index.js'
+import { indexPaintedBatch } from '../memory/paintedBatch.js'
 
 // The broken pair sits outside the paving. The other two fragments sit on
 // separate shelves above the water, away from the stream and the guest seat.
@@ -23,6 +25,9 @@ function pose(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
     new T.Vector3(sx, sy, sz),
   )
 }
+
+// The cut stone is built triangle by triangle, so most corners are exact copies. Keep each once.
+const pack = (g) => (memory.active ? indexPaintedBatch(g) : g)
 
 // Bake all four into one stone batch. Keep the summit's shared
 // limestone and wave carving untouched.
@@ -125,7 +130,7 @@ export function lookoutRuins(summit, disc, pieces = remnants) {
     geometry.computeBoundingBox()
     geometry.boundingBox.getCenter(position)
     geometry.translate(-position.x, -position.y, -position.z)
-    return { geometry, position }
+    return { geometry: pack(geometry), position }
   })
-  return { body: mergeGeometries(parts), ink }
+  return { body: pack(mergeGeometries(parts)), ink }
 }
