@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { SLOT, carrying, chance, momentAt, moments, rareOf } from '../../src/npc/moments.js'
+import { SLOT, carrying, chance, momentAt, moments, rareOf, rares } from '../../src/npc/moments.js'
 import { felt, heard, momentSounds, CARVE, CLICK } from '../../src/animation/moments.js'
 import { hobbySounds, renderHobby } from '../../src/audio/hobbyClips.js'
 import { banks, order } from '../../src/audio/reactionIndex.js'
@@ -18,9 +18,9 @@ test('every moment has a pose, a place and a length', () => {
     n++; assert.match(poses, new RegExp(`\\n    ${pose}: \\{`), pose); assert.ok(secs > 0 && stages.length)
     assert.ok(secs * 60 / 150 < SLOT * 2 || secs === 1e4, `${pose} fits between two chances`)
   }
-  assert.equal(n, 39)
+  assert.equal(n, 63)
 })
-const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo' }
+const file = { baker: 'kiko', cook: 'daikichi', grandma: 'fuku', grandpa: 'ishi', 'yukata lady': 'shizuka', 'basket girl': 'hana', mother: 'aiko', postman: 'tanabe', scholar: 'hoshino', 'old lady': 'ume', 'big sister': 'natsu', toddler: 'momo', fisherman: 'gonta', fishwife: 'oharu', 'sailor girl': 'mina', 'dock boy': 'kenta', angler: 'jiro', nagi: 'nagi', mio: 'mio' }
 test('they really stop where their moments are', () => {
   for (const key of keys) {
     const record = JSON.parse(readFileSync(new URL(`../village/record/${file[key]}.json`, import.meta.url), 'utf8'))
@@ -53,12 +53,22 @@ test('never the same thing three chances running when there is another', () => {
     for (let i = 2; i < 20; i++) assert.ok(!row.includes(d[i]) || !(d[i] === d[i - 1] && d[i] === d[i - 2]), `${key} day ${day}: ${d.slice(0, 20)}`)
   }
 })
-test('one rare moment a day at most, not every day, and everybody has their turn', () => {
-  const days = Array.from({ length: 840 }, (_, d) => rareOf(d)), some = days.filter(Boolean)
-  assert.ok(some.length > 200 && some.length < 504, `${some.length} of 840`)
-  for (const key of keys.filter(k => moments[k].rare)) { const n = some.filter(r => r.key === key).length; assert.ok(n > 25, `${key} ${n}`)
-    for (let d = 0; d < 120; d++) for (const s of moments[key].rare[2]) for (let m = 5; m < 1440; m += SLOT) if (momentAt(key, d, m, s)?.kind === 'rare') { assert.equal(days[d].key, key); assert.ok(m >= days[d].from && m < days[d].to) } }
-  for (const r of some) assert.ok(r.from >= 60 && r.to <= 720, 'while people are about')
+test('one rare moment a day at most in each part of the village, not every day, and everybody has their turn', () => {
+  const having = keys.filter(k => moments[k].rare)
+  assert.deepEqual(rares.flat().sort(), having.sort(), 'everybody with a rare moment is in one part, once')
+  for (const [part, people] of rares.entries()) {
+    const days = Array.from({ length: 840 }, (_, d) => rareOf(d, part)), some = days.filter(Boolean)
+    assert.ok(some.length > 200 && some.length < 504, `part ${part}: ${some.length} of 840`)
+    for (const r of some) assert.ok(r.from >= 60 && r.to <= 720, 'while people are about')
+    for (const key of people) {
+      const n = some.filter(r => r.key === key).length; assert.ok(n > 25, `${key} ${n}`)
+      for (let d = 0; d < 120; d++) for (const s of moments[key].rare[2]) for (let m = 5; m < 1440; m += SLOT) if (momentAt(key, d, m, s)?.kind === 'rare') { assert.equal(days[d].key, key); assert.ok(m >= days[d].from && m < days[d].to) }
+    }
+  }
+})
+test('another part of the village never changes who has the rare day in the first', () => {
+  assert.deepEqual(rares[0], ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler'])
+  assert.equal(Array.from({ length: 60 }, (_, d) => rareOf(d)?.key[0] || '-').join(''), 'b----c--b-btb-p--byc--y-g--p--gc---bcy-b-t---pp-g--cot-gbtgc')
 })
 test('rain keeps them from the things that need a dry day', () => {
   for (const key of keys) for (const [pose, , stages, rule] of rowsOf(key)) if (rule?.dry) for (let d = 0; d < 40; d++) for (let m = 5; m < 1440; m += SLOT) assert.notEqual(momentAt(key, d, m, stages[0], true)?.pose, pose)
@@ -96,4 +106,10 @@ test('Ume’s mortar is one thing: on her bench, or in her hands', () => {
   assert.match(read('world/ForestKeep.jsx'), /import \{ mortar, pestle \} from '..\/characters\/rig\/villageItems.js'/)
   assert.match(read('world/ForestKeep.jsx'), /pose !== 'grind'/)
   assert.doesNotMatch(read('world/apothecary.js'), /stoneDark/)
+})
+test('Oharu’s drying fish are the stall’s own four: hanging there, or in her hands', () => {
+  const read = f => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8')
+  assert.match(read('world/StallKeep.jsx'), /what: 'dried', who: 'fishwife', pose: 'dry'/)
+  const stock = read('props/items/market.js').split('\nfunction fishStock')[1]
+  assert.ok(stock && !/driedFish\(k/.test(stock.split('\nfunction ')[0]), 'the stock does not hang a second set')
 })

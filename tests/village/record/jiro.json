@@ -2,6 +2,15 @@
  "villager": "angler",
  "name": "Jiro",
  "placeInList": 15,
+ "chance": {
+  "mayDo": [
+   "flies 24s at fish or look",
+   "dragonfly 24s at fish {\"dry\":true,\"to\":660}",
+   "nod 12s at fish or look",
+   "flute 26s at fish or look"
+  ],
+  "all": "b50bcb4"
+ },
  "days": {
   "dry": {
    "repeats": 4,

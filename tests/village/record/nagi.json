@@ -5,6 +5,13 @@
  "invitations": {
   "market side": "marketSide (look), at 0.7083 -0.6323 -0.3137, facing 0.7359 -0.6477 -0.1973"
  },
+ "chance": {
+  "mayDo": [
+   "hooked 11s at tackleShop",
+   "whopper 21s at tackleShop"
+  ],
+  "all": "01c6fb8"
+ },
  "days": {
   "dry": {
    "repeats": 1,

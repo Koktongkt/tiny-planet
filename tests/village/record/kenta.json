@@ -2,6 +2,15 @@
  "villager": "dock boy",
  "name": "Kenta",
  "placeInList": 14,
+ "chance": {
+  "mayDo": [
+   "crab 24s at train or shell or balance",
+   "boat 22s at train or shell or steer",
+   "pail 11s at train or shell or steer",
+   "pirate 24s at train or steer or balance or shell"
+  ],
+  "all": "b2fb96b"
+ },
  "days": {
   "dry": {
    "repeats": 1,

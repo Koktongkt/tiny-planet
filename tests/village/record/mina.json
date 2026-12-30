@@ -2,6 +2,15 @@
  "villager": "sailor girl",
  "name": "Mina",
  "placeInList": 13,
+ "chance": {
+  "mayDo": [
+   "flags 24s at breeze or train",
+   "chart 24s at breeze or train",
+   "tangle 12s at knot or breeze",
+   "bottle 22s at breeze or train or knot"
+  ],
+  "all": "05c1e19"
+ },
  "days": {
   "dry": {
    "repeats": 4,

@@ -4,6 +4,7 @@ import {FishProp,catchHands} from '../../art/chibi/CatchBasket.jsx'
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { setDown } from '../rig/setDown.js'
 import { accessoryBall } from '../rig/costume.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { Character, M, Merge, cel, spec } from '../../GhibliPerson.jsx'
@@ -411,6 +412,7 @@ function waterAhead(root, out) {
   return root.worldToLocal(out.copy(_w))
 }
 function GontaGear({ st, k }) {
+  const stay = React.useMemo(() => ({ keep: setDown(), from: null }), [])
   const tgt0 = React.useMemo(() => new THREE.Vector3(), [])
   const gear = useRef(), chair = useRef(), line = useRef(), bob = useRef(), fish = useRef(), me = useRef()
   const lineGeo = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * 12), 3)); return g }, [])
@@ -418,8 +420,16 @@ function GontaGear({ st, k }) {
     const G = st.g, R = st.gRod, root = me.current; if (!root) return
     const on = !!(G && G.fishing), sit = G ? G.sit : false
     gear.current.visible = on
+    // he turns round to show something: the chair and the bucket stay on the boards until he has turned back
+    const down = on && (!!st.hobby || !!stay.from && root.quaternion.w ** 2 < .998)
+    if (down) stay.from ||= { space: root.parent, local: new THREE.Matrix4().makeScale(k, k, k) }
+    if (stay.keep(root, down, stay.from)) st.gearAt = root
+    else if (stay.from) { stay.from = null; root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.setScalar(k) }
+    stay.up = approach(stay.up || 0, on && st.hobby ? 1 : 0, 3, dt) // up from the chair, and it goes to one side
+    const side = sit ? sst(0, 1, stay.up) : 1
+    chair.current.position.set(-.24 * side, 0, -.08 * side); chair.current.rotation.y = .6 * side
+    if (st.hobby && on) { line.current.visible = bob.current.visible = fish.current.visible = false; return }
     if (!on || !R) { line.current.visible = bob.current.visible = fish.current.visible = false; return }
-    chair.current.position.set(sit ? 0 : -.24, 0, sit ? 0 : -.08); chair.current.rotation.y = sit ? 0 : .6
     R.updateWorldMatrix(true, false); root.worldToLocal(R.localToWorld(_tip.set(0, ROD_L + .018, 0)))
     const kk = G.pd > 0 ? Math.min(1, G.pu / G.pd) : 0
     waterAhead(root, tgt0); const bobAt = tgt0.clone()
@@ -451,9 +461,12 @@ function GontaGear({ st, k }) {
   </group>
 }
 // rod orientation each frame in his root frame (not the arm's), so the rod's motion stays clean whatever the arm does
+const rodRest = new THREE.Matrix4().compose(new THREE.Vector3(.27, .012, -.16), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - .06, 0, -.12)), new THREE.Vector3(1, 1, 1))
 function rodPost(st) {
   const G = st.g, R = st.gRod, L = st.life; if (!G || !R || !L || !L.B) return
   const show = G.fishing || G.carry > .5; R.visible = show && !st.fetching; if (!show) return
+  if (st.hobby && G.fishing && st.gearAt) { G.rest ||= setDown(); G.resting = G.rest(R, true, G.restAt ||= { space: st.gearAt, local: rodRest }, sst(0, .5, st.hobby.t)); return } // laid down beside the bait box
+  if (G.resting) { G.rest(R); G.resting = false; R.position.set(0, 0, 0); R.scale.setScalar(1) }
   rodDir(G, _d); _q1.setFromUnitVectors(_Y, _d)
   L.B.root.getWorldQuaternion(_q2); _q1.premultiply(_q2)
   R.parent.getWorldQuaternion(_q2); R.quaternion.copy(_q2.invert().multiply(_q1))

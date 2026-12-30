@@ -335,6 +335,16 @@ function fish(k, x, y, z, size, color, yaw = 0, dried = false) {
   })
 }
 
+/** the row of dried fish under the front of Oharu's stall, in the stall's own frame */
+export function driedFish(k, y = 0.305) {
+  for (let i = 0; i < 4; i++) {
+    const x = -0.308 + i * 0.135
+    rod(k, [x, y + 0.335, 0.205], [x, y + 0.268, 0.225], 0.007, EDGE)
+    const transform = frame(x, y + 0.239, 0.232).multiply(new THREE.Matrix4().makeRotationZ(-1.35 + i * 0.08))
+    k.within(transform, () => fish(k, 0, 0, 0, 0.63, '#c39b60', 0, true))
+  }
+}
+
 function fishStock(k, y, z) {
   // A side rack with a sagging knotted net and corks along the headline.
   const net = (along, down) => [.51 + .025 * down, .33 - .055 * Math.sin(Math.PI * along) - .17 * down, -.28 + .43 * along]
@@ -359,12 +369,7 @@ function fishStock(k, y, z) {
     k.ball([0.008, 0.006, 0.011], [0.299 + Math.sin(a) * r, y + 0.087, z + Math.cos(a) * r],
       i % 3 ? '#bc8b51' : '#d3a566', SMALL)
   }
-  for (let i = 0; i < 4; i++) {
-    const x = -0.308 + i * 0.135
-    rod(k, [x, y + 0.335, 0.205], [x, y + 0.268, 0.225], 0.007, EDGE)
-    const transform = frame(x, y + 0.239, 0.232).multiply(new THREE.Matrix4().makeRotationZ(-1.35 + i * 0.08))
-    k.within(transform, () => fish(k, 0, 0, 0, 0.63, '#c39b60', 0, true))
-  }
+  // Four dried fish hang here too, until Oharu takes them down to tie on more (driedFish, world/StallKeep.jsx)
   for (let i = 0; i < 2; i++) {
     const x = 0.263 + i * 0.079
     rod(k, [x, y + 0.334, 0.205], [x, y + 0.252 - i * 0.03, 0.218], 0.006, EDGE)
