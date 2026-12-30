@@ -9,7 +9,7 @@
    "frog 14s at inspectBund or checkWater or inspectRice or survey",
    "crow 20s at survey or inspectBund or checkWater or repairScarecrow"
   ],
-  "all": "97650f0"
+  "all": "739dc8b"
  },
  "days": {
   "dry": {

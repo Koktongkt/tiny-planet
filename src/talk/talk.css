@@ -2,6 +2,8 @@
 .tk-bubble{position:fixed;left:0;top:0;z-index:3;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s;will-change:transform}
 .tp-ui.tk-host{z-index:4}
 .tp-ui.tk-host.tk-talking{z-index:7}
+/* On a narrow window the two can meet: the little map goes behind what is being said. */
+html:has(.tk-talking) .mm-wrap:not(.mm-big){z-index:6}
 .tk-bubble[data-tail="none"] .tp-bubble-in::after{display:none}
 
 /* The talk card, in the Cloud pocket look (docs/cloud-pocket.md). */

@@ -111,7 +111,7 @@ export const moments = {
     rare: ['strong', 18, ['haul', 'dust', 'scoop']],
   },
   'miller girl': {
-    usual: [['listen', 21, ['count', 'breeze']], ['kite', 26, ['grass', 'chase'], { dry: true }]],
+    usual: [['listen', 21, ['count', 'breeze', 'shelter']], ['kite', 26, ['grass', 'chase'], { dry: true }]],
     slip: [['dizzy', 10, ['count', 'grass', 'chase']]],
     rare: ['ghost', 20, ['stamp', 'count', 'grass']],
   },
@@ -179,6 +179,9 @@ export function momentAt(key, day, minute, stage, wet = false) {
   if (slips.length && odd(slot) && !odd(slot - 1)) return give(first(slips, [key, day, slot]), 'slip')
   const usual = (m.usual || []).filter(here)
   if (!usual.length || chance('usual', key, day, slot) >= USUAL) return null
+  // With only one thing to deal they give it a rest: never more than twice running, and in the rain, when they stand in one
+  // place for hours, never twice.
+  if (usual.length === 1 && (slot + day) % (wet ? 2 : 3) === 0) return null
   // dealt like cards: each of them once, in a new order every round, so never the same three chances running
   const n = usual.length, order = row => chance(key, day, Math.floor(slot / n), row[0])
   return give(usual.sort((a, b) => order(a) - order(b))[slot % n], 'usual')
