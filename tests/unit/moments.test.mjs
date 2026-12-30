@@ -61,6 +61,19 @@ test('never the same thing three chances running when there is another', () => {
     for (let i = 2; i < 20; i++) assert.ok(!row.includes(d[i]) || !(d[i] === d[i - 1] && d[i] === d[i - 2]), `${key} day ${day}: ${d.slice(0, 20)}`)
   }
 })
+test('somebody with only one thing to do gives it a rest, most of all in the rain', () => {
+  let alone = 0
+  for (const key of keys) for (const stage of stagesOf(key)) for (const wet of [false, true]) for (let day = 0; day < 30; day++) {
+    let running = 0
+    for (let m = SLOT / 2; m < 1440; m += SLOT) {
+      const fits = (moments[key].usual || []).filter(([, , at, rule]) => at.includes(stage) && m >= (rule?.from ?? 0) && m < (rule?.to ?? 1440) && !(rule?.dry && wet))
+      const only = fits.length === 1 && momentAt(key, day, m, stage, wet)?.pose === fits[0][0]
+      running = only ? running + 1 : 0; alone += only
+      assert.ok(running <= (wet ? 1 : 2), `${key} ${stage} day ${day}: ${fits[0]?.[0]} ${running} times running`)
+    }
+  }
+  assert.ok(alone > 1000)
+})
 test('one rare moment a day at most in each part of the village, not every day, and everybody has their turn', () => {
   const having = keys.filter(k => moments[k].rare)
   assert.deepEqual(rares.flat().sort(), having.sort(), 'everybody with a rare moment is in one part, once')
