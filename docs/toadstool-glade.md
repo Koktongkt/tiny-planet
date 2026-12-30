@@ -31,7 +31,7 @@ Keep it that way: don't add lilac scenery, and don't make the red ones pickable.
 
 The largest fern group curves behind the west log, with a smaller one at the east stump. Short grass frames the walk through the south-southwest opening. Leave the seats, bounce caps and lilac mushrooms visible from that walk. Daisies and cornflowers grow in uneven patches, with just a few buttercups toward the railway. Keep the long flower beds on the south side and let the north side open into grass.
 
-The [planting](../src/world/gladeFlora.js) uses the existing 16 foliage plants and 45 flowers. Each flower bed has a separate seed. The lone flower bush stays in the ordinary shrub thinning pass.
+The [planting](../src/world/gladeFlora.js) uses the existing 16 foliage plants and 45 flowers. Each flower bed has a separate seed. All 16 plants, including the flower bush at the edge, use the same size, turn and tint on both tiers. They stay outside the ordinary shrub thinning pass.
 
 ## What she does
 

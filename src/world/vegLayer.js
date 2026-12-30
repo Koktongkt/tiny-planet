@@ -5,7 +5,7 @@
 // moves. The world supplies its filters and shapes through `env` (see buildVeg); VegLayer.jsx draws the result.
 import * as THREE from 'three'
 import { PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
-import { mulberry32, regionOf } from './scatter.js'
+import { mulberry32, regionOf, thinWorldPlantings } from './scatter.js'
 export { mulberry32, regionOf }
 
 
@@ -33,6 +33,14 @@ export const SWAY = { vegGrass: 1.4, vegTallGrass: 1.4, vegFern: 1, vegBush: 0.3
 const LIFT = { vegBush: -0.01, vegFlowerBush: -0.01 }
 
 const pick = (rng, weights) => { let t = rng() * weights.reduce((a, [, w]) => a + w, 0); for (const [k, w] of weights) { t -= w; if (t <= 0) return k } return weights[weights.length - 1][0] }
+
+// The approved camphor beds leave a gap at the fourth plain shrub and ninth
+// flowering shrub, then every tenth. Count from the start of each bed on
+// both devices, independent of how much roadside scatter came before it.
+export function thinShrubs(id, items) {
+  let wood = id === 'vegBush' ? 1 : 6
+  return thinWorldPlantings(items, p => !p.planted, (p, index) => p.original ? ++wood : index)
+}
 
 /**
  * env: { seed, touch, dens (world DENS), LAWN (lawn amount, 1 = today's tuft count), K, R, regions, place(n, lift, spin),
@@ -145,9 +153,16 @@ export function buildVeg(env) {
   if (env.dense) {
     const study = mulberry32(20261223)
     for (const p of env.dense) {
+      // Touch uses one mesh but must still consume the desktop variant draw.
+      if (env.touch) study()
       const item = add(p.id, p.n, PRESETS.forest, study, p.s)
       if (p.original) item.original = p.original
     }
+    // North Wood used to follow three draws per stem on touch. Preserve its
+    // original sequence for scale, rotation and tint on each device.
+    const north = env.touch ? mulberry32(20261223) : study
+    if (env.touch) for (let i = 0; i < 3 * env.dense.length; i++) north()
+    for (const p of env.northPlants || []) add(p.id, p.n, PRESETS.forest, north, p.s)
   }
   // A bed has an independent stream for its appearance. The planted flag
   // also keeps authored turns, scales and tints in step on both detail tiers.

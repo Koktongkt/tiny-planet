@@ -17,8 +17,7 @@ import { R, K, BRIDGES, waterAt, distToCurve, place, around, villageBridgeBlend,
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
-import { thinWorldPlantings } from './scatter.js'
-import { buildVeg } from './vegLayer.js'
+import { buildVeg, thinShrubs } from './vegLayer.js'
 import { clearRim, coveGround } from './lakePlanting.js'
 import { bankPockets, outsideOutlet } from './bankPlants.js'
 import { coastPockets } from './coastLife.js'
@@ -84,7 +83,9 @@ export default function VegLayer({ W }) {
     },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
-    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [], dense: W.grove ? [...woodlandBeds(W.grove, W.forestSpots || [], W.north?.anchors), ...northVeg(W.north, W.TOUCH)] : null,
+    grove: W.grove, pockets: W.grove ? floorPockets(W.grove,W.forestSpots) : [],
+    dense: W.grove ? woodlandBeds(W.grove, W.forestSpots || [], W.north?.anchors) : null,
+    northPlants: W.grove ? northVeg(W.north, W.TOUCH) : null,
     understory: (n,shrub)=> woodland && forestEdge(n,R)<1.02 && !nearWalk(n,shrub ? .49 : .32)
       && !waterAt(n) && distToCurve(n,pathDir,180)*R>.43
       && !W.HOUSES.some(h=>h.distanceTo(n)*R<1.04)
@@ -106,7 +107,7 @@ export default function VegLayer({ W }) {
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })
-    const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinWorldPlantings(spaced, item => !item.planted) : spaced
+    const clear = set.id === 'vegBush' || set.id === 'vegFlowerBush' ? thinShrubs(set.id, spaced) : spaced
     return { ...set, items: clear.filter(({n, covered, original})=> !covered && (!original || fits(n)) && (OLD_WORLD || sandAt(n)<.6) && outsideMuseum(n) && !nearWalk(n,.23) && !doors.some(d=>n.distanceToSquared(d)<(.36/R)**2)) }
   }), [])
   useEffect(() => { if (woodland && W.grove) { reportCover(sets); return () => setCover([], []) } }, [sets])

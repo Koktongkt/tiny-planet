@@ -25,7 +25,7 @@ export const GLADE_PLANTS = [
   // The short turf stops on either side of the south-southwest opening.
   [-.91, -1.38, grass, .98], [-1.03, -1.55, grass, .72], [-.13, -1.19, grass, .83],
   [-2.4, -.3, 'vegFlowerBush', 1.375],
-].map(([x, y, id, s]) => ({ id, n: gladePoint(x, y), s, planted: id !== 'vegFlowerBush' }))
+].map(([x, y, id, s]) => ({ id, n: gladePoint(x, y), s, planted: true }))
 
 // Unequal sweeps of the meadow's daisies, cornflowers and buttercups.
 // Seed, count, dominant family, x, y, bearing, half-length, half-width, bow.

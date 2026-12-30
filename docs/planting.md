@@ -100,14 +100,47 @@ Reserve symmetry for tended places like the lantern gate. Let some stretches sta
   the pink flowers at the lighthouse. Follow the [dune](sandy-coast.md)
   crests with broken patches of marram and keep the shell beaches bare.
 
-Compare E and F against approved A through D at `f82ca925` using the same
-daylight and framing. All groups reuse existing art. Keep the review separate
-from the approved branch until the walks are signed off.
-
 ## G · Whole walking loop
 
-Check both directions, time of day, seasonal cover, visibility, action reach,
-device parity, memory and render limits. Keep the reserved plot open.
+The approved planting through F is at `58211b4c`. Compare a change with this
+baseline in both directions. Walk and jog from each approach to the main path
+and back. Include the two bridges, village gate, the last apple tree, first
+view of the windmill, the shaded approach to the Rain Basin and the opening
+at the ring. Test the north trail and the railway crossings separately.
+
+### Two bridges · lake to harbour
+
+Carry the lake planting down to the footbridge. Reeds stop upstream. Ferns
+gather around the wooden landing. Leave a break on the path side opposite
+the flowering shrub and mossy stone on the far bend. At the railway the
+last shrubs give way to short grass, exposed stone and the view under the
+span. Pick up the dry verge again on the harbour side. Keep both crossings
+and the sightline along the track clear.
+
+Option B uses three shrubs on the path side and six across the bend, including
+the original group of three. Append new plants after both existing banks to
+preserve their scale and turn. Check from both landings and from the train.
+
+### Whole-world checks
+
+- Compare final plants after clearance and thinning. Match anchor, plant type,
+  size, rotation and tint for the authored groups on desktop and touch. Wild
+  turf, older trunk fronds and mesh detail retain their device-specific counts.
+  The north wood keeps its existing transforms. Check the forest chapter in
+  [Camphor Forest](camphor-forest.md) before changing the random draws.
+- Compare near and far camera views. Repeat at noon, dusk, night and in rain.
+  The game currently stays in summer. Use a private preview to exercise the
+  other season weights, especially the view through winter flowers. Do not
+  switch the live calendar just to inspect these materials.
+- Keep plot A between forest and meadow open. Preserve the original low wild
+  cover and clearance around the trees at the edge. Add no plant bed or ring
+  around it. The bee farm occupies the other plot.
+- Preserve pickup IDs, approaches, prompts, boat access, doors and wildlife
+  shelter. Check standing positions against the actual solids and water even
+  if a plant is decorative. Include the field calendar when checking forage.
+- Run the full desktop and mobile render budgets against the served game.
+  Report stability warnings separately from hard limits. Use the same build
+  for the live footprint audit, quick smoke suite and startup memory check.
 
 ## Verification
 

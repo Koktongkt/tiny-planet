@@ -5,12 +5,13 @@ import assert from 'node:assert/strict'
 // Use the playable five-stop line. Node's art tools default to the old ring.
 const previous = globalThis.location
 globalThis.location = { search: '?enter&nosave' }
-const { R, place, onBridgeDeck, waterAt } = await import('../../src/world.js')
+const { R, place, onBridgeDeck, pathDir, distToCurve, waterAt } = await import('../../src/world.js')
 const { liveRail, railOff, railSpan } = await import('../../src/world/railway.js')
 const { halts } = await import('../../src/world/railReview.js')
 const { railVerge } = await import('../../src/world/railVerge.js')
 const { bankPockets, outsideOutlet } = await import('../../src/world/bankPlants.js')
 const { buildVeg } = await import('../../src/world/vegLayer.js')
+const { drawnGround } = await import('../../src/world/groundGeo.js')
 const { riverNear } = await import('../../src/world/river.js')
 globalThis.location = previous
 
@@ -23,7 +24,8 @@ test('the outlet opens from reed beds to low grass before the trestle', () => {
   const fans = reeds.filter(p => riverNear(p.n).u > .6)
   assert.equal(fans.length, 12)
   assert.ok(fans.every(p => riverNear(p.n).u < .71))
-  assert.equal(lower.filter(p => p.id === 'vegBush').length, 5)
+  assert.equal(lower.filter(p => p.id === 'vegBush').length, 10)
+  assert.equal(lower.filter(p => p.id === 'vegFlowerBush').length, 1)
   assert.ok(lower.filter(p => riverNear(p.n).u > .782).length >= 12)
   for (const { n, id } of lower) {
     const u = riverNear(n).u
@@ -33,6 +35,43 @@ test('the outlet opens from reed beds to low grass before the trestle', () => {
     if (u > .782) assert.equal(id, 'vegGrass')
   }
   assert.ok(plants.filter(p => !p.outlet).every(p => outsideOutlet(p.n)))
+})
+
+test('the two bridge banks have staggered shrub groups and a clear window over the water', () => {
+  const groups = lower.filter(p => p.id.endsWith('Bush') && riverNear(p.n).u > .72)
+  const bank = side => groups.filter(p => riverNear(p.n).side === side)
+  assert.equal(bank(-1).length, 3)
+  assert.equal(bank(1).length, 6)
+  const across = bank(1).filter(p => p.id === 'vegFlowerBush')
+  assert.equal(across.length, 1)
+  const u = riverNear(across[0].n).u
+  assert.ok(u > .761 && u < .777)
+  for (const { n } of groups) {
+    assert.ok(distToCurve(n, pathDir, 900) * R > .42 && railOff(n) * R > .48)
+    assert.ok(!onBridgeDeck(n, .14))
+  }
+  const inView = (side, a, b) => bank(side).some(p => {
+    const u = riverNear(p.n).u
+    return u > a && u < b
+  })
+  assert.ok(!inView(-1, .749, .777) && inView(1, .761, .777))
+  assert.ok(inView(-1, .777, .782) && !inView(1, .777, .782))
+})
+
+test('bank plants between the bridges sit on the drawn shore on both devices', () => {
+  const bend = lower.filter(p => {
+    const u = riverNear(p.n).u
+    return u > .72 && u < .8
+  })
+  for (const touch of [false, true]) {
+    const sets = buildVeg({ bankPlants: bend, touch, place, R, dens: 0, LAWN: 0, trees: [], houses: [] })
+    const items = sets.flatMap(({ id, items }) => items.filter(p => p.planted).map(p => [id, p]))
+    assert.equal(items.length, bend.length)
+    for (const [id, p] of items) {
+      const depth = R + drawnGround(p.n) - p.pos.length()
+      assert.ok(Math.abs(depth - (id.endsWith('Bush') ? .024 : .008)) < 1e-6, id + ' ' + depth)
+    }
+  }
 })
 
 test('the railway follows its four habitats with breaks before crossings and stations', () => {

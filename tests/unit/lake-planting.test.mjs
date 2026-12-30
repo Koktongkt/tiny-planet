@@ -72,7 +72,7 @@ test('both detail settings agree on the positions, turns, scale and colours of n
   assert.ok(items.length > 220)
   assert.deepEqual(render(true), items)
   const outlet = bankPlants.filter(p => riverNear(p.n).u > .6)
-  assert.equal(outlet.length, 165)
+  assert.equal(outlet.length, 188)
   assert.equal(bankPlants.length - outlet.length, 199)
   assert.deepEqual(outlet, bankPlants.filter(p => p.outlet))
 })

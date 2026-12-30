@@ -121,6 +121,36 @@ const shelter = [
   [.700, -1, .28, .77], [.705, -1, .26, .62],
 ]
 
+// On the reach between the footbridge and railway, stagger the two banks.
+// The gap opposite the stones is the view through to the water. Leave the
+// trestle landing low. Keep shrub entries first to preserve their seed order.
+// [river station, side, dry inset, scale, plant]
+const bridgeBends = [
+  [0.735, -1, 0.225, 0.97, 'vegBush'],
+  [0.743, -1, 0.162, 0.74, 'vegBush'],
+  [0.773, 1, 0.193, 1.03, 'vegFlowerBush'],
+  [0.765, 1, 0.296, 0.79, 'vegBush'],
+  [0.781, -1, 0.155, 0.82, 'vegBush'],
+  [0.726, 1, 0.244, 0.74, 'vegBush'],
+  [0.724, -1, 0.131, 1.12, 'vegFern'],
+  [0.727, -1, 0.184, 1.27, 'vegFern'],
+  [0.729, -1, 0.251, 1.18, 'vegGrass'],
+  [0.74, -1, 0.119, 1.04, 'vegFern'],
+  [0.746, -1, 0.168, 0.91, 'vegGrass'],
+  [0.753, -1, 0.125, 0.94, 'vegFern'],
+  [0.766, -1, 0.154, 0.88, 'vegFern'],
+  [0.775, -1, 0.196, 1.2, 'vegFern'],
+  [0.779, -1, 0.113, 1, 'vegGrass'],
+  [0.79, -1, 0.12, 0.85, 'vegGrass'],
+  [0.723, 1, 0.124, 0.94, 'vegGrass'],
+  [0.73, 1, 0.129, 1.18, 'vegFern'],
+  [0.733, 1, 0.188, 0.94, 'vegGrass'],
+  [0.759, 1, 0.183, 0.98, 'vegFern'],
+  [0.768, 1, 0.119, 1.06, 'vegGrass'],
+  [0.78, 1, 0.213, 1.18, 'vegFern'],
+  [0.786, 1, 0.217, 1.21, 'vegGrass']
+]
+
 export function bankPockets() {
   const plants = [], reeds = []
   const rivers = SHORE_RUNS.filter(r => r.kind === 'river' && r.pts[0].station > .12)
@@ -138,6 +168,18 @@ export function bankPockets() {
         plants.push({ id: 'vegBush', n, s, lift: drawnGround(n) - height(n) - .014, planted: true, outlet })
       }
     }
+  }
+  // Append after both reaches so every earlier plant keeps its size and turn.
+  const banks = rivers.filter(run => run.pts[0].station > .6)
+  for (const [station, side, inset, s, id] of bridgeBends) {
+    const run = banks.find(r => riverNear(r.pts[0].n).side === side)
+    const p = run?.pts.find(p => p.station >= station)
+    if (!p) continue
+    const n = beside(p, inset)
+    const shrub = id.endsWith('Bush')
+    if (!open(n) || railOff(n) * R < (shrub ? .48 : .38) ||
+        distToCurve(n, pathDir, 900) * R < (shrub ? .42 : .30)) continue
+    plants.push({ id, n, s, lift: drawnGround(n) - height(n) - (shrub ? .014 : .008), planted: true, outlet: true })
   }
   return { plants, reeds }
 }

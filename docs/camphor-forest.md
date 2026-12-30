@@ -156,6 +156,8 @@ KT reviewed a three-step ladder (A understory, B plus saplings, edge trees and c
 
 The vegetation layer takes its plant types and order from `denseUnderstory` so shrub thinning still reaches the same plants in the north wood. Give larger plants the centre of each curve and let shorter leaves trail off at the tips. The curved beds share the original checks for paths, stops, ruins and gathering spots. They also check the north walk, saplings, registered blockers, log mushrooms and Ume’s herb beds. Trees, climbing routes and seats stay in place. The wildlife system reads the new cover and picks open grazing stops around the same homes.
 
+The fourth plain shrub and ninth flowering shrub start the gaps in the approved beds. Repeat every tenth shrub within each group. Count the original slots for the surrounding wild layer too, so adding detail on one device cannot change which north wood shrubs survive. Both tiers consume the same variant draw before choosing a camphor plant’s size, turn and tint. On touch, start the north wood at its old offset of three draws per camphor stem. Check both transitions with `tests/unit/woodland-planting.test.mjs`.
+
 Run `node --test tests/unit/woodland-planting.test.mjs tests/unit/forest-density.test.mjs` when adjusting the beds.
 
 ### How C was made lighter

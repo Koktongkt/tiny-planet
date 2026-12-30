@@ -1,7 +1,9 @@
 import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { R, ZONES, zv, waterAt, pathDir, distToCurve } from '../../src/world.js'
+import { place, R, ZONES, zv, waterAt, pathDir, distToCurve } from '../../src/world.js'
+import { buildVeg, thinShrubs } from '../../src/world/vegLayer.js'
+import { mulberry32, thinWorldPlantings } from '../../src/world/scatter.js'
 import { HOUSES } from '../../src/world/village.js'
 import { addBlockers, clearBlockers, insideBlocker } from '../../src/world/blockers.js'
 import { groveTrees, logBlocks, nearWalk, woodAt } from '../../src/world/forestLayout.js'
@@ -67,5 +69,43 @@ test('the glade leaves a clear approach to the ring, bonnets, shelves and bounce
     assert.ok(BONNETS.every(b => distance(n, b.n) > .18))
     assert.ok(SHELVES.every(s => distance(n, s.n) > .25))
     assert.ok(!insideBlocker(n, { grow: .075, list: GLADE_BLOCKERS }))
+  }
+})
+
+test('the same camphor beds and glade render on both tiers without moving North Wood', () => {
+  const dense = woodlandBeds(grove, spots, trees)
+  const north = woodAt(1.5, 5.4)
+  function render(touch) {
+    const sets = buildVeg({ touch, place, R, dens: 0, LAWN: 0, trees: [], houses: [], dense,
+      northPlants: [{ id: 'vegFern', n: north, s: 1 }], gladePlants: GLADE_PLANTS })
+    const rows = sets.flatMap(({ id, items }) => items.map(p => ({ id, ...p })))
+    const leaf = rows.find(p => p.n.equals(north))
+    // Reproduce the original draws before the first northern fern.
+    const random = mulberry32(20261223)
+    for (let i = 0; i < dense.length * (touch ? 3 : 4); i++) random()
+    if (!touch) random()
+    assert.equal(leaf.s, .8 + random() * .45)
+    assert.deepEqual(leaf.q, place(north, 0, random() * Math.PI * 2).q)
+    assert.equal(leaf.c.r, .92 + random() * .16)
+    return rows.filter(p => p !== leaf).sort((a, b) => a.n.x - b.n.x)
+  }
+  const desktop = render(false)
+  assert.equal(desktop.length, dense.length + GLADE_PLANTS.length)
+  assert.deepEqual(render(true), desktop)
+})
+
+test('thinning keeps the camphor gaps even when the wild verge has fewer shrubs', () => {
+  for (const [id, gap] of [['vegBush', 4], ['vegFlowerBush', 9]]) {
+    const wood = Array.from({ length: 42 }, (_, i) => ({ original: true, i }))
+    const keep = wood.filter(p => (p.i + 1) % 10 !== gap)
+    for (const count of [0, 3, 16, 31]) {
+      const verge = Array.from({ length: count }, (_, i) => ({ i }))
+      const north = Array.from({ length: 26 }, (_, i) => ({ i, north: true }))
+      const shrubs = [...verge, ...wood, { planted: true }, ...north]
+      const final = thinShrubs(id, shrubs)
+      assert.deepEqual(final.filter(p => p.original), keep)
+      const previous = thinWorldPlantings(shrubs, p => !p.planted)
+      assert.deepEqual(final.filter(p => !p.original), previous.filter(p => !p.original))
+    }
   }
 })
