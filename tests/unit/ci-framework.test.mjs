@@ -138,3 +138,13 @@ test('full rendering covers each configured scene exactly once and feeds the tre
   const renders = renderReports(path => files[path])
   for (const key of expected) assert.equal(renders[key.split('.')[0]].report[key], key)
 })
+
+test('desktop profiling is additive and requires a same-repo PR opt-in', () => {
+  const job = jobs['render-profile']
+  assert.match(job.if, /github\.event_name == 'pull_request'/)
+  assert.ok(job.if.includes('github.event.pull_request.head.repo.full_name == github.repository'))
+  assert.ok(job.if.includes('[render profile]'))
+  assert.deepEqual(job.strategy.matrix.view, ['forest', 'orbit'])
+  assert.ok(job.steps.some(s => s.run === 'node tests/perf/profile-desktop.mjs ${{ matrix.view }}'))
+  assert.ok(job.steps.some(s => s.with?.path === 'profile-${{ matrix.view }}.json'))
+})
