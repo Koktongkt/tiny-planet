@@ -27,3 +27,15 @@ export function villageVerge() {
   ])
   return { items, keep }
 }
+
+// Only the cottage side of the bridge gets garden flowers. Curl a short
+// cream verge behind the path lantern, leaving the post and letterbox free.
+export function bridgeFlowers({ c, tan, side }) {
+  return [
+    [-1.73, -.033, 1.01, true], [-1.68, -.117, .83], [-1.6, -.076, .86, true],
+  ]
+    .map(([x, z, s, flower]) => ({
+      n: c.clone().multiplyScalar(R).addScaledVector(tan, x).addScaledVector(side, z).normalize(),
+      id: flower ? 'vegFlower' : 'vegGrass', s,
+    }))
+}

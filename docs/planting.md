@@ -39,18 +39,55 @@ Reserve symmetry for tended places like the lantern gate. Let some stretches sta
 - [Bee farm](bee-farm.md) to meadow. Let the two sweeps end at different distances.
   Keep real flower landings for each bee and room around the fruit and nectar.
 
+## C · Meadow and the Keeper's paths
+
+- On the [meadow](meadow.md), plant along hollows instead of covering the whole
+  slope. Leave short grass by the Wind Compass, a gap on the way to the sails,
+  and one uninterrupted skyline at Sunset Ridge. Use the existing grass samples
+  to keep the field, mown paths, orchard and sheep's resting spots in place.
+- Follow [the Keeper's approach](keeper-lookout.md) in both directions. Compare
+  the stair plants with the tops of the drawn rocks. Let ferns cluster in shade
+  at the Stone Window and spring. Use low pale flowers near the open lookout
+  and keep the shrine silhouette clear.
+
+## D · Water, rice terraces and the lake
+
+- Each [paddy](../src/world/paddyVerge.js) has twelve edge plants. Seven follow the
+  uphill curve, four hug a second bend and one sits beyond a gap. Keep the ends at
+  different angles on successive levels. The 36 short tufts on the four crests use
+  the same bank heights, with gaps for spillways, inspection stops and farm work.
+- From the falls to the village bridge, [bank plants](../src/world/bankPlants.js)
+  follow the two traced shores independently. Keep the wheel's working space
+  clear in world coordinates. The mill and the bridge now share this planting.
+  The original outlet still uses its own sequence of turns and scales. The
+  resume pair at each old run records the numbers of plants and flowers that
+  came before it, so a change upriver cannot reshuffle the coast.
+- Keep the path side of the village bridge short. One group of cream flowers and
+  grass sits behind the lantern. Keep authored pockets together when thinning
+  stray plants and leave the sightline across the bridge open.
+- Plant all nine [lake inlets](../src/world/lakePlanting.js) from the measured
+  waterline. The four sheltered inlets have seed heads, three have low pale
+  flowers and two stay stony. Land plants share the river's instances. Check the
+  rendered ground height and the actual solid scenery inside the lake's general
+  scatter exclusion. Keep the numbered pads, frog landings, two resting places,
+  pier, fragments, museum and open channels clear. Retain the flowering shrubs
+  between the reclining spot and the railway.
+
+For the review, compare the same daylight walk from the approved A and B baseline
+at `a711c7b1`. Follow Wildflower Valley, the Wind Compass, Sunset Ridge, the Stone
+Window, Whispering Lookout and the peak steps. Check the reverse shore view as
+well as the approach past the mill, terrace trail and bridge.
+
 ## Later reviews
 
 | Milestone | Approach | Look for |
 | --- | --- | --- |
-| C | Meadow, lookout, peak | Let the flowers settle in hollows. Thin ferns into low grass before the seat, keep the lone ridge tree and shrine skyline clear. |
-| D | Falls, paddies, river, lake | Break up the repeated groups of three on the banks. Keep dry path verges low. Use the actual shoreline and leave open water between rushes. |
 | E | Museum, birches, heather, camphors, glade | Let white flowers carry into the birches, then give way to blue flowers and fern. Break up the outer tree line and protect the mushroom entrance. |
 | F | Outlet, railway, harbour, dunes | Taper fresh-water plants before the trestle. Let the inland edge follow the neighbouring habitat, and reserve marram and thrift for the coast. |
 | G | Whole walking loop | Check both directions, time of day, seasonal cover, visibility, action reach, device parity, memory and render limits. Keep the reserved plot open. |
 
 ## Verification
 
-Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,veg-layer}.test.mjs`
+Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,meadow-planting,keeper-planting,river-planting,lake-planting,veg-layer}.test.mjs`
 in Bash. Check the [shared CI steps](ci-architecture.md) and run `npm run audit:footprints` against the
 served game for layout changes. Record the exact review revision and any areas still awaiting device checks.

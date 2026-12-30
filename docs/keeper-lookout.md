@@ -52,3 +52,22 @@ Whispering Lookout uses the approved elevated rear view B. It shares the bench e
 ## Slab collision
 
 The slab entries in `KeeperLookout.jsx` provide oriented half-extents for the shared blocker list. Use the same turn as the stone mesh. Only the suspended lintel course has free space underneath. Test the low wall ends, both sides of the hidden stone, the lookout seat and the return path with Pip following.
+
+## Planting the two approaches
+
+[Keeper planting](../src/world/keeperFlora.js) uses the existing grass, fern and flower batches.
+On the front climb, short tufts gather on the mossy waterfall shoulders. Taller grass and
+a few pale flowers grow on the open western slope. Keep the shrine, stair treads, landing
+and lip bare. The verge uses the same baked floor as the player because the waterfall
+shoulders rise well above the hillside.
+
+Behind the shrine, ferns gather beside the Stone Window, the broken columns and the spring.
+Keep the two lantern bases and the paving ring visible. Lower cream and yellow flowers
+lead past the seat into the meadow. Leave space in front of the seat and at the bird's
+drinking spot. Each curved bed has its own seed. Preserve the camphors' original turns
+when adjusting the woodland floor.
+
+Walk up the front steps, then down the rear steps. Look back at the Stone Window from
+the court and check the sightline to the mill from the seat. Run
+`node --test tests/unit/keeper-*.test.mjs tests/unit/lookout-*.test.mjs` to check the
+plants against the drawn rock, spring bank, visitors and walking routes.

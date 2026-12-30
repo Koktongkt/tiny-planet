@@ -1,3 +1,4 @@
+import { paddyCrest, paddyVerge } from './paddyVerge.js'
 import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,OUTLET_X as outletX} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
@@ -8,19 +9,16 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from './scatter.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { R, height, wind, FARM_TRAIL, PADDIES, place, pathDir, BRIDGES } from '../world.js'
+import { R, height, wind, PADDIES, place, pathDir, BRIDGES } from '../world.js'
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
 import { scarecrowSite, scarecrowFacing, FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
-import { WATERFALL } from './zoneLayout.js'
 import { compose, makeProp, mkOutline } from '../props/kit.js'
 import '../props/items/exterior.js'
 import { INK, Instanced, toon } from '../common.jsx'
 
-import { riverDir, riverLeft, RIVER_LEN } from './river.js'
-import { drawnGround } from './groundGeo.js'
 import { ridgeHut } from './ridgeHut.js'
 import { FarmKeep } from './FarmKeep.jsx'
 import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from '../art/vegetation/kit.js'
@@ -74,35 +72,7 @@ function terraceScarecrow() {
   prop.scale.setScalar(1.12)
   return frame
 }
-// Small plants on the riverbank between the plunge pool and the village bridge. None stands inside the plunge pool's
-// reach (the pool is wider than the river they assume). The bank's turf is the ground's own (bankEdge.js) and its rocks
-// are bankRocks.js: the turf shelves and stones that once stood here still take their rng() draws, so the plants keep
-// their places.
-const pool=WATERFALL?.foot.clone().normalize(), poolReach=WATERFALL ? WATERFALL.poolR*R+.3 : 0
-function millRiverBanks(planting){
-  const rng=mulberry32(78511), skip=n=>{ while(n--)rng() }
-  for(const side of [-1,1]){
-    for(let start=.165+.009*rng(); start<.323; start+=.016+.014*rng()){
-      if(side===1 && Math.abs(start-.262)<.021)continue
-      const length=.20+.30*rng(); skip(1)
-      const drawn=!pool || riverDir(start).angleTo(pool)*R>poolReach
-      for(let j=0;j<=9;j++){
-        const u=start+j/9*length/RIVER_LEN
-        if(u>.324)break
-        skip(j ? 2 : 1)
-        if(j===3 || j===5){
-          const offset=.10+.09*rng()
-          const n=riverDir(u).clone().addScaledVector(riverLeft(u),side*(.46+offset)/R).normalize()
-          const id=j===3?'vegGrass':rng()<.20?'vegFlower':'vegTallGrass'
-          const pos=n.clone().multiplyScalar(R+drawnGround(n)+.002)
-          const plant={...place(n,0,rng()*6),pos,s:.68+.18*rng(),c:new THREE.Color(id==='vegFlower'?PLANT_PALETTE.flower[0]:'#ffffff')}
-          if(drawn)planting[id].push(plant)
-        }
-        if(j===4 || (j===7 && rng()<.42))skip(109) // a stone
-      }
-    }
-  }
-}
+// The continuous bank planting, including the waterwheel approach, lives in bankPlants.js.
 function fields() {
   const mesh=batch(),bankFaces=[],outlets=[],spillPositions=[],spillUV=[],rng=mulberry32(7462)
   const planting={vegGrass:[],vegTallGrass:[],vegFlower:[]}
@@ -151,11 +121,11 @@ function fields() {
       if(erosion>.84 && bankNoise(k,middle*2+.4)>.1) {
         mesh.face([ring(1.057,a,.086),ring(1.061,middle,.084),ring(1.057,b,.086)],INK)
       }
-      if(turfRng()<.10){
-        const root=ring(1.052,middle,.085)
-        const frame=place(root.clone().normalize(),0,turfRng()*Math.PI*2)
-        planting.vegGrass.push({...frame,pos:root,s:.65+.25*turfRng(),c:new THREE.Color('white')})
-      }
+      // Retain the previous turf draws so the gravel and water glints stay put.
+      if (turfRng() < .10) { turfRng(); turfRng() }
+    }
+    for (const { n, lift, spin, s } of paddyCrest(k)) {
+      planting.vegGrass.push({ ...place(n, lift, spin), s, c: new THREE.Color('white') })
     }
     for(const t of [.35,2.48,3.63,4.20+.17*k,5.36]) {
       for(let j=0;j<3;j++){
@@ -182,15 +152,9 @@ function fields() {
       mesh.face([glint(-width,0),glint(-width*.35,-.016),glint(width,.006),
         glint(-width,0),glint(width,.006),glint(width*.15,.015)],i%2?'#b4ddd0':'#c3e2d3')
     }
-    // Small groups leave most of the dry verge open.
-    for(const [group,t] of [2.75+.12*k,4.02+.17*k,5.73-.13*k,.65+.13*k].entries()){
-      for(let j=0;j<3;j++){
-        const angle=t+(j-1)*.081+.035*(turfRng()-.5), spread=1.19+.09*turfRng()
-        const n=at(spread*Math.cos(angle),spread*Math.sin(angle))
-        const id=j===1 && group!==1?'vegFlower':j===2?'vegTallGrass':'vegGrass'
-        const tint=id==='vegFlower'?PLANT_PALETTE.flower[(k+group)%3]:'#ffffff'
-        planting[id].push({...place(n,.006,turfRng()*Math.PI*2),s:.76+.23*turfRng(),c:new THREE.Color(tint)})
-      }
+    for (const { id, n, lift, spin, s, tint } of paddyVerge(k)) {
+      const colour = id === 'vegFlower' ? PLANT_PALETTE.flower[tint] : '#ffffff'
+      planting[id].push({ ...place(n, lift, spin), s, c: new THREE.Color(colour) })
     }
     // The planted rows are the living crop now (RiceCrop.jsx); draw the same random numbers they used, so everything
     // laid out after them stays where it was.
@@ -236,7 +200,6 @@ function fields() {
     gateBox(0,.098,0,.024,.105,.023,trim)
     gateBox(0,.15,0,.069,.014,.018,'#64513d')
   }
-  millRiverBanks(planting)
   // The verge groups and bank tufts stay off the hut trail (.15 either side of its centreline).
   for(const id in planting)planting[id]=planting[id].filter(item=>!nearHutTrail(item.pos,.21))
   const banks=new THREE.BufferGeometry().setFromPoints(bankFaces)

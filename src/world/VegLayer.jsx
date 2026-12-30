@@ -13,16 +13,17 @@ import { outsideKeeperRocks } from './keeperLayout.js'
 // planet, placed by vegLayer.js and drawn as clustered instances (close tier + ink outline hull, then cheaper tiers).
 import * as THREE from 'three'
 import React, { useEffect, useMemo } from 'react'
-import { R, K, ZONES, zv, waterAt, onBridge, distToCurve, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
+import { R, K, BRIDGES, waterAt, distToCurve, place, around, villageBridgeBlend, pathDir, streamDir, streamHalf } from '../world.js'
 import { REGIONS, region } from './regions.js'
 import { Instanced } from '../common.jsx'
 import { plantGeo, worldPlantMaterials } from '../art/vegetation/kit.js'
 import { thinWorldPlantings } from './scatter.js'
 import { buildVeg } from './vegLayer.js'
+import { clearRim, coveGround } from './lakePlanting.js'
 import { bankPockets } from './bankPlants.js'
 import { coastPockets } from './coastLife.js'
 import { GROVE_PLANTS } from './groveFlora.js'
-import { villageVerge } from './villageFlora.js'
+import { villageVerge, bridgeFlowers } from './villageFlora.js'
 import { ORCHARD_PLANTS } from './orchardFlora.js'
 import { GLADE_PLANTS } from './gladeFlora.js'
 import { HEATH_PLANTS } from './heatherFlora.js'
@@ -39,7 +40,9 @@ function vergePick(rng, ok) {
   _s.crossVectors(c, f).normalize()
   const off = (rng() < 0.5 ? -1 : 1) * ((fn === streamDir ? streamHalf(t) + 0.05 : 0.2) + rng() * 0.22) / R
   const n = c.clone().addScaledVector(_s, off).normalize()
-  return ok(n) ? n : null
+  if (!ok(n)) return null
+  if (!OLD_WORLD && fn === pathDir && n.distanceToSquared(BRIDGES[0].c) < (3.65 / R) ** 2) return { n, dry: true }
+  return n
 }
 // what could hide a small animal in the camphor forest, from the plants as they are drawn
 function reportCover(sets) {
@@ -67,13 +70,14 @@ export default function VegLayer({ W }) {
     coastPlants: OLD_WORLD ? null : coastPockets().plants,
     grovePlants: OLD_WORLD ? null : GROVE_PLANTS,
     villageVerge: OLD_WORLD ? null : villageVerge(),
+    bridgeFlowers: OLD_WORLD ? null : bridgeFlowers(BRIDGES[0]),
     orchardPlants: OLD_WORLD ? null : ORCHARD_PLANTS,
     gladePlants: OLD_WORLD ? null : GLADE_PLANTS,
     heathPlants: OLD_WORLD ? null : HEATH_PLANTS,
     seed: SEED, touch: W.TOUCH, dens: W.DENS, LAWN, K, R, place, around, busy: W.busy, clear: W.clear,
     lakeBank: !OLD_WORLD && {
-      c: zv(ZONES.lake),
-      ok: n => !waterAt(n) && !onBridge(n) && distToCurve(n,pathDir,360)*R > .23,
+      plants: coveGround(),
+      ok: clearRim,
     },
     regions: REGIONS.map(g => { const z = region(g.id); return { id: g.id, c: new THREE.Vector3(z.x, z.y, z.z).normalize(), r: g.r } }),
     verge: { pick: (rng) => vergePick(rng, W.vergeOK), ok: W.vergeOK },
@@ -90,7 +94,9 @@ export default function VegLayer({ W }) {
     houses: W.HOUSES.map((n, i) => ({ n, wall: (x, z) => W.onHouse(i, x, z), own: i === 0 || !!W.catalog?.[i] /* the square's catalog cottages bring their own bushes */ })), solid: W.solid,
   }).map(set => {
     const items = set.items.filter(({ n }) => (!railTerrain || Math.abs(railOff(n))*R>(GROUND_COVER.has(set.id) ? .28 : .45)) && !nearNorthWalk(n,.24) && deckLevel(n,-.14)===null && W.outsideHomeYard(n) && W.outsideMarket(n) && outsideKeeperRocks(n) && (!W.outsideMeadowGrass || W.outsideMeadowGrass(n)) && (!W.outsideBeeFarm || W.outsideBeeFarm(n)))
-    const spaced = items.filter(({ n }) => {
+    const spaced = items.filter(({ n, planted }) => {
+      // Thin the random verge, keeping the individually spaced bank and lantern beds.
+      if (planted) return true
       const blend = villageBridgeBlend(n)
       return !blend || Math.sin(n.x * 61 - n.y * 36) > blend * 1.55 - 1
     })

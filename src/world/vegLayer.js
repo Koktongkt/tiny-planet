@@ -64,7 +64,17 @@ export function buildVeg(env) {
   }
   // path and river verges
   const verges = Math.round(1300 * env.dens * (env.touch ? 0.42 : 1) * (env.VERGE ?? 1))
-  for (let i = 0; i < verges; i++) { const n = env.verge.pick(rng); if (n && !(env.solid && env.solid(n))) add(plantOf(PRESETS.verge), n, PRESETS.verge) }
+  for (let i = 0; i < verges; i++) {
+    const pick = env.verge.pick(rng)
+    if (!pick) continue
+    const n = pick.dry ? pick.n : pick
+    if (env.solid && env.solid(n)) continue
+    // Shorten the dry approach to the village bridge. Both grass recipes
+    // take the same number of draws, preserving the river and later sites.
+    const id = plantOf(PRESETS.verge)
+    if (pick.dry && id === 'vegTallGrass') add('vegGrass', n, PRESETS.verge, rng, .78)
+    else add(id, n, PRESETS.verge)
+  }
   // Mark only the original lawn and verge scatter. Wait until after thinning to
   // remove it, or a changed shrub here would move the skip to another region.
   if (env.villageVerge) for (const set of sets.values()) {
@@ -77,19 +87,11 @@ export function buildVeg(env) {
   env.houses.forEach((h, i) => { if (h.own) return; const w = 0.55 + (i % 3) * 0.1 // her cottage: its yard props hug its walls
     for (const [x, z] of [[-w / 2 - 0.07, -0.18], [w / 2 + 0.07, 0.12], [-w / 2 - 0.06, 0.15], [w / 2 + 0.08, -0.2], [-0.24, -0.33], [0.2, -0.32], [w / 2 - 0.05, 0.36]]) {
       if (rng() < 0.25) continue; const n = h.wall(x, z); add(rng() < 0.5 ? 'vegBush' : 'vegFlowerBush', n, PRESETS.village) } })
-  // Same variants, colours, wind and mobile LOD as the rest of the world.
+  // The low bank follows each cove's own waterline. All three ground
+  // recipes share the river's batches, with cream and yellow flowers here.
   if (env.lakeBank) {
-    const bank = mulberry32(1306)
-    const flowers = { flowers: even.slice(0, 2) }
-    for (const bearing of [.93,1.13,1.37,1.68,2.28,2.6,2.89,3.22,3.79,4.04,4.42,4.95,5.19,5.39,6.15]) {
-      const count = 10 + Math.floor(bank() * 17)
-      for (let i = 0; i < count; i++) {
-        const n = env.around(env.lakeBank.c, .307 + bank() * .041, bearing + (bank() - .5) * .149)
-        if (!env.lakeBank.ok(n)) continue
-        const roll = bank()
-        add(roll < .25 ? 'vegFlower' : roll < .42 ? 'vegTallGrass' : 'vegGrass', n, flowers, bank)
-      }
-    }
+    const bank = mulberry32(1306), flowers = { flowers: even.slice(0, 2) }
+    for (const p of env.lakeBank.plants) if (env.lakeBank.ok(p.n)) add(p.id, p.n, flowers, bank, p.s, p.lift, true)
   }
   // Keep fern clusters tied to the final camphors, independent of world scatter.
   if (env.grove) {
@@ -136,7 +138,19 @@ export function buildVeg(env) {
   // The forest's eye-level clumps (forestDensity.js): own seed, after every approved pass.
   if (env.dense) { const study = mulberry32(20261223); for (const p of env.dense) add(p.id, p.n, PRESETS.forest, study, p.s) }
   // the river's bank pockets (bankPlants.js): own seed
-  if (env.bankPlants) { const river = mulberry32(2413); for (const p of env.bankPlants) add(p.id, p.n, PRESETS.lake, river, p.s, p.lift) }
+  if (env.bankPlants) {
+    const upstream = mulberry32(301227)
+    let outlet = mulberry32(2413)
+    for (const p of env.bankPlants) {
+      if (p.resume) {
+        // In the original bank stream each plant drew scale, turn and tint,
+        // plus a desktop variant and an extra colour for each flower.
+        const [plants, flowers] = p.resume
+        outlet = mulberry32(2413 + (plants * (env.touch ? 3 : 4) + flowers) * 0x6d2b79f5)
+      }
+      add(p.id, p.n, PRESETS.lake, p.planted ? upstream : outlet, p.s, p.lift, p.planted)
+    }
+  }
   // the sea coast's pockets (coastLife.js): own seed
   if (env.coastPlants) { const coast = mulberry32(2513); for (const p of env.coastPlants) add(p.id, p.n, PRESETS.meadow, coast, p.s, p.lift) }
   // the birch grove's ferns and grass (birchGrove.js): own seed
@@ -146,6 +160,7 @@ export function buildVeg(env) {
   if (env.villageVerge) {
     const lane = mulberry32(301226), cream = { flowers: [[FL[0], 1]] }
     for (const p of env.villageVerge.items) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
+    for (const p of env.bridgeFlowers || []) if (ok(p.n)) add(p.id, p.n, cream, lane, p.s, 0, true)
   }
   // the toadstool glade's ferns and grass (gladeFlora.js): own seed
   if (env.gladePlants) { const glade = mulberry32(2713); for (const p of env.gladePlants) add(p.id, p.n, PRESETS.forest, glade, p.s) }

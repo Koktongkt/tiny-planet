@@ -12,6 +12,7 @@ import { T, PU } from './common.jsx'
 import { mulberry32 } from './world/scatter.js'
 import { Instanced } from './common.jsx'
 import { R } from './world.js'
+import { approachVerge } from './world/keeperFlora.js'
 import { trailNormal } from './world/keeperTrail.js'
 import { pinSunlight } from './world/outdoorLight.js'
 import { plantGeo, worldPlantMaterials, PLANT_KIND, PLANT_PALETTE } from './art/vegetation/kit.js'
@@ -54,8 +55,8 @@ function vergeSets(plants){
   })
   return [...sets.values()]
 }
-function KeeperVerge({plants}){
-  const sets=useMemo(()=>vergeSets(plants),[plants])
+function KeeperVerge(){
+  const sets=useMemo(()=>vergeSets(approachVerge()),[])
   return <>{sets.map(s=>{
     const g=t=>plantGeo(s.id,t,s.opts)
     const {body:m,outline}=worldPlantMaterials(s.sway,s.petals,s.kind)
@@ -117,11 +118,11 @@ function LanternLight(){
     <pointLight ref={light} color="#ffbd83" intensity={0} distance={1.47} decay={2} position={[0,FIREBOX_Y,.17]}/></>
 }
 export function KeeperCourt(){
-  const {bed,steps,plants,ink:stepInk,origin,q,floorY}=courtShelf()
+  const {bed,steps,ink:stepInk,origin,q,floorY}=courtShelf()
   const floor=useMemo(()=>carvedFloor(floorY),[floorY]),stones=useMemo(()=>pathStones(floorY),[floorY])
   useLanternGlow()
   const on=(x,z)=>[x,floorY(x,z)-.006,z]
-  return <><KeeperVerge plants={plants}/><group position={origin} quaternion={q}>
+  return <><KeeperVerge/><group position={origin} quaternion={q}>
     {/* castOnly, as the waterfall rocks: sampling their own sun shadow left blocky patches that crawled across the facets */}
     <mesh geometry={bed} material={stone} userData={CAST_ONLY}/><mesh geometry={bed} material={ink}/>
     <mesh geometry={steps} material={stone} userData={CAST_ONLY}/><mesh geometry={steps} material={ink}/><mesh geometry={stepInk} material={inkLines}/><mesh geometry={floor} material={stone} userData={CAST_ONLY}/>

@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { buildVeg, regionOf, mulberry32, PRESETS, VARIANTS } from '../../src/world/vegLayer.js'
+import { coveGround } from '../../src/world/lakePlanting.js'
 import { PLANT_KIND } from '../../src/art/vegetation/kit.js'
 
 // a fake unit planet: forest cap at the north pole, a "peak" cap at the south pole, a forbidden cap on +x
@@ -77,7 +78,7 @@ test('review fix: her own cottage gets no wall bushes (her yard has its own)', (
 
 test('lakeshore pockets use the shared flowers and grasses and respect clearings on both tiers', () => {
   for (const touch of [false, true]) {
-    const lakeBank = { c: UP, ok: n => n.x < 0 }
+    const lakeBank = { plants: coveGround(), ok: n => n.y < .2 }
     const items = all(buildVeg(env({ touch, dens: 0, lakeBank })))
     assert.deepEqual(new Set(items.map(i => i.id)), new Set(['vegFlower','vegGrass','vegTallGrass']))
     assert.ok(items.every(i => lakeBank.ok(i.n)))

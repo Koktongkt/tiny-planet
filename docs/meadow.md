@@ -6,7 +6,15 @@ The ground and the walking surface share the height function in `src/world/meado
 
 Use `node --test tests/unit/meadow-relief.test.mjs` to verify the clearances and mill yard.
 
-Phase 2 keeps six flower families in 18 groups. Grass and flowers use the shared wind clock, and the sails respond to the same gust at the hub. Retain the clear road verges, kite stake and hollows. The sightline from Whispering Lookout uses a local grass height adjustment in meadowLayout.js.
+Phase 2 introduced six flower families. Grass and flowers use the shared wind clock, and the sails respond to the same gust at the hub. Retain the clear road verges, kite stake and hollows. The sightline from Whispering Lookout uses a local grass height adjustment in meadowLayout.js.
+
+## Planting from Wildflower Valley to Sunset Ridge
+
+The [planting guide](planting.md) applies to all four approaches. In the valley, salvia follows one side of the mown trail and cornflowers occupy the opposite bank. Leave grass around the broken stone ring and along the view from the Wind Compass to the sails. Blue cornflowers repeat the colour by the orchard hay bales, with a break between the two groups. Climbing the ridge, look for buttercups below the trail and low daisies near the bell tree. On the descent from Whispering Lookout, let the colour end before the mill apron.
+
+Each row in [meadowBloom.js](../src/world/meadowBloom.js) gives two ends in `millYard` coordinates, a half-width, a bend and a flower family. On the map with positive x to the right and positive y up, the bend is positive to the left of the line from the first end to the second. [MeadowField.jsx](../src/world/MeadowField.jsx) checks the existing grass samples against these curves after mowing. Reuse their seeds, positions and shading. Stems get shorter uphill while grass remains tall between the groups.
+
+Run `node --test tests/unit/meadow-{bloom,planting,destinations}.test.mjs` in Bash. Compare the walk uphill with the view back into the valley. Check the approaches to the orchard, resting hollows, picking positions and stone ring on both desktop and touch.
 
 Phase 3A retains the original teal wall colour (#4f8a80), the Dutch mill proportions and open lattice. The approved detail includes the stone plinth, teal shutters, framed windows on the lookout side, entry steps and brass fittings.
 

@@ -1,29 +1,84 @@
-// Local meadow coordinates. Centres and radii stay fixed across saves and quality levels.
-const colonies = [
-  // east, north, width, depth, family
-  // Interleaved sweeps around the southern hollow. Leave the middle open.
-  [-1.15,-3.95,1.32,.45,0],[-1.05,-3.32,1.55,.44,5],
-  [.58,-3.62,1.26,.55,2],[1.44,-4.03,1.12,.44,3],
-  [.31,-4.68,1.2,.47,0],[-.66,-4.61,.72,.38,1],
-  [-.12,-2.83,1.4,.49,3],[1.73,-3.02,1.12,.47,1],
-  [-5.65,3.63,.69,.36,0],[-4.94,4.55,.71,.34,2],
-  [1.07,3.54,.42,.37,0], [1.79,4.21,.27,.46,1], [2.74,4.03,.32,.41,2],
-  [4.08,3.94,.44,.32,0], [5.74,2.46,.55,.24,3],
-  [-1.3,-1.85,1.12,.5,0], [1.85,-1.25,1.12,.68,1], [2.85,-.82,.62,.48,0],
-  [.3,.48,.81,.44,2], [-1.1,1.15,1.4,.66,3], [3.6,.53,1.14,.47,4],
-  [4.78,.17,.64,.43,2], [-3.75,-2.4,1.48,.67,5], [4.4,-3.25,.93,.67,3],
-  [-4.95,1.43,.88,1.16,1], [-4,3.7,1.45,.75,0], [-2,4.51,1.08,.69,2],
-  [.19,3.95,.81,.72,5], [-1.8,-5.38,1.3,.91,4], [2.5,-4.7,.95,.79,2],
-  [5.68,-2.4,.61,.7,0], [1.15,-2.15,.49,.42,5], [-.38,-1.61,.54,.51,1],
-]
+import { blendEdge } from './planting.js'
+
+// Trace the edges of the hollows in millYard coordinates. Each row gives
+// two tips, half-width at the middle, bow to the left and the flower family.
+// Keep long stretches of grass between the ends, particularly under the sails.
+const daisy=0, cornflower=1, buttercup=2, cosmos=3, poppy=4, salvia=5
+const sweeps = [
+  // Wildflower Valley. Follow the low southern rim in two broken arcs.
+  [-3.26,-4.27, -.33,-5.27, .47,-.45, poppy],
+  [-3.44,-4.09, -2.1,-4.71, .2,-.13, buttercup],
+  [-2.69,-3.56, -.53,-4.55, .41,-.27, daisy],
+  [-2.52,-3.17, .98,-2.68, .42,.035, salvia],
+  [-1.36,-3.74, .83,-3.22, .28,-.08, cornflower],
+  [.05,-4.71, 2.61,-3.83, .48,-.45, buttercup],
+  [.56,-4.1, 1.79,-3.45, .24,-.09, daisy],
+  [1.3,-5.25, 3.49,-4.2, .34,-.24, cosmos],
+
+  // The mown hollow trail divides the tall flowers from the low knoll.
+  // Two drifts frame the Forgotten Field but leave the stone ring in grass.
+  [.48,-3.06, 1.54,-2.07, .29,-.42, salvia],
+  [1.26,-3.93, 2.24,-2.48, .31,-.25, cornflower],
+  [2.24,-3.3, 3,-3.58, .21,-.11, daisy],
+  [3.77,-3.74, 5.58,-2.65, .39,-.06, cosmos],
+  [4.68,-2.79, 5.43,-1.44, .3,.1, daisy],
+  [2.11,-.87, 2.93,-.5, .26,-.03, cornflower],
+
+  // Across the western hollows to the pasture. The middle stays open
+  // for the meadow finds and their picking spots.
+  [-4.59,-2.97, -2.21,-2.3, .48,.22, salvia],
+  [-5.84,-2.07, -3.98,-1.96, .27,.31, cornflower],
+  [-3.55,-1.77, -1.22,-1.54, .33,.31, daisy],
+  [-3.82,-.98, -2.57,.36, .29,-.17, buttercup],
+  [-.63,-1.69, .93,-.7, .26,-.04, cosmos],
+
+  // Sunset Ridge. A narrow patch below the cart, then a break beside
+  // the resting hollow before pale daisies appear beneath the bell.
+  [-6.19,2.28, -4.45,1.36, .38,-.29, cornflower],
+  [-4.49,2.85, -3.71,1.49, .33,-.31, daisy],
+  [-3.24,2.33, -2.48,1.93, .23,.02, buttercup],
+  [-2.91,3.16, -.76,2.57, .34,.29, cosmos],
+  [-6.2,2.92, -5.45,4.27, .27,-.15, buttercup],
+  [-4.84,3.66, -2.9,3.16, .39,.38, daisy],
+  [-4.63,4.88, -1.2,3.68, .44,.21, buttercup],
+
+  // Along the lookout descent. Leave the mill apron and its windward
+  // slope to the grass. The last colour follows the road to Kite Hill.
+  [-.7,4.29, .96,5.33, .34,-.39, salvia],
+  [.22,3.38, 1.61,4.91, .34,-.23, daisy],
+  [1.15,5.91, 2.93,4.31, .3,.23, cornflower],
+  [2.46,4.15, 3.09,3.64, .26,-.07, buttercup],
+  [3.97,4.58, 4.59,4.02, .24,.13, daisy],
+  [5.33,2.28, 6.26,2.19, .24,-.17, cosmos],
+  [4.24,.52, 5.96,-.1, .36,.08, poppy],
+  [5.47,.58, 6.11,.18, .18,.04, buttercup],
+].map(([ax,ay,bx,by,width,bow,id])=>{
+  const length = Math.hypot(bx-ax,by-ay)
+  return {x:(ax+bx)/2, y:(ay+by)/2, c:(bx-ax)/length, s:(by-ay)/length, half:length/2, width, bow, id}
+})
+
+// Invert the curved bed for the existing grass samples. This keeps every
+// blade, its shade and the full set of mowing clearances in the same place.
 export function meadowBloom(x,y,roll){
-  const a=x+.17*Math.sin(4*y+2*x), b=y+.19*Math.sin(3*x-y)
-  for(const [cx,cy,w,h,id] of colonies){
-    const q=((a-cx)/w)**2+((b-cy)/h)**2
-    if(q<1 && roll<(y< -2.55 && Math.abs(x)<2.65 ? .95*(1-q*q) : .79*(1-q))) return id
+  const a=x+.054*Math.sin(9*y+2*x), b=y+.077*Math.sin(5*x-3*y)
+  for(const bed of sweeps){
+    const dx=a-bed.x, dy=b-bed.y
+    const t=(dx*bed.c+dy*bed.s)/bed.half
+    if(Math.abs(t)>=1)continue
+    const full=1-t*t, across=(dy*bed.c-dx*bed.s-bed.bow*full)/bed.width
+    const edge=full-across*across
+    if(edge>0 && roll<.92*blendEdge(0,.67,edge))return bed.id
   }
   return -1
 }
+
+// Taller in the valley and lower on the exposed ridge. Keep variation
+// between neighbouring stems without another random draw.
+export function meadowFlowerScale(x,y){
+  const hollow=1-blendEdge(-3.85,-2.21,y), ridge=blendEdge(2.72,4.79,y)
+  return 1+.09*hollow-.08*ridge+(.05+.07*hollow)*Math.sin(23*x+18*y)
+}
+
 // Daisy, cornflower, buttercup, cosmos, poppy, salvia.
 export const bloomColours=['#fff9dc','#719beb','#ffca36','#f695b5','#f36d52','#ac87df']
 // Evaluate the grass shader's moving band at the mill. The sail speed peaks
