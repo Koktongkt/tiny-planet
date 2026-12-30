@@ -6,7 +6,7 @@
 // Writes perf-report.json and perf-report.md (CI uploads them / posts the table to the job summary).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'
 import { chromium, devices } from 'playwright'
-import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, summarizeFrames, triangleLimit } from './frame-sample.mjs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, drawEachFrame, installFrameProbe, sceneSettled, summarizeFrames, triangleLimit } from './frame-sample.mjs'
 const B = JSON.parse(fs.readFileSync(new URL('./budget.json', import.meta.url)))
 const args = process.argv.slice(2), base = args.find(a => /^https?:/.test(a)) || 'http://localhost:4173/'
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null
@@ -62,7 +62,8 @@ for (const dev of ['desktop', 'mobile']) {
     if (view && v !== view) continue
     const ctx = await browser.newContext(dev === 'mobile' ? devices['iPhone 13'] : { viewport: { width: 1280, height: 800 } })
     const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message))
-    await p.addInitScript(() => { window.__snap = 1; window.__cb = []; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((t) => { const s = performance.now(); try { f(t) } finally { window.__cb.push(performance.now() - s) } }) })
+    await p.addInitScript(() => { window.__snap = 1 })
+    await p.addInitScript(drawEachFrame)
     let m, stability
     try {
       await p.goto(base + qs + (shore ? `&shore=${shore}` : ''))
