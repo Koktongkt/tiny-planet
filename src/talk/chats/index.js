@@ -12,6 +12,13 @@ export const files = {
   'old lady': () => import('./ume.js'),
   'big sister': () => import('./natsu.js'),
   toddler: () => import('./momo.js'),
+  fisherman: () => import('./gonta.js'),
+  fishwife: () => import('./oharu.js'),
+  'sailor girl': () => import('./mina.js'),
+  'dock boy': () => import('./kenta.js'),
+  angler: () => import('./jiro.js'),
+  nagi: () => import('./nagi.js'),
+  mio: () => import('./mio.js'),
 }
 const ready = {}
 export const chatsOf = key => ready[key]

@@ -5,6 +5,7 @@
 // Each row is [pose, seconds, stages, { from, to, dry }]. A stage is where it fits in their day; 'walk' is on the way
 // somewhere, 'pause' a stop along the road. `from` and `to` are minutes after sunrise (06:00).
 const H = 60, front = ['greet', 'eat', 'rest'], digs = ['excavation', 'ammonite', 'ring', 'inscription']
+const ownStall = { from: 70, to: 12 * H }
 export const SLOT = 24 // village minutes (one real minute) between two chances
 export const moments = {
   baker: {
@@ -60,10 +61,42 @@ export const moments = {
     slip: [['tower', 13, ['acorn', 'play']]],
     rare: ['friend', 20, ['acorn', 'play']],
   },
+  // The harbour and the lake. Only the stops they have to themselves: a shared scene is never kept waiting
+  fisherman: {
+    usual: [['flask', 27, ['fish', 'horizon', 'sort', 'shelter']], ['gull', 21, ['fish', 'horizon', 'sort', 'moor'], { dry: true }]],
+    slip: [['boot', 13, ['fish']]],
+    rare: ['bigfish', 20, ['fish', 'sort', 'moor', 'horizon']],
+  },
+  fishwife: { // at her own stall in the square, not while she minds Mio's counter first thing
+    usual: [['hawk', 20, ['fishCounter'], ownStall], ['dry', 28, ['fishCounter'], ownStall]],
+    slip: [['octopus', 12, ['fishCounter'], ownStall]],
+    rare: ['cat', 24, ['fishCounter'], ownStall],
+  },
+  'sailor girl': {
+    usual: [['flags', 24, ['breeze', 'train']], ['chart', 24, ['breeze', 'train']]],
+    slip: [['tangle', 12, ['knot', 'breeze']]],
+    rare: ['bottle', 22, ['breeze', 'train', 'knot']],
+  },
+  'dock boy': {
+    usual: [['crab', 24, ['train', 'shell', 'balance']], ['boat', 22, ['train', 'shell', 'steer']]],
+    slip: [['pail', 11, ['train', 'shell', 'steer']]],
+    rare: ['pirate', 24, ['train', 'steer', 'balance', 'shell']],
+  },
+  angler: {
+    usual: [['flies', 24, ['fish', 'look']], ['dragonfly', 24, ['fish'], { dry: true, to: 11 * H }]],
+    slip: [['nod', 12, ['fish', 'look']]],
+    rare: ['flute', 26, ['fish', 'look']],
+  },
+  nagi: { slip: [['hooked', 11, ['tackleShop']]], rare: ['whopper', 21, ['tackleShop']] }, // they have a full routine at the
+  mio: { slip: [['slippery', 10, ['fishShop']]], rare: ['lobster', 20, ['fishShop']] }, // counter already (shopRoutine.js)
 }
-// Who may have the day's rare moment. The first whose chance comes up has it and the others wait for another day, so
-// somebody new goes at the END: then nobody else's rare days change.
-const rares = ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler']
+// Who may have the day's rare moment: one villager at most in each of these parts of the village. The first whose chance
+// comes up has it and the others wait for another day, so somebody new goes at the END of their part, or in a new part:
+// then nobody else's rare days change.
+export const rares = [
+  ['cook', 'grandpa', 'yukata lady', 'basket girl', 'postman', 'old lady', 'big sister', 'toddler'], // square, road and forest
+  ['fisherman', 'fishwife', 'sailor girl', 'dock boy', 'angler', 'nagi', 'mio'], // harbour and lake
+]
 const RARE = 0.09, SLIP = 0.1, USUAL = 0.88 // per villager and day; per chance; the rest of the time they keep to their habits
 const BLOCK = 150 // minutes she carries the same thing
 
@@ -76,9 +109,9 @@ export function chance(...words) {
 }
 const suits = (rule, minute, wet) => !rule || minute >= (rule.from ?? 0) && minute < (rule.to ?? 1440) && !(rule.dry && wet)
 
-/** the one villager with something special today, and from which minute: { key, from, to }, or null */
-export function rareOf(day) {
-  const key = rares.find(k => chance('rare', k, day) < RARE)
+/** the one villager of a part with something special today, and from which minute: { key, from, to }, or null */
+export function rareOf(day, part = 0) {
+  const key = rares[part].find(k => chance('rare', k, day) < RARE)
   if (!key) return null
   const from = 60 + Math.floor(chance('hour', key, day) * 8) * 60
   return { key, from, to: from + 180 }
@@ -95,7 +128,7 @@ export function momentAt(key, day, minute, stage, wet = false) {
   const m = moments[key], slot = Math.floor(minute / SLOT)
   if (!m) return null
   const give = (row, kind) => ({ pose: row[0], secs: row[1], kind, slot }), here = row => row[2].includes(stage) && suits(row[3], minute, wet)
-  if (m.rare && here(m.rare)) { const r = rareOf(day); if (r?.key === key && minute >= r.from && minute < r.to) return give(m.rare, 'rare') }
+  if (m.rare && here(m.rare)) { const r = rareOf(day, rares.findIndex(p => p.includes(key))); if (r?.key === key && minute >= r.from && minute < r.to) return give(m.rare, 'rare') }
   const slips = (m.slip || []).filter(here)
   const odd = n => chance('slip', key, day, n) < SLIP
   if (slips.length && odd(slot) && !odd(slot - 1)) return give(first(slips, [key, day, slot]), 'slip')

@@ -2,6 +2,15 @@
  "villager": "fishwife",
  "name": "Oharu",
  "placeInList": 12,
+ "chance": {
+  "mayDo": [
+   "hawk 20s at fishCounter {\"from\":70,\"to\":720}",
+   "dry 28s at fishCounter {\"from\":70,\"to\":720}",
+   "octopus 12s at fishCounter {\"from\":70,\"to\":720}",
+   "cat 24s at fishCounter {\"from\":70,\"to\":720}"
+  ],
+  "all": "5e421f2"
+ },
  "days": {
   "dry": {
    "repeats": 3,

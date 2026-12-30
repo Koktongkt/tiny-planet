@@ -1,5 +1,5 @@
 // The villagers' small sounds, made in code the first time each is heard: Sota's ball, net and jar, Ren's brush and page,
-// and what goes with the square's moments. animation/hobby.js and animation/moments.js decide when. villageLife.js plays them through the shared foley player (Villagers control).
+// and what goes with the villagers' moments. animation/hobby.js and animation/moments.js decide when. villageLife.js plays them through the shared foley player (Villagers control).
 import { noise, tone, partial, norm, tail } from './dsp.js'
 
 const sr = 24000
@@ -47,6 +47,18 @@ const recipes = {
   clack: [0.12, 0.16, (x, v) => { partial(x, sr, 1240 + v * 70, 0.6, 0.018, { att: 0.0008 }); partial(x, sr, 2210 + v * 90, 0.35, 0.012, { att: 0.0008 }); noise(x, sr, 0, 0.02, 0.3, 'bp', 1800, 1200, 1.2, { att: 0.0008, seed: 391 + v }) }],
   clatter: [0.95, 0.22, (x, v) => { for (let i = 0; i < 9; i++) { const at = 0.5 * (i / 8) ** 1.4 + 0.02 * ((i + v) % 3), f = 900 + 190 * ((i * 5 + v) % 6); partial(x, sr, f, 0.6 - 0.05 * i, 0.02, { at, att: 0.0008 }); partial(x, sr, f * 1.83, 0.3 - 0.025 * i, 0.012, { at, att: 0.0008 }); noise(x, sr, at, 0.03, 0.35, 'bp', 1500, 900, 1, { att: 0.001, seed: 401 + i + v }) } }],
   nibble: [1.3, 0.09, (x, v) => { for (let i = 0; i < 14; i++) noise(x, sr, i * 0.085 + 0.012 * ((i + v) % 3), 0.022, 0.4 + 0.3 * ((i * 3 + v) % 4) / 4, 'bp', 2500 + 260 * ((i + v) % 4), 1900, 2.4, { att: 0.002, dk: 4, seed: 411 + i }) }],
+  // The harbour's and the lake's
+  mew: [1.25, 0.15, (x, v) => { for (const [at, d, f] of [[0, 0.42, 1080], [0.46, 0.3, 980], [0.8, 0.28, 930]]) { tone(x, sr, f * 0.82 + v * 30, f * 1.18 + v * 30, at, d * 0.4, 0.45, { type: 'saw', att: 0.04, hold: 0.9, dk: 1 }); tone(x, sr, f * 1.18 + v * 30, f * 0.8, at + d * 0.38, d * 0.62, 0.45, { type: 'saw', att: 0.01, dk: 2.4, vib: 0.02, vibHz: 17 }) } }],
+  splash: [0.95, 0.2, (x, v) => { noise(x, sr, 0, 0.4, 0.9, 'bp', 900 + v * 80, 420, 0.7, { att: 0.012, dk: 4, seed: 421 + v }); noise(x, sr, 0.08, 0.7, 0.4, 'hp', 2300, 3400, 0.7, { att: 0.09, dk: 3, seed: 425 + v }); for (let i = 0; i < 5; i++) { const f = 640 + 150 * ((i * 2 + v) % 4); tone(x, sr, f, f * 1.7, 0.3 + i * 0.1, 0.06, 0.28, { att: 0.004, dk: 5 }) } }],
+  slap: [0.26, 0.2, (x, v) => { noise(x, sr, 0, 0.09, 0.9, 'lp', 2100 + v * 160, 500, 0.8, { att: 0.0015, dk: 6, seed: 431 + v }); tone(x, sr, 230 + v * 14, 120, 0, 0.11, 0.5, { att: 0.002, dk: 6 }); noise(x, sr, 0.06, 0.14, 0.25, 'bp', 1700, 2700, 1.2, { att: 0.02, dk: 4, seed: 435 + v }) }],
+  creak: [0.8, 0.12, (x, v) => { for (let i = 0; i < 16; i++) { const f = 320 + 22 * i + 30 * ((i + v) % 3); partial(x, sr, f, 0.5, 0.016, { at: 0.03 * i + 0.011 * ((i * 3 + v) % 3), att: 0.001 }); partial(x, sr, f * 2.7, 0.2, 0.01, { at: 0.03 * i, att: 0.001 }) } noise(x, sr, 0, 0.7, 0.22, 'bp', 900, 1400, 1.4, { att: 0.2, dk: 2, grit: 0.8, seed: 441 + v }) }],
+  pop: [0.16, 0.18, (x, v) => { tone(x, sr, 300 + v * 40, 900 + v * 60, 0, 0.055, 0.9, { att: 0.002, dk: 3 }); noise(x, sr, 0.03, 0.03, 0.3, 'bp', 1500, 900, 1.4, { att: 0.001, seed: 451 + v }) }],
+  meow: [0.95, 0.15, (x, v) => { tone(x, sr, 520 + v * 24, 790 + v * 30, 0, 0.32, 0.5, { type: 'saw', att: 0.08, hold: 0.9, dk: 1 }); tone(x, sr, 790 + v * 30, 470, 0.3, 0.58, 0.55, { type: 'tri', att: 0.02, hold: 0.3, dk: 2, vib: 0.012, vibHz: 6 }); noise(x, sr, 0.02, 0.7, 0.08, 'bp', 1900, 1300, 1.4, { att: 0.15, seed: 461 + v }) }],
+  purr: [1.9, 0.13, (x, v) => { noise(x, sr, 0, 0.95, 0.8, 'bp', 190 + v * 10, 230, 1.3, { att: 0.2, dk: 0.7, am: [25, 0.9], seed: 471 + v }); noise(x, sr, 0.95, 0.9, 0.6, 'bp', 250, 190, 1.3, { att: 0.12, dk: 1.2, am: [23, 0.9], seed: 475 + v }) }],
+  cork: [0.3, 0.2, (x, v) => { noise(x, sr, 0, 0.1, 0.25, 'bp', 2100, 2900, 2, { att: 0.07, grit: 0.7, seed: 481 + v }); tone(x, sr, 410 + v * 30, 760, 0.11, 0.07, 1, { att: 0.0015, dk: 4 }); noise(x, sr, 0.11, 0.05, 0.4, 'lp', 1400, 600, 0.8, { att: 0.001, seed: 485 + v }) }],
+  twang: [0.75, 0.15, (x, v) => { tone(x, sr, 236 + v * 12, 218, 0, 0.7, 0.6, { type: 'saw', att: 0.002, dk: 5, vib: 0.05, vibHz: 15 }); partial(x, sr, 710 + v * 30, 0.35, 0.09, { att: 0.001 }); noise(x, sr, 0, 0.16, 0.35, 'bp', 1500, 3200, 1.4, { att: 0.05, seed: 491 + v }) }],
+  whirr: [0.95, 0.1, (x, v) => { tone(x, sr, 92 + v * 5, 118, 0, 0.9, 0.5, { type: 'saw', att: 0.12, hold: 0.5, dk: 1.6, vib: 0.03, vibHz: 9 }); noise(x, sr, 0, 0.9, 0.5, 'bp', 2700, 3500 + v * 120, 1.2, { att: 0.12, dk: 1.4, am: [58, 0.9], seed: 501 + v }) }],
+  flute: [4.6, 0.12, (x, v) => { [[0, 7, 9, 7, 4, 2], [4, 7, 9, 12, 9, 7], [7, 4, 2, 4, 0, 2]][v].forEach((k, i) => { const f = 440 * 2 ** (k / 12), at = i * 0.66, d = i === 5 ? 1.15 : 0.68; tone(x, sr, f * 0.98, f, at, d, 0.6, { type: 'tri', att: 0.07, hold: 0.55, dk: 2.6, vib: 0.007, vibHz: 5 }); noise(x, sr, at, d * 0.8, 0.13, 'bp', f * 2, f * 2.1, 2.4, { att: 0.05, dk: 2, seed: 511 + i + v * 7 }) }) }],
 }
 export const hobbySounds = Object.keys(recipes)
 export function renderHobby(name, take = 0) {

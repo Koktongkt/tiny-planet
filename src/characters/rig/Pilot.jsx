@@ -1,9 +1,11 @@
 import {liveMotion} from '../../animation/live.js'
 import { installIdle } from '../../animation/idle.js'
-import { installMoments } from './moment.js'
+import { installMoments, setDown } from './moment.js'
+import { villagePoses } from './villagePoses.js'
+import { smooth } from '../../animation/hobby.js'
 import { installWork } from '../../animation/work.js'
 import { approvedInk, lineSteps } from '../../art/chibi/outlineStudy.js'
-import { Sphere, Vector3 } from 'three'
+import { Euler, Matrix4, Quaternion, Sphere, Vector3 } from 'three'
 import { applySurface, finishEyes } from '../../art/chibi/surface.js'
 import { addTailoring } from './tailor.js'
 import { gripSetup } from './grips.js'
@@ -27,6 +29,8 @@ const sources = {
   Shizuka: [SHIZUKA, null, null, 1.06],
   Ume: [cast.ume, dress, 'ume'],
 }
+const tools = new Set(['Ume', 'Mina', 'Jiro'])
+const laid = new Matrix4().compose(new Vector3(.21, .012, -.2), new Quaternion().setFromEuler(new Euler(Math.PI / 2 - .05, 0, -.1)), new Vector3(1, 1, 1)) // Jiro's rod on the boards beside him
 export function PilotModel({ name, walker, options, update, controls, surface=1, resolution, combine=true }) {
   const step = options?.step ?? null
   const trim = options?.trim ?? 'approved'
@@ -53,7 +57,8 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
     const walks = {A:gait(.5), B:gait(1)}
     const activity = walker && activityPoses[name] ? activityLayer(name, fitCfg) : null
     const makeGrip = n => activity ? null : !walker || approvedTailoring[name].grip === n ? gripSetup(name, fitCfg, n) : null
-    const grips = [null, makeGrip(1), makeGrip(2)]
+    const grips = [null, makeGrip(1), makeGrip(2)], lay = setDown()
+    let rest
     return {
       ...fitCfg,
       grips, walks, activity,
@@ -67,7 +72,11 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
             return
           }
           if (walker && name === 'Jiro') {
-            grips[1].item.rotation.x = st.act === 'fish' ? (.98 + .055*Math.sin(st.t*1.7))*st.actW : 0
+            const { item, home } = grips[1]
+            if (!st.hobby || villagePoses.Jiro[st.hobby.pose]?.keeps) { // else it lies on the boards
+              lay(item); item.position.fromArray(home.at); item.scale.setScalar(1)
+              item.rotation.set(st.act === 'fish' ? (.98 + .055*Math.sin(st.t*1.7))*st.actW : 0, 0, home.angle)
+            }
           }
           if (!walker || !st.act || st.move > .03) walks[st.style]?.pose(B,st)
           else {
@@ -77,11 +86,16 @@ export function PilotModel({ name, walker, options, update, controls, surface=1,
           st.idleLayer?.(B,st)
           st.motionDriver?.pose(B,S,st)
           st.actionPose?.(B, S)
-          if (name !== 'Ume') st.momentPose?.(B, S)
+          if (!tools.has(name)) st.momentPose?.(B, S)
           if (activity) return activity.pose(B, st)
           const pose = grips[st.grip]?.pose ?? selected.ext.life
           pose?.(B, st, ...args)
-          if (name === 'Ume') { grips[st.grip].item.visible = !st.hobby; st.momentPose?.(B, S) } // a moment has the cane over her arm
+          if (tools.has(name)) { // over the grip: both hands are free unless the pose keeps the tool
+            const { item } = grips[st.grip], free = st.hobby && !villagePoses[name][st.hobby.pose]?.keeps
+            if (name === 'Jiro') { if (free) lay(item, true, rest ||= { space: item.parent.parent, local: laid }, smooth(st.hobby.t / .5)) }
+            else if (free) item.visible = false; else if (name === 'Ume') item.visible = true
+            st.momentPose?.(B, S)
+          }
         },
       },
     }

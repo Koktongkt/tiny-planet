@@ -1329,7 +1329,8 @@ function Walker({ w, i }) {
         const visitor=talking?'player':customer?.key || (player?'player':npc.beeGuest?'beeGuest':null)
         const state=L.fishCounter??={}
         const previous=state.act
-        st.fishAction=stallAction(state,dt,visitor)
+        st.serving=customer
+        st.fishAction=st.hobby&&!customer?null:stallAction(state,dt,visitor)
         st.fishTime=state.time
         if(st.fishAction==='fishStraighten'){
           if(previous!==st.fishAction){
@@ -1442,6 +1443,7 @@ function Walker({ w, i }) {
       const target=act==='teaPour' ? (forPlayer ? _pourAt.copy(teaTable).lerp(teaSeats[TEA.player].n,.45) : teaTable) : st.hobby?.pose==='vase' ? teaTable : near ? P.n : customer?.n
       if(target)fwd.copy(L.curF.lerp(L.face.copy(target).projectOnPlane(n).normalize(),Math.min(1,dt*6)))
     }
+    st.turnFor?.(fwd,talking||greetHold||travelled>.0001)
     fwd.addScaledVector(n, -fwd.dot(n)).normalize()
     if(w.mill && travelled>.0001 && st.millCarry)act='millWalk'
     else if (travelled>.0001 && w.farm && st.cart === 'push') act = 'pushCart' // leaning into the handcart (the grips take the hands)
@@ -1517,7 +1519,7 @@ function Walker({ w, i }) {
     st.motionDriver?.step(st,dt,n,fwd,full,!!(platform!==null||lakePier||bench||(deckLevel(n)!==null)||bankLift||bridgeLift(n)||nearKeeper(n)),talking,socialBusy,WEATHER.kind)
     if(st.stepIdle){
       const near=!HOME.inside && !HOME.alt && P.n && n.distanceToSquared(P.n)<(.95/R)**2
-      st.stepIdle(dt,!ready || !full || !!st.quayJob || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
+      st.stepIdle(dt,!ready || !full || talking || socialBusy || greetHold || L.greetT>0 || travelled>.0001,near || (w.teaHost && L.teaHost?.guestSeated),npc.stage,per==='day'||per==='morning')
     }
     const g = ref.current; g.quaternion.setFromRotationMatrix(_wm.makeBasis(_wx.crossVectors(n, fwd), n, fwd))
     if(w.farm || w.familyChild)L.bankLift=THREE.MathUtils.damp(L.bankLift||0,bankLift,10,dt)

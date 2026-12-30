@@ -5,6 +5,13 @@
  "invitations": {
   "market side": "marketSide (look), at 0.5483 -0.7969 -0.2535, facing 0.5930 -0.7908 -0.1513"
  },
+ "chance": {
+  "mayDo": [
+   "slippery 10s at fishShop",
+   "lobster 20s at fishShop"
+  ],
+  "all": "f4efb85"
+ },
  "days": {
   "dry": {
    "repeats": 1,

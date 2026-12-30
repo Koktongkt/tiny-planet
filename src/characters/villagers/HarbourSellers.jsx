@@ -1,7 +1,8 @@
 import {sellerLife} from '../../animation/sellerMotion.js'
 // Harbour D character study. Reuse the fitted adult blocks and give each
 // seller an independent face, cut, colours and work silhouette.
-import React from 'react'
+import React,{useLayoutEffect} from 'react'
+import {installMoments} from '../rig/moment.js'
 import {Character,Merge,spec,coreSDF} from '../../GhibliPerson.jsx'
 import {makeFace,makeHeadSDF} from '../../art/chibi/castFace.jsx'
 import {helmetGeo,sm} from '../../art/chibi/castHair.js'
@@ -236,5 +237,6 @@ function shopkeeper(fish){
 }
 const tackle=shopkeeper(false),catchShop=shopkeeper(true)
 export default function Seller({fish,st,touch}){
+ useLayoutEffect(()=>installMoments(st,fish?'Mio':'Nagi',window.matchMedia('(prefers-reduced-motion: reduce)').matches),[st,fish])
  return <Character cfg={fish?catchShop:tackle} st={st} res={touch?40:56} scale={fish?1.045:.957}/>
 }

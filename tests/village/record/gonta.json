@@ -2,6 +2,15 @@
  "villager": "fisherman",
  "name": "Gonta",
  "placeInList": 11,
+ "chance": {
+  "mayDo": [
+   "flask 27s at fish or horizon or sort or shelter",
+   "gull 21s at fish or horizon or sort or moor {\"dry\":true}",
+   "boot 13s at fish",
+   "bigfish 20s at fish or sort or moor or horizon"
+  ],
+  "all": "d0ed52b"
+ },
  "days": {
   "dry": {
    "repeats": 6,

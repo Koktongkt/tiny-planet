@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { FRAME_COUNT, FRAME_TIMEOUT_MS, installFrameProbe, sceneSettled, median, summarizeFrames, triangleLimit } from '../perf/frame-sample.mjs'
+import { FRAME_COUNT, FRAME_TIMEOUT_MS, drawEachFrame, installFrameProbe, sceneSettled, median, summarizeFrames, triangleLimit } from '../perf/frame-sample.mjs'
 
 test('median is the middle value after sorting', () => {
   assert.equal(median([651, 500, 498, 505, 502]), 502)
@@ -133,4 +133,26 @@ test('a delayed first shadow cycle counts once and cannot establish stability al
   for (let i = 0; i < 10; i++) assert.equal(sceneSettled(true, page), false)
   page.__samples.push(...cycle())
   assert.equal(sceneSettled(true, page), true)
+})
+
+test('each frame is drawn before the next one starts, and the wait is not counted as script time', () => {
+  const log = [], frames = []
+  let now = 0, bound = 'shadow'
+  const gl = {
+    READ_FRAMEBUFFER: 1, READ_FRAMEBUFFER_BINDING: 2, PIXEL_PACK_BUFFER_BINDING: 3, PIXEL_PACK_BUFFER: 4,
+    isContextLost: () => false, getParameter: k => k === 2 ? bound : null,
+    bindFramebuffer: (_, f) => { bound = f }, bindBuffer() {}, readPixels() { log.push(`drawn from ${bound}`); now += 900 },
+  }
+  class HTMLCanvasElement { getContext(type) { return type === 'webgl2' ? gl : null } }
+  const page = { HTMLCanvasElement, performance: { now: () => now }, requestAnimationFrame: f => frames.push(f) }
+  drawEachFrame(page)
+  assert.equal(new HTMLCanvasElement().getContext('2d'), null)
+  assert.equal(new HTMLCanvasElement().getContext('webgl2'), gl)
+  page.requestAnimationFrame(() => { log.push('frame'); now += 16 })
+  page.requestAnimationFrame(() => { log.push('broken'); throw new Error('no') })
+  frames[0](0)
+  assert.throws(() => frames[1](1), /no/)
+  assert.deepEqual(log, ['frame', 'drawn from null', 'broken', 'drawn from null'])
+  assert.deepEqual(page.__cb, [16, 0])
+  assert.equal(bound, 'shadow', 'the page gets its own framebuffer back')
 })

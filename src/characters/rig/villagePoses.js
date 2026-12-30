@@ -27,6 +27,7 @@ function hangCane(B, S, cane) {
   B.foL.updateWorldMatrix(true, false); B.foL.localToWorld(_c.subVectors(S.hdL, S.elL).multiplyScalar(0.62)); cane.parent.worldToLocal(_c)
   put(cane, _c.x, _c.y + 0.012, _c.z, 0.06)
 }
+const crownY = S => S.headC.y + S.headR.y + 0.066 // on top of a cap, not inside it
 const PILE = [0, 0.022, 0.0425, 0.06, 0.0745] // how high each stone of Momo's tower sits
 const show = (it, k) => { it.visible = k > 0.03; it.scale.setScalar(max(0.03, k)) }
 
@@ -285,6 +286,164 @@ export const villagePoses = {
       pose(B, S, { squirrel }, h) { const { t } = h, look = sin(t * 0.8), nib = max(0, sin(t * 11)) * between(loop(t, 5), 0.5, 3.4, 0.2)
         chest(B, 0); head(B, h, -0.02, 0, 0.03 * look); for (const [k, s] of [['L', 1], ['R', 1]]) arm(B, k, -0.35, 0.75, -0.75, 0.25 + 0.05 * s * sin(t * 5))
         put(squirrel, 0.006, S.headC.y + S.headR.y + 0.082, 0.045, 0.12, 0.5 + 0.35 * look, -0.04 * look); squirrel.children[1].rotation.x = 0.12 * sin(t * 2.6); squirrel.children[2].position.set(0, 0.026 + 0.003 * nib, 0.024); squirrel.children[2].scale.setScalar(0.72) } },
+  },
+  // The harbour: Gonta, Oharu, Mina, Kenta and the two behind their counters. Then Jiro at the lake
+  Gonta: {
+    // tea from the flask, a long pour, then both hands round the cup
+    flask: { items: ['flask', 'cup', 'trickle'], face: h => loop(h.t, 9) > 4.6 && loop(h.t, 9) < 7 ? { mood: 'happy', shut: 1 } : { mood: 'happy', gy: -0.35 },
+      pose(B, S, { flask, cup, trickle }, h) { const { t } = h, k = loop(t, 9), pour = between(k, 0.6, 3.4, 0.5), sip = between(k, 4.5, 7, 0.5)
+        put(cup, lerp(-0.034, -0.006, sip), lerp(S.bellyY + 0.018, mouth(S) - 0.034, sip), lerp(0.142, face(S) + 0.03, sip), -0.45 * sip)
+        put(flask, lerp(0.085, 0.042, pour), S.bellyY + 0.03 + 0.062 * pour, 0.146, 0, 0, 0.1 + 1.75 * pour)
+        put(trickle, -0.024, S.bellyY + 0.07, 0.144); show(trickle, pour > 0.9 ? 1 : 0)
+        chest(B, 0.06 - 0.1 * sip); head(B, h, 0.2 - 0.24 * sip, -0.08, 0.04)
+        hold(B, S, 'R', flask, 0, -0.016, 0, HUG); hold(B, S, 'L', cup, -0.02, 0.012, 0.002, HUG) } },
+    // it knows him by now: down it comes onto his arm for a sprat
+    gull: { items: ['gull', 'sprat'], face: h => ({ mood: 'happy', gy: 0.15, gx: 0.4, blush: loop(h.t, 7) > 3 ? 1 : 0 }),
+      pose(B, S, { gull, sprat }, h) { const { t } = h, land = smooth(t / 1.3), k = loop(t, 7), peck = between(k, 2, 3, 0.25), flap = max(1 - land, between(k, 4.6, 5.6, 0.3)), w = flap * sin(t * 22)
+        arm(B, 'R', -1.15, 0.62, -0.62, 0.3); B.foR.updateWorldMatrix(true, false); B.foR.localToWorld(_c.subVectors(S.hdR, S.elR).multiplyScalar(0.72)); gull.parent.worldToLocal(_c)
+        put(gull, _c.x, _c.y + 0.022 + 0.1 * (1 - land), _c.z, 0.35 * peck, -0.75, 0); gull.scale.setScalar(1.15)
+        for (const [i, s] of [[1, -1], [2, 1]]) { const g = gull.children[i]; g.position.set(s * lerp(0.016, 0.012, flap), 0.035, -0.004); g.rotation.set(0, lerp(s * 1.35, 0, flap), s * (0.15 + 0.75 * w) * flap - s * 0.12 * (1 - flap)) }
+        put(sprat, lerp(0.03, 0.06, peck), S.chestY + 0.045 + 0.02 * peck, 0.15, 0, 0.4, 0.9); show(sprat, 1 - between(k, 2.6, 6.4, 0.2))
+        chest(B, -0.02, 0.14); head(B, h, 0.02, 0.4, 0.06); hold(B, S, 'L', sprat, -0.02, -0.004, 0.002, HUG) } },
+    // a heavy one. A very heavy one... with laces
+    boot: { items: ['fishline', 'boot', 'drops'], face: h => h.t < 2 ? { mood: 'excited', gy: -0.2 } : h.t < 5 ? { mood: 'focus', squint: 1, gy: -0.1 } : { mood: 'laugh', shut: 1 },
+      pose(B, S, { fishline, boot, drops }, h) { const { t } = h, up = smooth((t - 0.3) / 1.6), laugh = between(t, 5, 60, 0.4), swing = 0.16 * sin(t * 2.3) * (1 - 0.6 * smooth(t / 6)), y = lerp(S.bellyY, S.headC.y - 0.004, up)
+        put(fishline, 0.1, y - 0.128, 0.14, 0, 0, swing * 0.4); put(boot, 0.1 + 0.05 * swing, y - 0.125, 0.142, 0.05, -0.75 + 0.3 * sin(t * 0.9), swing * 1.2)
+        drops.position.set(0.1, 0, 0.145); drops.children.forEach((c, i) => { const k = loop(t * 1.3 + i * 0.21, 1), top = y - 0.17; c.position.set(0.012 * sin(i * 5), lerp(top, 0.01, k * k), 0.012 * cos(i * 3)); show(c, t > 1 && t < 9 ? 1.1 : 0) })
+        chest(B, -0.06 + 0.02 * laugh * sin(t * 12), 0.08); head(B, h, 0.02 + 0.03 * laugh * sin(t * 12), 0.06, 0.16 * between(t, 2, 5) - 0.08 * laugh)
+        hold(B, S, 'R', fishline, 0, 0.128, 0, [-1.7, 0.35, -0.9, -0.2]); arm(B, 'L', 0.4, 0.62, -1.4, -1.0) } },
+    // nearly as long as he is wide. It is not finished with him yet
+    bigfish: { items: ['bigfish', 'drops'], face: { mood: 'excited', blush: 1 },
+      pose(B, S, { bigfish, drops }, h) { const { t } = h, fit = between(loop(t, 5), 2.6, 4, 0.25), w = sin(t * 19) * fit, lift = between(loop(t, 5), 0.2, 2.4, 0.5)
+        put(bigfish, 0.012, S.chestY - 0.022 + 0.022 * lift + 0.008 * w, 0.155, 0.05 * w, 0.07 * w, 0.06 + 0.15 * w)
+        drops.position.set(0, 0, 0.17); drops.children.forEach((c, i) => { const k = loop(t * 0.9 + i * 0.2, 1); c.position.set(-0.1 + 0.05 * i, lerp(S.chestY - 0.05, 0.01, k * k), 0.004 * i); show(c, 1) })
+        chest(B, -0.1 - 0.04 * lift, 0.06 * w, 0.05 * w); head(B, h, -0.04, 0.08 * w, 0.05 + 0.06 * w); crouch(B, S, 0.16)
+        hold(B, S, 'R', bigfish, 0.062, -0.036, 0.006, HUG); hold(B, S, 'L', bigfish, -0.075, -0.03, 0.006, HUG) } },
+  },
+  Oharu: {
+    // hands round her mouth, up on her toes, and the whole square knows it is fresh
+    hawk: { face: h => between(loop(h.t, 5), 0.6, 2.8, 0.3) > 0.4 ? { mood: 'laugh' } : { mood: 'happy' },
+      pose(B, S, _, h) { const { t } = h, k = loop(t, 5), on = between(k, 0.4, 3, 0.4), side = Math.floor(t / 5) % 2 ? 1 : -1, wave = between(k, 3.1, 4.8, 0.35)
+        chest(B, -0.1 * on, 0.22 * side * on); head(B, h, -0.08 * on, 0.14 * side * on, 0.05 * wave); B.root.position.y += 0.012 * on; B.ftL.rotation.x = B.ftR.rotation.x = 0.38 * on
+        for (const [K, s] of [['R', 1], ['L', -1]]) { arm(B, K, lerp(-0.35, -1.75, on) - 0.9 * wave * (s > 0), lerp(0.3, 0.42, on), lerp(-0.7, -1.75, on) + 0.2 * wave * sin(t * 9) * (s > 0), lerp(0, -0.5, on)) } } },
+    // last week's catch, tied on one by one to dry
+    dry: { items: ['dryline'], face: h => loop(h.t, 7) > 4.6 ? { mood: 'happy' } : { mood: 'focus', gy: -0.2 },
+      pose(B, S, { dryline }, h) { const { t } = h, up = between(loop(t, 7), 4.4, 6.6, 0.6), w = sin(t * 1.9)
+        put(dryline, 0, S.chestY + 0.026 + 0.045 * up, 0.15, 0, 0, 0.03 * w); chest(B, 0.04 - 0.08 * up); head(B, h, 0.14 - 0.14 * up, 0.1 * w * (1 - up), 0.06 * up)
+        hold(B, S, 'R', dryline, 0.1, 0, 0, HUG); hold(B, S, 'L', dryline, -0.1, 0, 0, HUG) } },
+    // it was for sale. It has decided otherwise
+    octopus: { items: ['octopus'], face: h => h.t < 6 ? { mood: 'excited', squint: h.t > 2 ? 1 : 0 } : { mood: 'laugh', shut: 1 },
+      pose(B, S, { octopus }, h) { const { t } = h, tug = between(t, 1.4, 6, 0.4) * max(0, sin(t * 3.4)), shake = between(t, 1.4, 6) * sin(t * 15)
+        arm(B, 'L', -1.25 + 0.05 * shake, 0.55, -0.55, 0.25); B.foL.updateWorldMatrix(true, false); B.foL.localToWorld(_c.subVectors(S.hdL, S.elL).multiplyScalar(0.8)); octopus.parent.worldToLocal(_c)
+        put(octopus, _c.x, _c.y + 0.034, _c.z + 0.004, -0.1, 0.5, 0.18 + 0.05 * shake); octopus.children[0].scale.set(1 - 0.08 * tug, 1 + 0.2 * tug, 1 - 0.08 * tug); octopus.children[1].scale.set(1 + 0.1 * tug, 1, 1 + 0.1 * tug); octopus.children[1].rotation.y = 0.12 * sin(t * 2)
+        chest(B, -0.1 - 0.08 * tug, -0.12, 0.05 * shake); head(B, h, -0.04, -0.3, 0.1); hold(B, S, 'R', octopus, 0.016, 0.066 + 0.012 * tug, 0.008, [-1.2, 0.1, -1.0, -0.6]) } },
+    // one sprat, one very polite cat
+    cat: { items: ['sprat'], floor: ['cat'], face: { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, { sprat, cat }, h) { const { t } = h, k = loop(t, 6), dangle = 1 - between(k, 3.2, 6, 0.4), reach = between(k, 1.4, 3, 0.4)
+        put(cat, 0.15, 0, 0.13, 0, -0.75, 0); cat.scale.setScalar(1.15); cat.children[1].position.set(0, 0.012, -0.022); cat.children[1].rotation.y = 0.3 * sin(t * 2.4); cat.children[0].rotation.x = -0.16 * reach; cat.children[0].position.y = 0.006 * reach
+        crouch(B, S, 0.5); chest(B, 0.3, 0.2); head(B, h, 0.12, 0.25, 0.1); put(sprat, 0.092, S.bellyY + 0.004 - 0.022 * reach + 0.004 * sin(t * 5), 0.17, 0, -0.4, PI / 2 + 0.15 * sin(t * 4)); show(sprat, dangle)
+        hold(B, S, 'R', sprat, -0.03, 0, 0, HUG); hold(B, S, 'L', B.thL, -0.004, -0.035, 0.04, HUG) } },
+  },
+  Mina: {
+    // arms out, across, up: spelling hello to whoever is out there
+    flags: { items: ['flagR', 'flagL'], face: h => loop(h.t, 6) > 4.6 ? { mood: 'laugh', shut: 1 } : { mood: 'happy', gy: 0.15 },
+      pose(B, S, { flagR, flagL }, h) { const { t } = h, n = Math.floor(t / 1.5), u = smooth(loop(t, 1.5) / 0.35), at = i => [[1.55, 0.75], [2.45, 1.55], [0.75, 2.45], [2.35, 2.35]][((i % 4) + 4) % 4], a = lerp(at(n - 1)[0], at(n)[0], u), b = lerp(at(n - 1)[1], at(n)[1], u)
+        chest(B, -0.04, 0.05 * sin(t)); head(B, h, -0.05, 0.08 * sin(t * 0.9), 0.04)
+        for (const [K, s, f, q] of [['R', 1, flagR, a], ['L', -1, flagL, b]]) { const c = max(0, 1.45 - abs(q)), r = 0.098, x = s * (S.shR.x + r * sin(q)), y = S.shY - r * cos(q); put(f, x, y, 0.05 + 0.03 * c, 0.1, s < 0 ? PI : 0, (s < 0 ? 1 : -1) * (PI - q) * (s < 0 ? -1 : 1)); f.scale.setScalar(0.92); hold(B, S, K, f, 0, -0.022, 0, [0, s * q * s, -0.1, 0]) } } },
+    // where the green bits are, and where she means to go
+    chart: { items: ['chart'], face: h => loop(h.t, 8) > 5.4 ? { mood: 'excited' } : { mood: 'focus', gy: -0.35, gx: 0.25 * sin(h.t * 1.3) },
+      pose(B, S, { chart }, h) { const { t } = h, up = between(loop(t, 8), 5.2, 7.6, 0.5), w = 0.04 * sin(t * 2.7)
+        put(chart, 0, S.chestY - 0.006 + 0.012 * up, 0.165, 0.42 + w, PI, 0.03 * sin(t * 1.4)); chest(B, 0.06 - 0.08 * up); head(B, h, 0.22 - 0.24 * up, 0.12 * sin(t * 1.3) * (1 - up), 0.05)
+        hold(B, S, 'R', chart, -0.094, -0.036, 0.014, HUG); hold(B, S, 'L', chart, 0.094, -0.036, 0.014, HUG) } },
+    // over, under, through... and round both her wrists
+    tangle: { items: ['tangle'], face: h => h.t < 5 ? { mood: 'focus', gy: -0.4 } : { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, { tangle }, h) { const { t } = h, tug = between(t, 0.8, 4.8, 0.4), w = sin(t * 8) * tug
+        put(tangle, 0.004 * w, S.chestY - 0.012 + 0.006 * abs(w), 0.135, 0.1, 0.05 * w, 0.12 * w); chest(B, 0.06, 0.07 * w, 0.04 * w); head(B, h, 0.22 - 0.14 * smooth((t - 5) / 0.5), 0.05 * w, 0.14 * smooth((t - 5) / 0.5))
+        hold(B, S, 'R', tangle, 0.05, 0, 0.0, [-0.7, 0.45, -1.3, -0.3]); hold(B, S, 'L', tangle, -0.05, 0, 0.0, [-0.7, 0.45, -1.3, -0.3]) } },
+    // somebody wrote this a long way away
+    bottle: { items: ['bottle', 'message'], face: h => h.t < 4 ? { mood: 'excited', gy: 0.1 } : { mood: 'happy', gy: -0.3, blush: 1 },
+      pose(B, S, { bottle, message }, h) { const { t } = h, read = smooth((t - 3.8) / 0.8), shake = between(t, 0.8, 3, 0.3) * sin(t * 14)
+        put(bottle, lerp(0.074, 0.098, read), lerp(S.chestY + 0.052, S.bellyY + 0.02, read) + 0.004 * shake, lerp(0.15, 0.1, read), 0.1, 0, lerp(-0.35, -0.16, read) + 0.1 * shake)
+        put(message, -0.026, S.chestY + 0.008, 0.155, -0.35, 0.12, 0.05); message.rotation.set(0.3, PI + 0.15, -0.05); show(message, read)
+        chest(B, -0.05 + 0.08 * read); head(B, h, -0.08 + 0.26 * read, 0.08 - 0.12 * read, 0.08); hold(B, S, 'R', bottle, 0, 0.034 - 0.05 * (1 - read), 0.012, [-1.2, 0.3, -1.2, -0.2]); if (read > 0.05) hold(B, S, 'L', message, 0.03, -0.022, 0.004, HUG); else arm(B, 'L', -0.9, 0.15, -1.5, -0.35) } },
+  },
+  Kenta: {
+    // it waves first
+    crab: { items: ['crab'], face: h => ({ mood: 'excited', gy: -0.2, shut: loop(h.t, 6) > 4.8 ? 1 : 0 }),
+      pose(B, S, { crab }, h) { const { t } = h, k = loop(t, 6), wave = between(k, 1, 4, 0.3), bob = 0.004 * abs(sin(t * 4))
+        put(crab, 0, S.chestY + 0.012 + bob, 0.148, 0.15, 0.25 * sin(t * 0.9), 0.05 * sin(t * 3)); crab.scale.setScalar(1.1)
+        for (const [i, s] of [[1, -1], [2, 1]]) { const c = crab.children[i]; c.position.set(s * 0.021, 0.002, 0.01); c.rotation.z = s * -0.25 + s * 0.45 * wave * sin(t * 7 + (s > 0 ? 0 : PI)) }
+        chest(B, 0.04); head(B, h, 0.16, 0, 0.12 * sin(t * 1.7)); hold(B, S, 'R', crab, 0.024, -0.017, 0.004, HUG); hold(B, S, 'L', crab, -0.024, -0.017, 0.004, HUG) } },
+    // up the big wave, down the other side
+    boat: { items: ['boat'], face: h => ({ mood: 'excited', gy: 0.15, gx: 0.4 * sin(h.t * 1.6) }),
+      pose(B, S, { boat }, h) { const { t } = h, a = sin(t * 1.6), y = sin(t * 3.2 + 0.6), k = 1 - 0.8 * h.talk
+        put(boat, 0.05 + 0.06 * a * k, S.shY + 0.034 + 0.024 * y * k, 0.135, 0, 0, 0.34 * cos(t * 3.2 + 0.6) * k); boat.scale.setScalar(1.1); chest(B, -0.06, 0.22 * a * k, -0.05 * a * k); head(B, h, -0.1, 0.24 * a, 0.05 * a); B.root.position.y += 0.006 * abs(a) * k
+        hold(B, S, 'R', boat, 0, -0.02, 0, [-1.5, 0.3, -0.7, 0]); arm(B, 'L', 0.15, 1.05 + 0.12 * a, -0.25, 0) } },
+    // he only wanted to look inside
+    pail: { items: ['pail', 'weed', 'splash'], face: h => h.t < 1.5 ? { mood: 'happy', gy: -0.4 } : h.t < 3.4 ? { mood: 'focus', shut: 1, squint: 1 } : { mood: 'laugh', blush: 1 },
+      pose(B, S, { pail, weed, splash }, h) { const { t } = h, peek = between(t, 0.3, 1.5, 0.4), hit = beat(t, 1.45, 0.7), shake = between(t, 2.2, 3.6, 0.3) * sin(t * 20), top = crownY(S)
+        put(pail, 0, S.bellyY + 0.034, 0.128, 0.16 * peek, 0, 0.04 * shake); pail.scale.setScalar(1.1)
+        put(weed, 0.004, top + 0.012, 0.012, 0.14 + 0.02 * shake, 0.05 * shake, 0.1 * shake); show(weed, 1.4 * smooth((t - 1.7) / 0.25))
+        splash.position.set(0, S.bellyY + 0.07, 0.14); splash.children.forEach((c, i) => { const k = min(1, max(0, (t - 1.45 - 0.04 * i) / 1)); c.position.set(0.12 * sin(i * 2.2) * k, 0.26 * sin(PI * min(1, k * 1.05)) - 0.12 * k * k, 0.05 * cos(i * 1.3) * k); show(c, k > 0 && k < 1 ? 1.5 : 0) })
+        chest(B, 0.12 * peek - 0.16 * hit, 0, 0.04 * shake); head(B, h, 0.3 * peek - 0.16 * hit, 0.16 * shake, 0.06 * smooth((t - 3.4) / 0.5)); B.root.position.y += 0.012 * hit
+        hold(B, S, 'R', pail, 0.036, 0.002, 0.004, HUG); hold(B, S, 'L', pail, -0.036, 0.002, 0.004, HUG) } },
+    // captain of the whole pier
+    pirate: { items: ['sword', 'paperhat'], face: h => loop(h.t, 6) > 3.6 ? { mood: 'laugh' } : { mood: 'excited' },
+      pose(B, S, { sword, paperhat }, h) { const { t } = h, k = loop(t, 6), slash = sin(PI * smooth((k - 1) / 0.5)) + sin(PI * smooth((k - 1.8) / 0.5)), up = between(k, 3.2, 6, 0.4), w = 1 - h.talk, z = lerp(-0.85, -0.2, up) + 1.2 * slash * w
+        put(sword, 0.125 + 0.01 * up - 0.05 * slash * w, S.chestY + 0.02 + 0.09 * up, 0.13 - 0.03 * up, 0.35 * (1 - up), 0, z); put(paperhat, 0.004, crownY(S) - 0.018, 0.088, -0.1, 0.03, 0.05); paperhat.scale.setScalar(1.12)
+        chest(B, -0.08, 0.2 - 0.35 * slash * w, 0); head(B, h, -0.05, -0.1, 0.05); B.thL.rotation.x = -0.42; B.shLn.rotation.x = 0.45; B.root.rotation.y = 0.12
+        hold(B, S, 'R', sword, 0, -0.012, 0, [-1.4, 0.6, -0.7, 0.2]); arm(B, 'L', 0.4, 0.62, -1.4, -1.0) } },
+  },
+  Nagi: {
+    // where did the best lure go? He was just holding it
+    hooked: { items: ['lure'], face: h => h.t < 4.6 ? { mood: 'focus', gx: 0.5 * sin(h.t * 1.8), gy: 0.2 } : { mood: 'laugh', shut: 1, blush: 1 },
+      pose(B, S, { lure }, h) { const { t } = h, look = between(t, 0.4, 4.4, 0.4), found = smooth((t - 4.4) / 0.4), y = S.headC.y + 0.05
+        put(lure, 0.066 + 0.004 * sin(t * 3), y, face(S) + 0.024, 0, 0.25, 0.22 * sin(t * 3)); lure.scale.setScalar(1.25)
+        chest(B, 0.02, 0.18 * sin(t * 1.8) * look); head(B, h, 0.05 - 0.05 * found, 0.3 * sin(t * 1.8) * look, 0.12 * found)
+        if (t < 4.2) { arm(B, 'R', -0.62 + 0.1 * sin(t * 9), 0.05, -1.35, -0.5); arm(B, 'L', -0.5 - 0.1 * sin(t * 9), 0.05, -1.4, -0.5) } else { hold(B, S, 'R', lure, 0.006, -0.012, 0.01, [-2.3, 0.7, -1.2, -0.2]); arm(B, 'L', 0.35, 0.6, -1.35, -1.0) } } },
+    // "this long. No... this long"
+    whopper: { face: h => ({ mood: loop(h.t, 7) > 4 ? 'laugh' : 'excited', gx: 0.35 * sin(h.t * 0.9) }),
+      pose(B, S, _, h) { const { t } = h, k = loop(t, 7), w = lerp(0.12, 1, smooth((k - 0.6) / 0.6) * 0.45 + smooth((k - 2.4) / 0.6) * 0.55) * smooth((7 - k) / 0.5), b = 0.05 * sin(t * 6)
+        chest(B, -0.05 - 0.07 * w, 0.06 * sin(t)); head(B, h, -0.02, 0.18 * sin(t * 0.9), 0.05); B.root.position.y += 0.005 * w * abs(sin(t * 3))
+        for (const K of ['R', 'L']) arm(B, K, lerp(-0.75, -0.95, w) + b * (K === 'R' ? 1 : -1), lerp(0.05, 1.05, w), lerp(-0.95, -0.35, w), lerp(-0.3, 0.1, w)) } },
+  },
+  Mio: {
+    // so fresh that it still has plans
+    slippery: { items: ['mack'], face: h => h.t < 5.4 ? { mood: 'excited', gy: 0.3 } : { mood: 'laugh', shut: 1 },
+      pose(B, S, { mack }, h) { const { t } = h, live = smooth((5.4 - t) / 0.3), n = Math.floor(t / 0.9), k = loop(t, 0.9) / 0.9, side = n % 2 ? 1 : -1, x = lerp(-side, side, k) * 0.052 * live, up = 0.06 * sin(PI * k) * live
+        put(mack, x, S.chestY + 0.004 + up, 0.165, 0.4 * sin(t * 17) * live, 0.12 * side, lerp(0.12, 0.7 * sin(t * 9), live)); mack.scale.setScalar(1.05)
+        chest(B, -0.05 * live, 0.2 * side * (k - 0.5) * live); head(B, h, -0.02 - 2 * up, 0.2 * side * (k - 0.5), 0.07)
+        if (live < 0.5) { hold(B, S, 'R', mack, 0.034, -0.014, 0.008, HUG); hold(B, S, 'L', mack, -0.034, -0.014, 0.008, HUG) } else for (const [K, s] of [['R', 1], ['L', -1]]) { const grab = side * s > 0 ? k : 1 - k; arm(B, K, -0.95 - 0.35 * grab, lerp(0.5, 0.1, grab), -1.05, -0.2) } } },
+    // she waves, it waves
+    lobster: { items: ['lobster'], face: h => ({ mood: 'happy', blush: 1, shut: loop(h.t, 5) > 3.8 ? 1 : 0, gx: 0.3 }),
+      pose(B, S, { lobster }, h) { const { t } = h, k = loop(t, 5), hi = between(k, 0.6, 3.4, 0.35), w = sin(t * 7) * hi
+        put(lobster, -0.108, S.chestY - 0.004, 0.13, 0, 0.18, 0.04 * w); for (const [i, s] of [[1, -1], [2, 1]]) { const c = lobster.children[i]; c.position.set(s * 0.016, 0.014, 0.004); c.rotation.z = -s * (0.12 + 0.32 * w * s) }
+        chest(B, -0.03, -0.08); head(B, h, 0.02, -0.16, 0.1 + 0.03 * w); hold(B, S, 'L', lobster, 0.006, -0.036, -0.008, [-0.9, 0.5, -1.0, 0]); arm(B, 'R', -1.95, 0.62, -0.95, 0.25 * w) } },
+  },
+  Jiro: {
+    // which one today? The red one. It is always the red one
+    flies: { items: ['tin', 'fly'], face: h => loop(h.t, 8) > 2.4 && loop(h.t, 8) < 5.6 ? { mood: 'focus', squint: 1, gy: 0.1 } : { mood: 'happy', gy: -0.35 },
+      pose(B, S, { tin, fly }, h) { const { t } = h, up = between(loop(t, 8), 1.8, 5.8, 0.7), pick = between(loop(t, 8), 0.4, 1.8, 0.3)
+        put(tin, -0.03, S.bellyY + 0.024, 0.13, 0.12, 0.15, 0); put(fly, lerp(0, 0.066, up), lerp(S.bellyY + 0.046 + 0.004 * pick * sin(t * 6), S.headC.y - 0.03, up), lerp(0.136, face(S) + 0.05, up), 0, 0.5 * sin(t * 1.2) * up, 0.2); fly.scale.setScalar(1.25)
+        chest(B, 0.05 - 0.05 * up); head(B, h, 0.24 - 0.2 * up, 0.05, -0.1 * up); hold(B, S, 'L', tin, -0.02, -0.009, 0.004, HUG); hold(B, S, 'R', fly, 0.006, -0.012, -0.002, [-1.1, 0.3, -1.4, -0.35]) } },
+    // do not move. Do not even breathe
+    dragonfly: { keeps: true, items: ['dragonfly'], face: h => ({ mood: h.t < 2 ? 'happy' : 'excited', gy: 0.35, gx: -0.25, blush: 1 }),
+      pose(B, S, { dragonfly }, h) { const { t } = h, land = smooth(t / 1.8), hum = max(1 - land, between(loop(t, 8), 6, 7.2, 0.3)), w = sin(t * 60)
+        arm(B, 'L', -1.5, 0.12, -0.7, -0.22); B.foL.updateWorldMatrix(true, false); B.foL.localToWorld(_c.subVectors(S.hdL, S.elL).multiplyScalar(1.12)); dragonfly.parent.worldToLocal(_c)
+        put(dragonfly, _c.x + 0.05 * (1 - land) * sin(t * 5), _c.y + 0.018 + 0.07 * (1 - land) + 0.012 * hum, _c.z + 0.012, 0.75, 0.75, 0.05); dragonfly.scale.setScalar(1.9)
+        for (const [i, s] of [[1, -1], [2, 1]]) { const c = dragonfly.children[i]; c.position.set(s * 0.003, 0.004, 0.006); c.rotation.z = s * (0.14 + 0.6 * w * hum) }
+        chest(B, 0.02, -0.06); head(B, h, 0.04, -0.12, 0.1) } },
+    // the float is still. So, very soon, is he
+    nod: { keeps: true, items: ['zed'], face: h => h.t < 9.4 ? { mood: 'sleepy', shut: 1 } : { mood: 'excited' },
+      pose(B, S, { zed }, h) { const { t } = h, wake = smooth((t - 9.3) / 0.25), sleep = smooth(t / 1.6) * (1 - wake), dip = loop(t, 3.1) / 3.1, drop = sleep * (0.24 + 0.24 * dip * dip), start = beat(t, 9.3, 0.8)
+        chest(B, 0.1 * sleep - 0.12 * start); head(B, h, drop - 0.16 * start, 0.06, 0.14 * sleep); B.root.position.y += 0.01 * start
+        zed.position.set(0.06, S.headC.y + 0.06, 0.06); zed.children.forEach((c, i) => { const k = loop(t * 0.33 + i / 3, 1); c.position.set(0.05 * k + 0.01 * sin(k * 7), 0.13 * k, 0); show(c, sin(PI * k) * sleep * 1.3) }) } },
+    // nobody but the fish, and they never tell
+    flute: { items: ['flute', 'notes'], slow: true, face: h => ({ mood: 'happy', shut: 1, blush: 1 }),
+      pose(B, S, { flute, notes }, h) { const { t } = h, sway = sin(t * 1.3), k = 1 - h.talk
+        put(flute, 0.004, mouth(S) - 0.008 - 0.06 * h.talk, face(S) + 0.017, 0.1, 0.2, -0.1 + 0.03 * sway); chest(B, -0.02, 0.06 * sway * k, 0.04 * sway * k); head(B, h, 0.05, 0.1, 0.07 * sway); B.root.rotation.z = 0.018 * sway * k
+        notes.position.set(0.12, mouth(S) + 0.03, face(S)); notes.children.forEach((c, i) => { const u = loop(t * 0.3 + i / 3, 1); c.position.set(0.05 * u + 0.014 * sin(u * 8 + i), 0.13 * u, 0.01); c.rotation.z = 0.25 * sin(u * 7 + i); show(c, sin(PI * u) ** 0.6 * 1.5 * k) })
+        hold(B, S, 'L', flute, 0.045, -0.008, 0.008, [-1.3, 0.1, -1.5, -0.5]); hold(B, S, 'R', flute, 0.108, -0.008, 0.004, [-1.3, 0.6, -1.4, -0.1]) } },
   },
 }
 for (const who in villagePoses) villagePoses[who].free = {}

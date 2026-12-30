@@ -20,7 +20,7 @@ export default function HarbourTools({st,kid}){
    const rope=['moor','mendNet','holdNet','teach','knot','knotLesson','tryKnot'].includes(job)
    const cast=job==='skip'&&!st.lessMotion
    const find=job==='shell'||job==='showShell'
-   group.visible=!!rig && (rope||cast||find||!!st.quayCrate)
+   group.visible=!!rig && (rope||cast||find||!!st.quayCrate) && !(st.hobby?.t>.3)
    if(!group.visible)return
    const {B,S}=rig
    const palm=(side,p)=>group.worldToLocal(B['fo'+side].localToWorld(p.copy(S['hd'+side]).sub(S['el'+side])))
@@ -28,7 +28,7 @@ export default function HarbourTools({st,kid}){
    line.current.visible=rope
    if(rope){
      palm('L',b)
-     const weight=MathUtils.smoothstep(t,.28,1)*(1-MathUtils.smoothstep(t,4.95,5.8))
+     const weight=MathUtils.smoothstep(t,.28,1)*(1-MathUtils.smoothstep(t,4.95,5.8))*(st.hobby?st.actW:1)
      const end=v.set(.045,.035,.208)
      for(const [i,obj] of line.current.children.entries()){
        const x=i?a:b,y=i?end:a

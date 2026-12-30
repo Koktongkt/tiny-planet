@@ -23,7 +23,7 @@ export function sellerCues(st,fish){
 }
 
 export function sellerLife(fish){
- return (B,st,dt,t,refs,mem)=>{
+ return (B,st,dt,t,refs,mem,_,S)=>{
    const face=mem.face??={mood:'happy',open:1,gx:0,gy:0,squint:0,blush:0,idle:0,lie:0,arc:0,blinkT:fish?2.1:3.3}
    st.life=face
    face.mood=st.shop?.action==='call'||st.shop?.action==='present'&&st.shop.u>.32&&st.shop.u<.68?'excited':'happy'
@@ -40,6 +40,7 @@ export function sellerLife(fish){
    B.chest.rotation.x+=.016*breath
    B.head.rotation.y+=(fish?-.32:.37)*glance*strength
    B.head.rotation.z+=(fish?-.07:.035)*glance*strength
+   st.momentPose?.(B,S)
  }
 }
 

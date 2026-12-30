@@ -69,7 +69,7 @@ export function gripSetup(name, cfg, level) {
     target: new Vector3(),
   }))
   return {
-    item,
+    item, home: { at, angle },
     pose(B, st) {
       if(name==='Mina'){
         const job=st.quayJob

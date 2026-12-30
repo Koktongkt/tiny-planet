@@ -94,7 +94,7 @@ function model(sea){
      if(closed)return
    }
    const rig=st?.quayRig
-   const {name,u,lift,focus,beat,stroke,reach}=rig&&st.shop&&st.quayJob&&!st.talking&&st.move<=.12&&st.act==='look'? actionFrame(st.shop,st.lessMotion):idle
+   const {name,u,lift,focus,beat,stroke,reach}=rig&&st.shop&&!st.hobby&&st.quayJob&&!st.talking&&st.move<=.12&&st.act==='look'? actionFrame(st.shop,st.lessMotion):idle
    const {rag}=items
    const hold=smooth(reach,.65,1)
    if(reach){
@@ -139,6 +139,7 @@ function model(sea){
        f.position.x-=.067*reach
        f.position.z+=.039*reach
      }
+     if(!closed)f.visible=st?.hobby?.pose!=='slippery'
      if(name==='shoo')f.position.z-=.022*reach
      scoop.visible=name==='ice'&&hold>0
      if(scoop.visible){
@@ -168,6 +169,7 @@ function model(sea){
        const bob=items['bob'+i]
        bob.position.set(.063+.033*i,.258,-.285)
        bob.rotation.z=0
+       if(!i)bob.visible=st?.hobby?.pose!=='hooked' // it is in his cap
        if(!i&&(name==='float'||name==='sort'||name==='rain'||name==='pack')){
          bob.position.lerp(a,hold);bob.position.y+=.018*hold
          bob.rotation.z=.47*beat*lift

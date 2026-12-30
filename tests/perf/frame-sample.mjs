@@ -109,3 +109,30 @@ export function sceneSettled(outdoor = false, page = globalThis) {
 export function triangleLimit(cap, tolerance) {
   return cap.failTris ?? Math.floor(cap.tris * (1 + tolerance))
 }
+
+// Page-side, before any script. Without a real GPU the page can hand over frames far faster than SwiftShader draws them
+// (30 to 60 a second against about one), then freeze for minutes while the queue empties. That froze the villager queue
+// and the five-frame sample. Wait for each frame to be drawn before the next one starts, outside the timed callback.
+export function drawEachFrame(target = globalThis) {
+  const seen = new Set(), canvas = target.HTMLCanvasElement.prototype, get = canvas.getContext, pixel = new Uint8Array(4)
+  canvas.getContext = function (type, ...rest) {
+    const gl = get.call(this, type, ...rest)
+    if (gl && type === 'webgl2') seen.add(gl)
+    return gl
+  }
+  const drain = gl => {
+    if (gl.isContextLost()) { seen.delete(gl); return }
+    // Reading one pixel back returns only when everything before it has been drawn.
+    const frame = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING), pack = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)
+    if (frame) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+    if (pack) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    if (pack) gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pack)
+    if (frame) gl.bindFramebuffer(gl.READ_FRAMEBUFFER, frame)
+  }
+  const raf = target.requestAnimationFrame.bind(target), times = target.__cb = []
+  target.requestAnimationFrame = f => raf(t => {
+    const start = target.performance.now()
+    try { f(t) } finally { times.push(target.performance.now() - start); seen.forEach(drain) }
+  })
+}

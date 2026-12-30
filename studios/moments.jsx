@@ -27,7 +27,7 @@ function Model() {
     npc.w.talking = now.talk; st.t += dt; st.move = now.walk ? 1 : 0; st.phase += now.walk ? dt * 8 : 0; st.courtRest = false
     st.stepIdle?.(dt, now.walk, false, 'studio', true)
   }, -2)
-  return <group ref={ref}>{name === 'Shizuka' || name === 'Ume' ? <Pilot name={name} st={st} /> : <BatchMember member={member} st={st}>{M && <M st={st} scale={scales[name] ?? CAST_SCALE[name.toLowerCase()]} res={52} />}</BatchMember>}</group>
+  return <group ref={ref}>{['Shizuka', 'Ume', 'Mina', 'Jiro'].includes(name) ? <Pilot name={name} st={st} /> : !member ? <M st={st} /> : <BatchMember member={member} st={st}>{M && <M st={st} scale={scales[name] ?? CAST_SCALE[name.toLowerCase()]} res={52} />}</BatchMember>}</group>
 }
 function Scene() {
   const { camera, gl, scene, size, advance } = useThree()
