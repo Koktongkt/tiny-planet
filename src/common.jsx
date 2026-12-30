@@ -51,7 +51,17 @@ function InstancedBatch({ items, geo, mat, outline, isOcc, hc, lo, lo2, hull, sh
     const l2 = l2ref.current; if (l2) { l2.instanceMatrix = m.instanceMatrix; l2.instanceColor = m.instanceColor; l2.boundingSphere = m.boundingSphere.clone(); l2.layers.disable(0) }
     // outline hull (close tier only): shares the close mesh's instances; HorizonCull mirrors its visibility (hull.js)
     const hm = href.current; if (hm) { hm.instanceMatrix = m.instanceMatrix; hm.boundingSphere = m.boundingSphere.clone() }
-    if (hc) { const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }; HCL.push(e); return () => { const k = HCL.indexOf(e); if (k >= 0) HCL.splice(k, 1) } } }, [])
+    if (hc) {
+      const e = { mesh: m, lo: l, lo2: l2, hull: hm, ...hc }
+      HCL.push(e)
+      if (e.medium) e.medium.users++
+      return () => {
+        const k = HCL.indexOf(e)
+        if (k >= 0) HCL.splice(k, 1)
+        if (e.medium && --e.medium.users === 0) e.medium.release?.()
+      }
+    }
+  }, [])
   const hi = <instancedMesh castShadow={shadows} receiveShadow={shadows} ref={el => { ref.current = el; if (isOcc) occ(el) }} args={[geo, mat, items.length]}>{outline && <Outlines thickness={outline} color={INK} />}</instancedMesh>
   // low-poly twin sharing the same instance buffers; only clustered sets (hc) get swapped
   // optional third tier (lo2) for the orbit view / very far clusters
@@ -66,11 +76,13 @@ export function Instanced(props) {
     const b = bucketByDir(items, props.coarseClusters ? DIRS12 : DIRS), _n = new THREE.Vector3()
     if (!props.geo.boundingSphere) props.geo.computeBoundingSphere()
     const ext = props.geo.boundingSphere.center.length() + props.geo.boundingSphere.radius // furthest point from the instance origin
+    // Compatible clusters can share a single medium draw. Allocate its buffers on first use.
+    const medium = props.foliage && !props.shadows && props.lo ? { capacity: items.length, users: 0 } : null
     return b.map((list, j) => { if (!list.length) return null; const c = new THREE.Vector3(); list.forEach(it => c.add(_n.copy(it.pos).normalize())); c.normalize(); let rad = 0, top = 0
       list.forEach(it => { rad = Math.max(rad, c.angleTo(_n.copy(it.pos).normalize())); top = Math.max(top, it.pos.length() + ext * it.s) })
       // tall instances stay visible past the ground horizon: widen by the extra angle their tops can be seen over it
       const lift = Math.acos(Math.min(1, R / Math.max(R, top)))
-      return { list, hc: { foliage: !!props.foliage, c, rad: rad + lift + 0.03 } } }).filter(Boolean)
+      return { list, hc: { medium, foliage: !!props.foliage, c, rad: rad + lift + 0.03 } } }).filter(Boolean)
   }, [items])
   // orbit view: the whole set in ~12 coarse clusters with its cheapest geometry (the fine 42-way clusters cost a
   // draw call each, and from orbit everything is a few px anyway). Swapped in/out by HorizonCull.

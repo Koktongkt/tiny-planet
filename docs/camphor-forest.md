@@ -132,7 +132,11 @@ For a phone check, approach the root from the open lawn, sit, then move to stand
 
 ### Camera visibility
 
-Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. Select the batch detail tier using the nearest visible plant.
+Camphor batches filter trees against the camera with extra room for cast shadows. Keep instance transforms, colours and outlines in the same order when the camera turns. The nearest visible plant selects the batch detail tier.
+
+KT approved the revised distance thresholds after the [day, night and zoom review](https://github.com/Koktongkt/tiny-planet/pull/309) on 30 December 2026. In desktop follow view inside Camphor, a close plant can keep its own detail without forcing it onto distant neighbours. Group compatible distant plants from the same planting into one medium draw. Small plants use the ground threshold (0.78 × `LOD_D`). In close batches keep larger plants (padded radius above 0.25 world units) at full detail to `LOD_D` to protect the bush outlines and ivy while zooming in. Groups already at medium detail stay there.
+
+Keep tree bodies and shadow casters in their original draw, with close trees first so only their colour pass gets an ink hull within `LOD_D`. Mobile, orbit and the farthest tier keep their batch selection. Compare a zoom, turn and walk through the grove, then leave it to check that no plants are lost or duplicated. Run `node --test tests/unit/forest-visibility.test.mjs` and both Forest render budgets.
 
 The grove no longer pushes the follow camera up (19 December 2026). Before, every crown was a camera blocker, so inside the forest the camera rose to between 40° and 86° and looked almost straight down. Now trees, the apothecary with its rooted camphors and the giant with its rope, streamers and seals dither out between the camera and her (`src/world/cameraFade.js`, see [the follow camera](world-asset-framework.md#the-follow-camera)). The camera holds its normal angle of about 31–37°. The apothecary's invisible camera box was removed, and its walking blockers are unchanged. The children's acorn cottage is an ordinary house and still tips the camera over its roof.
 
