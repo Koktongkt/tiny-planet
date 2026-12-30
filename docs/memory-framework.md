@@ -65,6 +65,7 @@ against the original triangle stream.
   attributes must match bit for bit. The original draw order, hard edges, UVs,
   colours, triangle count and [orbit cutoff](../src/world/orbitDetail.js) survive.
   Dynamic, grouped, morphing and already indexed inputs are ineligible.
+  The [old stone ruins](../src/world/lookoutRuins.js) of the forest, the lake and the Peak use it too.
 - [Trees and plants](../src/art/vegetation/shared.js) can share individual
   identical attributes between the colour and outline geometries. Keep both
   objects together for their entire lifetime. Wind, seasonal masks and ink
