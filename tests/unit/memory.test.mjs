@@ -5,8 +5,10 @@ import { createMonitor } from '../../src/memory/monitor.js'
 import { createMemoryManager } from '../../src/memory/index.js'
 import { startupPolicy, takeJob } from '../../src/memory/scheduler.js'
 import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
-import { MeshBasicMaterial, SphereGeometry, BoxGeometry, Matrix4, BufferAttribute } from 'three'
+import { MeshBasicMaterial, SphereGeometry, BoxGeometry, Matrix4, BufferAttribute, BufferGeometry } from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { staticPart, mergeStaticParts } from '../../src/memory/staticBatch.js'
+import { bodyMesh, bodyWorkspace, releaseBodyWorkspace } from '../../src/memory/bodyMesh.js'
 
 const phone = { touch: true, inside: true, oldWorld: false, query: new URLSearchParams() }
 test('indoor touch policy respects debug overrides, desktop and outdoor starts', () => {
@@ -75,6 +77,46 @@ test('reusing the marching cubes workspace preserves every generated vertex', ()
     assert.notDeepEqual(first, second)
     assert.deepEqual(second, sample(fresh, .6))
     assert.deepEqual(first, sample(shared, .3))
+  }
+})
+
+test('smaller body scratch preserves the original positions and indices, even on overflow and reuse', t => {
+  for (const res of [36, 40, 44, 80]) {
+    const full = new MarchingCubes(res, new MeshBasicMaterial(), false, false, 90000)
+    const compact = bodyWorkspace(res)
+    if (res <= 44) assert.ok(compact.positionArray.byteLength < full.positionArray.byteLength / 6)
+    if (res === 80) assert.ok(compact.positionArray.byteLength < full.positionArray.byteLength / 2)
+    const sample = (mc, x) => {
+      mc.reset()
+      mc.addBall(x, .4, .5, 1, 8)
+      mc.addBall(.49, .6, .5, .8, 9)
+    }
+    sample(full, .4)
+    full.update()
+    const pos = full.positionArray.slice(0, full.count * 3)
+    for (let i = 0; i < pos.length; i++) pos[i] = pos[i] * .23 + (i % 3 === 1 ? .2 : 0)
+    const original = mergeVertices(new BufferGeometry().setAttribute('position', new BufferAttribute(pos, 3)), 1e-6)
+    const compare = mc => {
+      sample(mc, .4)
+      const body = bodyMesh(mc, .23, .2)
+      assert.ok(mc.count > 0)
+      assert.notEqual(body.attributes.position.array.buffer, mc.positionArray.buffer)
+      sample(mc, .6)
+      mc.update()
+      assert.deepEqual(body.attributes.position.array, original.attributes.position.array)
+      assert.deepEqual(body.index.array, original.index.array)
+      body.dispose()
+      releaseBodyWorkspace(mc)
+    }
+    compare(compact)
+    if (res === 36) {
+      const warning = t.mock.method(console, 'warn', () => {})
+      compare(bodyWorkspace(res, 4))
+      assert.match(warning.mock.calls[0].arguments[0], /buffers too small/)
+      warning.mock.restore()
+    }
+    original.dispose()
+    releaseBodyWorkspace(full)
   }
 })
 

@@ -41,6 +41,14 @@ non-overlapping Marching Cubes scratch at the two common mobile resolutions, 36 
 the workspaces on the final `villagers` mark. Keep final geometry and the skeleton
 independent. A studio, worker or later standalone bake uses its own workspace.
 
+[Body mesh preparation](../src/memory/bodyMesh.js) sizes temporary output for
+12,288 triangles through resolution 44 and 32,768 through 80. These are starting
+capacities only. A larger body repeats triangulation from the same sampled field
+with room for every triangle. Keep the field resolution unchanged. The two
+pooled position and normal pairs use 1.69 MiB total, down from 12.36 MiB.
+Scale the scratch positions in place, then use `weld` at the original 1e-6
+tolerance. The final mesh must never refer to storage reused by the next bake.
+
 The [static batch builder](../src/memory/staticBatch.js) keeps source indices during
 initial mobile preparation. It copies and transforms positions and normals, and
 preserves colors and hair flags. A mixed batch gives flat parts sequential indices.
@@ -179,6 +187,17 @@ including after the first frame. Keep the existing iframe, progress and world
 startup promise. Never start the game a second time. Test live recovery and
 touch after resume in the [mobile title checks](../tests/smoke/title-targets.mobile.spec.js).
 
+The [garden scheduler](../src/title/idleFrames.js) polls a WebGL fence without
+blocking. During loading, wait for the previous draw to finish before submitting
+another idle frame. Measure its latency separately from planned pauses. On touch, CSS moves the live
+island and effects from the first interactive frame, including during world
+construction and shader preparation. Desktop uses the same float under load.
+Check for recovery at bounded intervals without requiring input. A tap, resize
+or resume clears the idle delay. Keep the entire tap reaction on the normal
+animation path so a late fence cannot suppress all but its first pose.
+Check real watercolour passes during a stalled load in the
+[title test](../tests/smoke/title-loading.spec.js).
+
 The [title yard](../src/title/yard.js)
 opts into `Builder`'s `keepIndices` for the cottage and trees. It paints transformed
 copies, retaining indices through the body and ink batches. Parts without normals
@@ -280,6 +299,9 @@ still check draw calls, triangles and startup gzip independently.
 `startupMiB` (at Continue) and `gameplayMiB` (highest later checkpoint) are read before collection. They are reported
 without a limit of their own, and `peakMiB` still bounds them. Both include temporary memory that the browser has not
 cleared yet, so they depend on when it last cleaned up.
+For a spike, compare the sampler's `peakMs` in `health.json` with the timeline
+in `marks.json` and the values in `samples.json`. A boot mark or checkpoint
+between sampler ticks can also supply the reported maximum.
 
 Compare like-for-like rows in `memory-results/<suite>/summary.md` and
 `summary.json`. The default changes use the recorded C measurements.
