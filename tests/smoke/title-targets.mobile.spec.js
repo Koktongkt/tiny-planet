@@ -159,3 +159,28 @@ test('an installed title recovers from a worker failure after the first frame', 
   await page.locator('#go').tap()
   await expect(page.locator('#garden')).toHaveCount(0)
 })
+
+for (const installed of [false, true]) {
+  test('the island keeps moving and accepts taps during world loading in ' + (installed ? 'Home Screen mode' : 'the phone browser'), async ({ page }) => {
+    if (installed) await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await page.route(/\/(?:assets\/index-[\w-]+\.js|src\/main\.jsx)$/, route => route.fulfill({
+      contentType: 'text/javascript', body: 'window.__loader.stage("js", 1)'
+    }))
+    await page.goto('?nosave&t=day')
+    await expect(page.locator('#percent')).toHaveText('20%')
+    const island = page.locator('#garden')
+    const canvas = page.frameLocator('#garden').locator('canvas[data-renderer]')
+    await expect(island).toHaveCSS('animation-name', 'titleFloat')
+    await expect(island).toHaveCSS('animation-play-state', 'running')
+    await island.evaluate(el => { window.floatAnimation = el.getAnimations().find(a => a.animationName === 'titleFloat') })
+    await page.touchscreen.tap(179, 230)
+    await expect(canvas).toHaveAttribute('data-reaction', 'wave')
+    await page.evaluate(() => window.__loader.stage('world', .5))
+    await expect(page.locator('#percent')).toHaveText('36%')
+    await expect(page.locator('#go')).toBeDisabled()
+    await page.touchscreen.tap(203, 260)
+    await expect(canvas).toHaveAttribute('data-reaction', 'dream')
+    expect(await island.evaluate(el => el.getAnimations().includes(window.floatAnimation) &&
+      window.floatAnimation.currentTime > 0 && window.floatAnimation.playState === 'running')).toBe(true)
+  })
+}

@@ -12,8 +12,7 @@ import { visualGeometry } from './memory/visual.js'
 import { createLods } from './characters/rig/lifetime.js'
 import { meshesReleased } from './hull.js'
 import { staticPart, mergeStaticParts } from './memory/staticBatch.js'
-import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js'
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { bodyWorkspace, releaseBodyWorkspace, bodyMesh } from './memory/bodyMesh.js'
 import { T, C, CC } from './common.jsx'
 import { HOME } from './home/state.js'
 import { POSES } from './act.js'
@@ -555,7 +554,9 @@ function armD(S, p, k) {
     const thumb = ell(p, center, _thumbRadius.set(r.x * .39, r.y * .51, r.z * .4))
     return smin(a, smin(ell(p, S['hd' + k], r), thumb, .005), .006)
   }
-  const n = S.hn, h = smin(ell(p, S['hd' + k], S.hr), ell(p, S['hd' + k].clone().add(V3(-sd * 0.002 * n, 0.004 * n, 0.011 * n)), V3(0.0055 * n, 0.0075 * n, 0.0055 * n)), 0.004)
+  const n = S.hn, hand = S['hd' + k]
+  _thumbCenter.set(hand.x - sd * 0.002 * n, hand.y + 0.004 * n, hand.z + 0.011 * n)
+  const h = smin(ell(p, hand, S.hr), ell(p, _thumbCenter, _thumbRadius.set(0.0055 * n, 0.0075 * n, 0.0055 * n)), 0.004)
   return smin(a, h, 0.007)
 }
 const _bs = new THREE.Vector3(), _br = new THREE.Vector3()
@@ -571,12 +572,24 @@ function legD(S, p, k) {
 const armKAt = (S, p) => { const k = S.b.armK ?? 0.014; if (!Array.isArray(k)) return k // armK: optional arm-to-body blend; [shoulder, below] softens only the shoulder
   const t = Math.min(1, Math.max(0, (S.shR.y - 0.012 - p.y) / 0.03)); return k[0] + (k[1] - k[0]) * t * t * (3 - 2 * t) }
 export function sdf(S, p) { const c = core(S, p), ak = armKAt(S, p); return Math.min(smin(c, armD(S, p, 'L'), ak), smin(c, armD(S, p, 'R'), ak), smin(c, legD(S, p, 'L'), 0.02), smin(c, legD(S, p, 'R'), 0.02)) }
-function sdfOcc(S, p) {
-  let d = sdf(S, p)
-  if (!S.b.bald) d = Math.min(d, ell(p, S.headC.clone().add(V3(0, 0.015, -0.02)), S.headR.clone().multiplyScalar(1.09))) // the hair helmet shades the scalp; bald: true (opt-in) leaves the scalp lit
-  d = Math.min(d, torus(p, V3(0, S.neckY + 0.01, 0.004), 0.03, 0.009))
-  for (const k of ['L', 'R']) { if (S.b.armOcc !== false) d = Math.min(d, ell(p, S['sh' + k].clone().lerp(S['el' + k], 0.45), V3(0.028, 0.03, 0.028))); /* armOcc: false drops the upper-arm AO blob */ d = Math.min(d, torus(p, V3(S['an' + k].x, S.anY + 0.012, S['an' + k].z), 0.021, 0.007)) }
-  return d
+// These occlusion shapes are fixed for all four samples at every vertex.
+function bodyOcclusion(S) {
+  const hair = S.headC.clone().add(V3(0, 0.015, -0.02)), radius = S.headR.clone().multiplyScalar(1.09)
+  const neck = V3(0, S.neckY + 0.01, 0.004), arm = V3(0.028, 0.03, 0.028)
+  const sides = ['L', 'R'].map(k => ({
+    shoulder: S['sh' + k].clone().lerp(S['el' + k], 0.45),
+    ankle: V3(S['an' + k].x, S.anY + 0.012, S['an' + k].z)
+  }))
+  return p => {
+    let d = sdf(S, p)
+    if (!S.b.bald) d = Math.min(d, ell(p, hair, radius))
+    d = Math.min(d, torus(p, neck, 0.03, 0.009))
+    for (const side of sides) {
+      if (S.b.armOcc !== false) d = Math.min(d, ell(p, side.shoulder, arm))
+      d = Math.min(d, torus(p, side.ankle, 0.021, 0.007))
+    }
+    return d
+  }
 }
 function bonesOf(S) {
   const B = [['root', null, V3(0, 0, 0)], ['hips', 'root', V3(0, (S.hipY + S.bellyY) / 2, 0), [V3(0, S.hipY - 0.025, 0.004), V3(0, S.bellyY + 0.02, 0.004)], S.belly[1].x * 0.97],
@@ -600,9 +613,8 @@ function bakeBody(S, RES) {
   const half = Math.max(S.top + 0.02, 0.2) / 2 + 0.012, CY = half - 0.01, size = half
   // A bake is synchronous and copies its vertices out below. Reuse only
   // the common mobile workspaces, never the resulting skinned meshes.
-  const create = () => new MarchingCubes(RES, new THREE.MeshBasicMaterial(), false, false, 90000)
-  const dispose = m => { m.geometry.dispose(); m.material.dispose() }
-  const shared = (RES === 36 || RES === 40) && memory.scratch('marching-' + RES, create, dispose)
+  const create = () => bodyWorkspace(RES)
+  const shared = (RES === 36 || RES === 40) && memory.scratch('marching-' + RES, create, releaseBodyWorkspace)
   const mc = shared || create()
   if (shared) mc.reset()
   mc.isolation = 0
@@ -616,10 +628,8 @@ function bakeBody(S, RES) {
     let d = c; if (Math.abs(c) < band) { p.set(toW(x), toW(y) + CY, toW(z)); d = sdf(S, p) }
     mc.field[x + y * RES + z * RES * RES] = -d
   }
-  mc.update()
-  let g = new THREE.BufferGeometry(); const n = mc.count, pos = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) { pos[i * 3] = mc.positionArray[i * 3] * size; pos[i * 3 + 1] = mc.positionArray[i * 3 + 1] * size + CY; pos[i * 3 + 2] = mc.positionArray[i * 3 + 2] * size }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g = mergeVertices(g, 1e-6)
+  const g = bodyMesh(mc, size, CY), sdfOcc = bodyOcclusion(S)
+  if (!shared) releaseBodyWorkspace(mc)
   const P = g.attributes.position, cnt = P.count, nor = new Float32Array(cnt * 3), ao = new Float32Array(cnt), reg = new Float32Array(cnt * 4)
   const BONES = bonesOf(S), wb = BONES.map((b, i) => [i, b]).filter(([, b]) => b[3])
   const BoneIndex = BONES.length <= 256 ? Uint8Array : Uint16Array
@@ -631,7 +641,7 @@ function bakeBody(S, RES) {
     const mf = S.mf; S.mf = null
     nn.set(sdf(S, q.copy(p).setX(p.x + e)) - sdf(S, q.copy(p).setX(p.x - e)), sdf(S, q.copy(p).setY(p.y + e)) - sdf(S, q.copy(p).setY(p.y - e)), sdf(S, q.copy(p).setZ(p.z + e)) - sdf(S, q.copy(p).setZ(p.z - e))).normalize()
     nor.set([nn.x, nn.y, nn.z], i * 3)
-    let o = 0; for (let k = 1; k <= 4; k++) { const h = 0.0055 * k; o += (h - sdfOcc(S, q.copy(p).addScaledVector(nn, h))) / h * (0.5 ** k) } // (no crease shadow round the swell either)
+    let o = 0; for (let k = 1; k <= 4; k++) { const h = 0.0055 * k; o += (h - sdfOcc(q.copy(p).addScaledVector(nn, h))) / h * (0.5 ** k) } // (no crease shadow round the swell either)
     S.mf = mf
     ao[i] = Math.max(0, Math.min(1, 1 - o * 1.4))
     const hipsF = THREE.MathUtils.smoothstep(p.y, S.hipY - 0.023, S.hipY + 0.025)
@@ -665,7 +675,6 @@ function bakeBody(S, RES) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1)); g.setAttribute('aReg', new THREE.BufferAttribute(reg, 4))
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4))
   g.boundingSphere = new THREE.Sphere(V3(0, CY, 0), size * 1.8)
-  if (!shared) dispose(mc)
   BAKE.ms += performance.now() - t0; BAKE.count++; if (typeof window !== 'undefined') window.__bake = BAKE
   return { geo: visualGeometry(g), BONES }
 }
