@@ -20,14 +20,11 @@ export function idleFrames(worker, float, gl) {
       sync = gl?.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
       next = end + (worker && cost < 32 ? cost * 1.3 : Math.max(64, Math.min(500, cost * 4)))
     },
-    due(now, reacting = false) {
+    due(now) {
       if (submitted) {
         if (sync && gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED) return false
         release()
         submitted = false
-        // A tap already cleared the idle delay. Run its animation as fast as
-        // frames complete, without queuing a burst behind the first reaction.
-        if (reacting) return true
         const latency = now - start
         slow = latency > 120 || cost > 90 ? slow + 1 : 0
         setFloating(slow >= 3)
@@ -35,7 +32,7 @@ export function idleFrames(worker, float, gl) {
         // A healthy probe restores the usual cadence on its next callback.
         if (floating) next = now + Math.min(8000, Math.max(latency, cost) * 8)
       }
-      return reacting || now >= next
+      return now >= next
     },
     reset() {
       release()

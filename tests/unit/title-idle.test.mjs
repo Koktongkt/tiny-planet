@@ -78,9 +78,4 @@ test('the garden never submits a second idle frame behind a busy GPU', () => {
   idle.reset()
   assert.ok(idle.due(280))
   assert.deepEqual(released, [pending, pending])
-  idle.drew(280, 280, 320)
-  assert.equal(idle.due(330, true), false)
-  busy = false
-  assert.ok(idle.due(350, true))
-  assert.deepEqual(released, [pending, pending, pending])
 })

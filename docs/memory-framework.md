@@ -193,7 +193,8 @@ another idle frame. Measure its latency separately from planned pauses. On touch
 island and effects from the first interactive frame, including during world
 construction and shader preparation. Desktop uses the same float under load.
 Check for recovery at bounded intervals without requiring input. A tap, resize
-or resume clears the idle delay. Pace subsequent reaction frames by GPU completion.
+or resume clears the idle delay. Keep the entire tap reaction on the normal
+animation path so a late fence cannot suppress all but its first pose.
 Check real watercolour passes during a stalled load in the
 [title test](../tests/smoke/title-loading.spec.js).
 

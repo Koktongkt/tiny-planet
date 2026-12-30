@@ -137,18 +137,26 @@ for (const renderer of ['worker', 'local']) {
       return [tile.naturalWidth, tile.naturalHeight]
     })).toEqual([120, 120])
     await expect(page.locator('#go')).toBeDisabled()
+    let beforeReaction
+    const draws = () => canvas.evaluate(() => window.gardenDraws)
     if (renderer === 'local') {
       await expect(page.locator('#garden')).toHaveCSS('animation-name', 'titleFloat')
-      const draws = () => canvas.evaluate(() => window.gardenDraws)
       const before = await draws()
       expect(before).toBeGreaterThan(0)
       // Hold world startup and keep the slow callbacks. No input, resize,
       // readiness event or additional renderer should be needed to repaint.
       await expect.poll(draws).toBeGreaterThan(before)
       await expect(page.locator('#go')).toBeDisabled()
+      // Even if the GPU keeps reporting a pending idle frame, the wave
+      // should animate beyond its first pose.
+      beforeReaction = await canvas.evaluate(() => {
+        WebGL2RenderingContext.prototype.clientWaitSync = function () { return this.TIMEOUT_EXPIRED }
+        return window.gardenDraws
+      })
     }
     await page.mouse.move(616, 242)
     await expect(canvas).toHaveAttribute('data-reaction', 'wave')
+    if (renderer === 'local') await expect.poll(draws).toBeGreaterThan(beforeReaction + 1)
   })
 }
 

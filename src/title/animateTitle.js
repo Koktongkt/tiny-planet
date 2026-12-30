@@ -408,10 +408,12 @@ export function animateTitle({
   let started = 0;
   const idle = idleFrames(host.worker, active => { if (!touch) host.float(active) }, gl.getContext())
   function tick(now) {
-    const pacing = host.loading && !reduced
-    if (!pacing) idle.reset()
+    // A slow GPU can report a pending fence for longer than an entire tap
+    // animation. Leave reactions on the normal title animation path.
+    const idleLoading = host.loading && !reduced && now >= interactionUntil
+    if (!idleLoading) idle.reset()
     if (document.hidden || !innerWidth || !innerHeight ||
-        (pacing && !idle.due(now, now < interactionUntil)) ||
+        (idleLoading && !idle.due(now)) ||
         now - last < (host.worker && !host.touch ? 15 : 32)) {
       requestAnimationFrame(tick);
       return;
@@ -423,7 +425,7 @@ export function animateTitle({
     time += dt;
     const before = performance.now();
     render(dt);
-    if (pacing) idle.drew(now, before, performance.now())
+    if (idleLoading) idle.drew(now, before, performance.now())
     if (!reduced || play >= 0 || time - since < duration[ev]) requestAnimationFrame(tick);else last = 0;
   }
   function wake() {
