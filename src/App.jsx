@@ -1142,8 +1142,8 @@ function Walker({ w, i }) {
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
-    const scene = npc.scene // for one talk in a story: at their door, or in the guest's place (stories/things/scenes.js)
-    if (scene) { n = _wn.copy(scene.n); fwd = _wf.copy(scene.at).projectOnPlane(n).normalize(); act = scene.act; bench = scene.bench; mv = 0; st.forestHidden = false }
+    const scene = npc.scene // for one talk in a story: at their door, in the guest's place, or running to the lamp (stories/things/scenes.js)
+    if (scene) { n = _wn.copy(scene.n); fwd = _wf.copy(scene.at).projectOnPlane(n).normalize(); act = scene.act; bench = scene.bench; mv = scene.pace || 0; st.forestHidden = false; L.gCD = 9 }
     if (L.reaction && brother.n && !L.fol) {
       act = 'look'
       L.face.copy(brother.n).projectOnPlane(n)

@@ -56,6 +56,7 @@ export function things(s,npc,person,book,{canFish=false}={}){
     npc==='scholar'&&['museum','Museum','vase'],
     npc==='masaru'&&s.stories?.gloves?.done!=null&&['wares','Shelf','shelf'],
     npc==='old lady'&&gossipToday(s,PREFS)&&['gossip','Gossip','talk',true],
+    npc==='dock boy'&&s.stories?.sock?.done!=null&&['race','Race','path'],
     npc==='miller girl'&&s.stories?.ribbons?.done!=null&&['tomorrow','Tomorrow?','nap'],
   ]
   return list.filter(Boolean).map(([id,label,art,ready=false])=>({id,label,art,ready}))

@@ -1,0 +1,13 @@
+/* A face for a stone (Draw.jsx): the stone fills the card, and she draws straight onto it. */
+.dr .dr-stone{display:block;margin:14px auto 12px;width:calc(min(300px,46vh)*var(--w));height:calc(min(300px,46vh)*var(--h));min-width:150px;min-height:120px;touch-action:none;cursor:crosshair;overflow:visible}
+@media (orientation:portrait){.dr .dr-stone{width:calc(min(300px,29vh)*var(--w));height:calc(min(300px,29vh)*var(--h))}} /* the three faces below it stay in view */
+.dr .dr-stone ellipse{fill:var(--stone);stroke:#4a3a35;stroke-width:3;vector-effect:non-scaling-stroke}
+.dr .dr-stone .dr-light{fill:#fff;opacity:.2;stroke:none}
+.dr .dr-stone path{fill:none;stroke:#4a3a35;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.dr-ready{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.pk .dr-ready button{min-height:44px;padding:6px 14px;border-radius:22px;background:#ffefc4aa;font-size:16px}
+.pk .dr-ready button:hover{background:var(--pk-on)}
+.dr .pc-foot{display:flex;gap:10px}
+.dr .pc-foot button{flex:1}
+.pk.dr .dr-again{background:none;color:#75604f}
+.dr button:disabled{opacity:.45}

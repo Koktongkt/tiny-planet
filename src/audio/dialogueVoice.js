@@ -86,12 +86,12 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const T = current(talk)
     const hall = T?.hall
     const who = T?.open || null
-    const allowed = enabled() && (hall ? L.inside && L.loc === 'museum' : !L.inside) && L.mode !== 'orbit'
+    const other = who && T.lines?.who?.[T.page] // in a story, somebody else who is there may say a page; '*': nobody does
+    const allowed = enabled() && other !== '*' && (hall ? L.inside && L.loc === 'museum' : !L.inside) && L.mode !== 'orbit'
     const closing = !who && T?.farewell && T.farewell !== bye && T.farewell === actor?.key
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)
     if (starting) previous = undefined
-    const other = who && T.lines?.who?.[T.page] // in a story, somebody else who is there may say a page
     const speaker = (other && T.find?.(other)) || who || (closing ? actor : pending?.speaker || live?.actor)
     const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key || T?.beside?.key
     const loading = recordings?.warm(memory ? memory.key : allowed ? key : null)

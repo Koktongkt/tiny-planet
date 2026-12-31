@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { G, emit } from '../game/store.js'
+import { blip } from '../act.js'
 import { HOME, roomToWorld } from '../home/state.js'
 import { line } from '../talk/chats/pick.js'
 import { firstName, Face } from '../ui/pocket/Face.jsx'
@@ -36,10 +37,14 @@ export default function ShelfCard() {
   }, [])
   const close = () => { if (G.ui.panel === 'keepsakes') G.ui.panel = null; emit() }
   const one = all[at], said = one?.keep && line(one.keep.say)
+  // the crown and the badge are hers to wear: they are also in the museum's list of prizes for the same places
+  const wear = one?.keep?.wear, on = wear && (() => G.s.unlocked['wear:' + wear[0]] === wear[1])
+  const put = () => { if (on()) delete G.s.unlocked['wear:' + wear[0]]; else G.s.unlocked['wear:' + wear[0]] = wear[1]; blip('bag'); emit() }
   const pick = i => { touch(i); const k = all[i].keep; if (k) window.__tpAudio?.recall?.(all[i].who, line(k.say).feel) }
   return <>
     <Card side label="The keepsake shelf" className="ks" close={close}
-      title={one ? one.keep?.what || one.title : 'Your keepsakes'} note={one ? `${firstName(one.who)} · ${one.title}` : `${all.length} of ${SHAPE.places}`} icon={one && <Face id={one.who} />}>
+      title={one ? one.keep?.what || one.title : 'Your keepsakes'} note={one ? `${firstName(one.who)} · ${one.title}` : `${all.length} of ${SHAPE.places}`} icon={one && <Face id={one.who} />}
+      foot={on && <button type="button" className="pc-do" onClick={put}>{on() ? 'Take it off' : 'Wear it'}</button>}>
       <div aria-live="polite">{one?.keep ? <><p className="ks-end">{one.keep.end}</p><p className="ks-say">“{said.text}”</p></>
         : <p className="ks-end">{all.length ? 'Touch one to hear how its story ended.' : 'Every story you finish leaves a small thing here.'}</p>}</div>
     </Card>

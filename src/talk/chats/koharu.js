@@ -1,11 +1,11 @@
 // Koharu: Mitsuki's daughter. Small, certain and busy. She has rules, a bag shaped like a bee, and an answer for everything.
 export default [
-  { id: 'rules', say: ['There are three rules here. One, walk soft. Two, don’t sit on a bee. I forget three.'], replies: [
+  { id: 'rules', until: ['queen', 2], say: ['There are three rules here. One, walk soft. Two, don’t sit on a bee. I forget three.'], replies: [
     { you: 'Is it about running?', back: ['No, running’s rule one again but louder.'] },
     { you: 'Can I make up three?', back: ['curious: …Yes. But it has to be a good one.'], replies: [
       { you: 'Always share snacks', back: ['happy: THAT’S IT! That’s what it was! You already knew!'] },
       { you: 'Say hello to every flower', back: ['That’ll take ages. Okay. You do that side.'] }] }] },
-  { id: 'third-rule', after: ['rules', 1], say: ['I told Mum we’ve got rule three now. She said, “Oh good, we were running low.”', 'I made a sign. It’s mostly a drawing.'] },
+  { id: 'third-rule', after: ['rules', 1], until: ['queen', 2], say: ['I told Mum we’ve got rule three now. She said, “Oh good, we were running low.”', 'I made a sign. It’s mostly a drawing.'] },
   { id: 'age', say: ['I’m the youngest beekeeper in the world. Probably. Mum’s only the second youngest.', 'We haven’t checked everywhere. But who else would it be?'] },
   { id: 'bee-or-fly', say: ['Quick test. If a bee and a butterfly have a race, who wins?'], replies: [
     { you: 'The bee', back: ['Right! Because the butterfly goes like THIS and like THIS, and it forgets there’s a race.'] },
@@ -23,7 +23,7 @@ export default [
       { you: 'A fence post', back: ['happy: Ooh. A post never cheats. I’m going to ask it.'] },
       { you: 'Your mum', back: ['Good idea. I’ll do it when she’s asleep. She moves about too much.'] }] } },
   { id: 'measured', after: 'taller', say: ['I measured on something that doesn’t grow, like you said. I’m up to the second nail.', 'happy: And I’ve had two breakfasts since, so I’m probably past it.'] },
-  { id: 'queen', say: ['There’s a queen in there. In the hive. She never comes out, and nobody’s allowed to say it’s boring.', 'I wrote her a letter. I posted it in the little door. She hasn’t said anything yet, but it got quite loud.'] },
+  { id: 'queen', until: 'queen', say: ['There’s a queen in there. In the hive. She never comes out, and nobody’s allowed to say it’s boring.', 'I wrote her a letter. I posted it in the little door. She hasn’t said anything yet, but it got quite loud.'] },
   { id: 'yui', say: ['Yui’s the best at snails. I’m the best at bees. So we’re both the best, and nobody has to cry.', 'We had to work that out. It took all of a Sunday.'] },
   { id: 'bee-friend', stage: 'bee', say: ['See that one? No. THAT one. She’s my favourite. She’s got a fluffier back.'], replies: [
     { you: 'What’s her name?', back: ['Bee.'], replies: [
@@ -42,13 +42,21 @@ export default [
   { id: 'bedtime', period: ['evening', 'night'], say: ['The bees have gone to bed, and I have to go when they go. That’s the deal.'], replies: [
     { you: 'That’s early', back: ['I KNOW. I said I’d like to be an owl, and Mum said not on a bee farm.'] },
     { you: 'Sleep well, bees', back: ['soft: They heard you. They went mmmmmm.'] }] },
+  // since the queen answered (stories/koharu.js), and since the brave button went to her sister (stories/aiko.js)
+  { id: 'rule-from-queen', since: ['queen', 4], say: ['happy: Have you read the gate? That’s rule three. It’s from the QUEEN.', 'Tanabe read it out loud, and then he wiped his feet. In a FIELD.'] },
+  { id: 'two-queens', since: ['queen', 4], say: ['curious: Do you think the two queens ever fall out?'], replies: [
+    { you: 'They take turns', back: ['happy: That’s what I said! One does the mornings, and the one with your sort of writing does nights.'] },
+    { you: 'Only about toast', back: ['laugh: Me and Mum fell out about toast! It was the last bit. So we cut it, and then there were two.'] }] },
+  { id: 'cousin', doing: 'finds', since: ['button', 2], say: ['happy: I’ve got a new button! It hasn’t got a star. So it’s not a sister. It’s a cousin.'], replies: [
+    { you: 'Whose is it?', back: ['Nobody knows yet. I’m asking everybody. I’m really good at buttons now.'] },
+    { you: 'Do you miss the old one?', back: ['soft: A bit. But she’s got her sister. And she writes to me. I do the writing.'] }] },
   // while a moment plays
   { id: 'beedance', doing: 'beedance', say: ['Left, left, wiggle! Left, left, wiggle! That means “flowers by the gate, bring a friend”!'], replies: [
     { act: 'Left, left, wiggle', back: ['laugh: You said “cheese by the pond”! Nobody’s going to come to THAT!'], replies: [
       { you: 'I’d come', back: ['happy: Okay. Me too. Let’s dance it again, then.'] },
       { you: 'Teach me properly', back: ['It’s all in the bottom. Mum says that’s true for real bees as well.'] }] },
     { you: 'What’s “come and have tea”?', back: ['That’s left, left, wiggle, SIP. I just made it up, but it’s real now.'] }] },
-  { id: 'finds', doing: 'finds', say: ['happy: These are from my bee bag. An acorn, a button and the best feather. You can look with your eyes.'], replies: [
+  { id: 'finds', doing: 'finds', until: ['button', 2], say: ['happy: These are from my bee bag. An acorn, a button and the best feather. You can look with your eyes.'], replies: [
     { you: 'Which is the best one?', back: ['The feather’s the best, but the button’s the BRAVEST. It lived in the mud for ages.'] },
     { you: 'Whose button was it?', back: ['Nobody knows. I ask everybody. Masaru checked his whole coat, and he’s got all of his.'] }] },
   { id: 'sticky', doing: 'sticky', say: ['I was only helping with the honey. Now I’ve got petals, and I can’t put them DOWN.', 'I shake this hand and it goes on that one. I shake that hand and it goes on my nose.'] },

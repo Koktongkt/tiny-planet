@@ -5,6 +5,7 @@ export const outfits = {
   keeper: { prize:true,name:'Keeper’s ceremonial outfit',scarf:'#efb64b',top:'#fdf1cf',bottom:'#763638',cuffs:'#df9b37' },
   woodland: { prize:true,name:'Woodland explorer',scarf:'#cb6c36',top:'#e2c69a',bottom:'#385e48',cuffs:'#89aa6c' },
   curator: { prize:true,name:'Master Curator',scarf:'#d89d33',top:'#fff4ce',bottom:'#203951',cuffs:'#c59a55' },
+  festival: { prize:true,name:'Blue festival jacket',scarf:'#f4cf6a',top:'#5b87c4',bottom:'#34507c',cuffs:'#f4cf6a',stars:true }, // Aiko's old pattern, from Fuku (src/stories/aiko.js)
   denim: { name: 'Everyday denim', scarf: '#ca4931', top: '#f5dfbd', bottom: '#4067a0', cuffs: '#7899c6' },
   meadow: { name: 'Meadow walk', scarf: '#df8734', top: '#fff0cf', bottom: '#527c65', cuffs: '#93b79a' },
   plum: { name: 'Plum blossom', scarf: '#af4251', top: '#ffe0cd', bottom: '#855774', cuffs: '#bc8eaa' },

@@ -4,9 +4,9 @@
 // card: { id, who, title, from } from ./index.js     def: { chapters: [{ title, hearts?, steps }] } from a story's own file
 // entry, in the save: { ch, step, got, day, asked, set, done? }: chapters done, steps done in this one, which of an `any`, the
 // day of the last step, the day she said not today, her choices, and the day the story ended
-// ctx: { period, stage, weather, hour, hearts(key), near(key), home(key), on(name), away, indoors }. The guide asks from afar:
+// ctx: { period, stage, weather, hour, hearts(key), near(key), home(key), at(floor), on(name), away, indoors }. The guide asks from afar:
 // `away`: nobody can see what they are doing. `indoors`: nobody can talk to them now. `on`: when they next come (things/calendar.js)
-export const RUNNING = 3
+export const RUNNING = 3, NEW = 5 // stories under way at once, and how many new ones have a sign at the same time
 const list = x => Array.isArray(x) ? x : [x]
 export const START = { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} }
 export const entryOf = (s, id) => s.stories[id] || START
@@ -15,10 +15,11 @@ export const over = (def, e) => e.done != null || e.ch >= def.chapters.length
 const begun = e => !!e && (e.ch > 0 || e.step > 0 || e.got.length > 0)
 const mayBegin = (s, { from }) => s.day >= (from.day || 0) && (!from.after || entryOf(s, from.after[0]).ch >= from.after[1])
 
-/** the stories with something for her: those under way first, then new ones while there is room for one */
+/** the stories with something for her: those under way first, then new ones while there is room for one. The other half of a
+ *  story that is under way (`pair`) always has room. */
 export function offered(s, cards) {
-  const running = cards.filter(c => begun(s.stories[c.id]) && s.stories[c.id].done == null)
-  return running.length >= RUNNING ? running : [...running, ...cards.filter(c => !begun(s.stories[c.id]) && mayBegin(s, c))]
+  const running = cards.filter(c => begun(s.stories[c.id]) && s.stories[c.id].done == null), waiting = cards.filter(c => !begun(s.stories[c.id]) && mayBegin(s, c))
+  return [...running, ...waiting.filter(c => c.pair), ...running.length >= RUNNING ? [] : waiting.filter(c => !c.pair).slice(0, NEW)]
 }
 
 // a file may have become shorter since the save: then the last step there is
@@ -35,6 +36,8 @@ function today(s, card, def, e, ctx) {
   if (e.step || e.got.length) return stepOf(def, e).tomorrow && e.day >= s.day ? 'tomorrow' : null
   if (!e.ch) return null
   if (e.day >= s.day) return 'tomorrow'
+  const { after } = def.chapters[e.ch] // its other half is somebody else's story, and that one must come so far first
+  if (after && entryOf(s, after[0]).ch < after[1]) return 'other'
   return (def.chapters[e.ch].hearts || 0) > ctx.hearts(card.who) ? 'hearts' : null
 }
 
@@ -49,6 +52,7 @@ export function fits({ when = {} }, ctx) {
   if (ctx.indoors && !when.home) return false
   for (const k of ctx.away ? ['period', 'weather'] : ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
   if (when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])) return false
+  if (when.at && !ctx.away && !ctx.at?.(when.at)) return false
   if (when.home && !list(when.home).every(k => ctx.home?.(k))) return false
   return !when.near || !!ctx.away || ctx.near(when.near)
 }
@@ -86,12 +90,12 @@ export function finish(s, id, def, n, set, given) {
 /** "Not today." They ask again tomorrow. */
 export function postpone(s, id) { s.stories[id] = { ...START, ...s.stories[id], asked: s.day } }
 
-/** the journal's line: { kind: 'do' | 'tomorrow' | 'hearts' | 'over', text, needs: [[item, she has, needed]], parts?: [[text, done]], count?: [done, enough] } */
+/** the journal's line: { kind: 'do' | 'tomorrow' | 'hearts' | 'other' | 'over', text, needs: [[item, she has, needed]], parts?: [[text, done]], count?: [done, enough] } */
 export function jot(s, card, def, ctx) {
   const e = entryOf(s, card.id)
   if (over(def, e)) return { kind: 'over', text: '', needs: [] }
   const wait = today(s, card, def, e, ctx)
-  if (wait) return { kind: wait, text: '', needs: [] }
+  if (wait) return { kind: wait, text: wait === 'other' ? def.chapters[e.ch].wait : '', needs: [], other: def.chapters[e.ch].after?.[0] }
   const step = stepOf(def, e)
   const needs = Object.entries(step.needs || {}).map(([id, n]) => [id, Math.min(n, has(s, id)), n])
   if (step.oneOf) needs.push([step.oneOf.find(id => has(s, id)) || step.oneOf[0], +step.oneOf.some(id => has(s, id)), 1])

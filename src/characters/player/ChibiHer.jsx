@@ -320,9 +320,12 @@ const chibiHairMat = (skin) => hairShader || (hairShader = new THREE.ShaderMater
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` }))
+// what a finished story gave her to wear: Hana's crown, Sota's beetle, four star buttons. It comes when she has one of them.
+const StoryWear=React.lazy(()=>import('../../stories/Wear.jsx'))
 function Trinket({slot}){
  const item=React.useSyncExternalStore(subscribe,()=>G.s.unlocked['wear:'+slot])
  if(!item)return null
+ if(item==='hana'||item==='beetle')return <React.Suspense fallback={null}><StoryWear id={item}/></React.Suspense>
  if(item==='pendant')return <mesh position={[0,-.009,.011]} scale={[.006,.009,.004]}><octahedronGeometry/><meshStandardMaterial color="#7de0dd"/></mesh>
  if(item==='paw')return <group position={[.027,-.012,.026]}>
   <mesh><sphereGeometry args={[.01,10,7]}/><meshStandardMaterial color="#ffc65b"/></mesh>
@@ -334,7 +337,10 @@ function Trinket({slot}){
  </group>
  return null
 }
-function CrystalPin(){return <group userData={{live:true}}><Trinket slot="neck"/></group>}
+function CrystalPin(){
+ const stars=React.useSyncExternalStore(subscribe,()=>!!outfits[currentOutfit()]?.stars)
+ return <group userData={{live:true}}><Trinket slot="neck"/>{stars&&<React.Suspense fallback={null}><StoryWear id="stars"/></React.Suspense>}</group>
+}
 const homeWear = () => HOME.wear ?? null
 function HeadTrinket(){return React.useSyncExternalStore(subscribe,homeWear)?null:<Trinket slot="head"/>}
 // Hats for her home wear: a cap with cat ears for bed and a dollop of foam for the bath. Built once, the first time she

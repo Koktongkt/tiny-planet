@@ -15,19 +15,24 @@ function fade(to, ms) {
   })
 }
 let on = null // { npc, cast, soft, shot }
-const free = cast => { for (const npc of cast) npc.scene = null }
-/** who stands where, until `leave`: { key: { n, at, act, bench } } */
-export function stand(places) { return Object.entries(places).map(([key, scene]) => { const npc = talkActor(key); if (npc) npc.scene = scene; return npc }).filter(Boolean) }
+const free = cast => cast.forEach((npc, i) => { if (npc.scene === cast.scenes[i]) npc.scene = null }) // unless the next scene has them already
+/** who stands where, until `leave`: { key: { n, at, act, bench, pose, pace } } */
+export function stand(places) {
+  const cast = Object.keys(places).map(talkActor).filter(Boolean)
+  cast.scenes = cast.map(npc => npc.scene = places[npc.key])
+  return cast
+}
 export const leave = free
 /** the talk of `r` in these places, `after` some seconds, once she has done `before`. `soft`: the screen dims while they sit
- *  down (she takes her own place in it), and again when they get up. `shot()`: where the camera watches it from (App.jsx SHOTS) */
+ *  down (she takes her own place in it), and again when they get up, unless something follows (`starts`).
+ *  `shot()`: where the camera watches it from (App.jsx SHOTS) */
 export async function talkAt(r, places, { soft, before, shot, after = 0 } = {}) {
   if (on || HOME.busy) return
   HOME.busy = true
   try {
     await wait(after * 1000)
     if (soft) await fade(1, 380)
-    on = { cast: stand(places), npc: talkActor(r.step.with), soft, begun: false }
+    on = { cast: stand(places), npc: talkActor(r.step.with), soft: soft && !r.step.starts, begun: false }
     if (soft) { await wait(260); soft(); await wait(120) }
     if (shot) window.__camShot = on.shot = shot(on.npc)
     if (soft) await fade(0, 480)

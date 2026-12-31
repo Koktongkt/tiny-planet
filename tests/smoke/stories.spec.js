@@ -88,3 +88,46 @@ test('she knocks on Ume’s door at night, and two people answer', async ({ page
   await waitFrames(page, () => !window.__npcs.find(n => n.key === 'old lady').scene && !window.__camShot, 360)
   w.check()
 })
+
+test('all the lids come off Sota’s jars, and she draws a face for Goro’s family', async ({ page }) => {
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=dusk&out&at=home')
+  await page.waitForFunction(() => window.__stories?.spots.lids && window.__talk?.find('cap boy'), null, { timeout: 300_000 })
+  const go = place => page.evaluate(place => { const P = window.__player; P.n.copy(window.__stories.spots[place].n); P.target = null; window.__snap = 1 }, place)
+  await page.evaluate(() => {
+    const s = window.__sb.G.s, over = { ch: 4, step: 0, got: [], day: 18, asked: -1, set: {}, done: 18 }; s.day = 20; s.inv.stone = 1
+    for (const x of ['move', 'look', 'gather', 'craft', 'talk', 'garden', 'sleep']) s.tutorial.done[x] = true
+    s.stories = { goro: over, club: { ch: 3, step: 1, got: [], day: 19, asked: -1, set: {} } }; window.__stories.load()
+  })
+  await go('lids')
+  await expect(page.locator('.g-quest')).toContainText('Take the lids off, one at a time.', { timeout: 60_000 })
+  // hers and his take turns, and after her fourth they do the last one together
+  const box = page.getByRole('dialog', { name: 'Talking with Sota' })
+  for (let i = 0; i < 24 && !await box.isVisible(); i++) {
+    await waitFrames(page, () => window.__talk.open || window.__sb.G.near?.id === 'story:lids' && !window.__act?.kind, 1800)
+    await page.keyboard.press('e'); await page.waitForTimeout(400)
+  }
+  await expect(box).toContainText('Mum’s slipper', { timeout: 60_000 })
+  // his talk is over, and the next one begins by itself: they go
+  for (let i = 0; i < 40 && !await box.getByText('It’s really quiet.').first().isVisible(); i++) {
+    const reply = box.locator('.tk-reply').first()
+    if (await reply.isVisible()) await reply.click().catch(() => {}); else await page.keyboard.press('e')
+    await page.waitForTimeout(400)
+  }
+  for (let i = 0; i < 16 && await box.isVisible(); i++) { await page.keyboard.press('e'); await page.waitForTimeout(300) }
+  expect(await page.evaluate(() => window.__sb.G.s.stories.club)).toMatchObject({ ch: 3, step: 3 })
+  // Goro's wall next door: a stone a day, with the face she gives it
+  await go('wall')
+  await waitFrames(page, () => window.__sb.G.near?.id === 'story:kin' && !(window.__talk.near && window.__talk.nearD <= .4), 1800)
+  await page.keyboard.press('e')
+  const card = page.getByRole('dialog', { name: 'Draw a face' })
+  await expect(card).toBeVisible({ timeout: 60_000 })
+  const at = await card.locator('.dr-stone').boundingBox(), to = (x, y) => [at.x + at.width * x, at.y + at.height * y]
+  await page.mouse.move(...to(.35, .6)); await page.mouse.down(); await page.mouse.move(...to(.5, .7), { steps: 3 }); await page.mouse.move(...to(.65, .6), { steps: 3 }); await page.mouse.up()
+  await expect(card.locator('.dr-stone path')).toHaveCount(1)
+  await card.getByRole('button', { name: 'That’s the face' }).click()
+  await expect(card).toHaveCount(0)
+  const faces = await page.evaluate(() => window.__sb.G.s.stories.goro.set.faces)
+  expect(Object.values(faces)[0][0].length).toBeGreaterThan(2)
+  w.check()
+})

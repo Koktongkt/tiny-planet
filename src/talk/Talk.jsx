@@ -88,7 +88,7 @@ function useTalk() { const [, f] = useState(0); useEffect(() => { const g = () =
 export function Talk({ P }) {
   const camera = useThree(s => s.camera), size = useThree(s => s.size), n = useRef(0)
   useEffect(() => {
-    TALK.dismiss=close; TALK.start=open
+    TALK.dismiss=close; TALK.start=open; TALK.turn=turn
     const key = (e) => {
       if (TALK.open) {
         // Keep keyboard access to the card without leaking Space to the game's jump handler.
@@ -118,7 +118,7 @@ export function Talk({ P }) {
       else if ((m = /^(?:New: |\+\d+ )(.+?)!?$/.exec(x))) noteActivity(/fish/i.test(m[1]) ? 'fish' : 'gather', m[1].toLowerCase())
       else if (/purrs|Mochi|opens one eye/.test(x)) noteActivity('cat')
       else if (/Pip|fetch|stick/i.test(x)) noteActivity('dog') } })
-    return () => { TALK.dismiss=TALK.start=null; removeEventListener('keydown', key, true); un() }
+    return () => { TALK.dismiss=TALK.start=TALK.turn=null; removeEventListener('keydown', key, true); un() }
   }, [])
   useFrame(() => {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
@@ -212,7 +212,8 @@ export function TalkOverlay() {
   }, [])
   const last = chatting && pg === L.pages.length - 1, replies = chatting && last && L.replies, yours = chatting && L.yours?.[pg]
   const friend = chatting && window.__sb && window.__sb.friend(TALK.open.key)
-  const other = chatting && L.who?.[pg], teller = other ? PROFILES[other] : L // somebody else who is there may say a page
+  const saw = chatting && L.who?.[pg] === '*', other = chatting && !saw && L.who?.[pg] // what she sees, or a page somebody else says
+  const teller = other ? PROFILES[other] : L
   const action = fn => e => { e.stopPropagation(); fn() }
   const progress = chatting && <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>
     {!L.chat && !L.story && L.pages.length > 1 && L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
@@ -228,7 +229,7 @@ export function TalkOverlay() {
         </header>
         <div className="tk-say">
           {yours && <div className={'tk-yours' + (yours.act ? ' tk-did' : '')}>{yours.you || yours.act}</div>}
-          <p aria-live="polite"><Typed key={pg + L.pages[pg]} text={L.pages[pg]} whole={TALK.whole === pg} /></p>
+          <p aria-live="polite" className={saw ? 'tk-saw' : undefined}><Typed key={pg + L.pages[pg]} text={L.pages[pg]} whole={TALK.whole === pg} /></p>
           {replies && <div className={'tk-replies' + (TYPING.finish ? ' tk-wait' : '')} role="group" aria-label="Your reply">
             {replies.map((r, i) => <button key={r.you || r.act} type="button" className={'tk-reply' + (r.act ? ' tk-act' : '') + (!TOUCH && i === TALK.choice ? ' on' : '')}
               onPointerEnter={() => { if (!TOUCH && TALK.choice !== i) { TALK.choice = i; bump() } }} onClick={action(() => reply(i))}>

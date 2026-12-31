@@ -2,6 +2,7 @@
 .sp .sp-sheet{margin-top:16px;padding:15px 20px 18px 38px;border-radius:10px 14px 12px 16px;background:linear-gradient(90deg,#0000 27px,#e7a79a88 27px 28.500px,#0000 28.500px),repeating-linear-gradient(#0000 0 27px,#9cb6c955 27px 28px),#fffdf5;background-position:0 0,0 8px;box-shadow:0 2px 0 #e9d9b8,0 4px 12px #4a3a3522}
 .sp .sp-sheet p{margin:0;font-size:18px;line-height:28px;font-weight:400}
 .sp .sp-sheet p+p:last-child{margin-top:28px}
+.sp .sp-asked p+p:last-child{margin-top:0}
 .pk.sp .sp-line{display:block;width:100%;min-height:44px;margin:0 0 8px -10px;padding:6px 10px;border-radius:12px;text-align:left;font-size:18px;line-height:24px;font-style:italic;background:#ffefc488}
 .pk.sp .sp-line:hover{background:var(--pk-on)}
 .sp .sp-tell{margin:14px 6px 0;font-size:16px;line-height:1.4;color:#75604f;text-wrap:pretty}

@@ -1,14 +1,14 @@
 // Momo: very small. Two or three words at a time, all of them important. The world is new and mostly acorns.
 export default [
-  { id: 'rock', say: ['curious: Wanna see my rock?'], replies: [
+  { id: 'rock', until: 'goro', say: ['curious: Wanna see my rock?'], replies: [
     { you: 'Yes please', back: ['happy: Look! It’s warm! …It was in my shoe.'] },
     { you: 'What’s its name?', back: ['Rock. …No. Goro.'] },
     { act: 'Crouch down to look', back: ['soft: You can hold him. Two hands. He’s shy.'] }],
     next: { say: ['He’s a baby. When he’s big, he’s a mountain.'], replies: [ { you: 'How long will that take?', back: ['Tomorrow. …Or after nap.'] }, { you: 'What does he eat?', back: ['laugh: Nothing! He’s a rock!'] }] } },
-  { id: 'goro', after: ['rock', 1], say: ['sad: Goro’s gone. I put him down with the other rocks.'], replies: [
+  { id: 'goro', after: ['rock', 1], until: 'goro', say: ['sad: Goro’s gone. I put him down with the other rocks.'], replies: [
     { you: 'Oh no. Which one is he?', back: ['curious: …All of them. Maybe.'] },
     { you: 'He’s with his family', back: ['surprise: Oh! …Bye, Goro! Be good!'] }] },
-  { id: 'mountain', after: ['rock', 0], say: ['The rock’s bigger today. I measured him. With my hand.'], replies: [
+  { id: 'mountain', after: ['rock', 0], until: 'goro', say: ['The rock’s bigger today. I measured him. With my hand.'], replies: [
     { you: 'How big is he?', back: ['happy: One hand! And yesterday, one hand!'] },
     { you: 'He’s doing well', back: ['soft: It’s ’cause I sing to him.'] }] },
   { id: 'acorn-count', say: ['One acorn. Two acorn. Eleven. Four. Lots.', 'happy: I got LOTS.', 'You can have one. …Not that one. …Not that one.'] },
@@ -51,6 +51,11 @@ export default [
     { act: 'Close your eyes', back: ['happy: Boo! …It’s a hand! It’s my hand! I gave you my hand!'] },
     { you: 'Is it an acorn?', back: ['sad: …How do you always know?'] }],
     next: { say: ['soft: You’re my friend. You and Natsu and Goro.'], replies: [ { you: 'Goro the rock?', back: ['He’s the oldest.'] }, { you: 'You’re my friend too', back: ['happy: I KNOW!'] }] } },
+  // since Goro came home (stories/momo.js)
+  { id: 'goro-nap', since: ['goro', 4], say: ['soft: Shhh. Goro’s having a nap. He’s a rock, so you can’t see it.', 'I can see it.'] },
+  { id: 'auntie-flat', since: ['goro', 4], say: ['Auntie Flat’s at the sea. She’s got a view. Kenta said.'], replies: [
+    { you: 'Does she like it?', back: ['happy: She’s flat. So she can see ALL of it.'] },
+    { you: 'Do you miss her?', back: ['soft: She’s got Kenta. Kenta’s very loud. So she’s not lonely.'] }] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'mask', doing: 'mask', say: ['Rrraaah! I’m not Momo! I’m a LEAF!'], replies: [
     { you: 'Help! A leaf!', back: ['laugh: It’s okay! It’s me! It’s Momo inside!'] },

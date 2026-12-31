@@ -41,7 +41,7 @@ export default [
     next: { say: ['Shizuka caught me at it last week. She didn’t say a word. She just put a cup out on the wall as I went by.', 'soft: Still hot. I don’t know how she knew.'] } },
   { id: 'washing', weather: ['rain', 'drizzle'], say: ['sad: I hung out every single sheet this morning. Every one.', 'laugh: So now they’re getting a second rinse. I’ve decided that was the plan.'] },
   { id: 'windy-wash', weather: ['breezy', 'clear'], period: ['morning', 'day'], say: ['happy: Look at that sky. That’s a sheets day. That’s a sheets and blankets day!', 'I love it dry. I love it dry and folded, and nobody’s sat on it yet.'] },
-  { id: 'before', hearts: 2, say: ['I used to dance, you know. Before I was somebody’s mum. Every festival.'], replies: [
+  { id: 'before', hearts: 2, until: ['button', 3], say: ['I used to dance, you know. Before I was somebody’s mum. Every festival.'], replies: [
     { you: 'You should again', back: ['surprise: At my age? With these shoes? …When’s the next one?'] },
     { you: 'Show me a step', back: ['happy: Here? With everyone… oh, quick then. One, and turn, and don’t you dare tell.'] },
     { you: 'What was it like?', back: ['soft: Like being a lantern. That’s silly. But like that.'] }],
@@ -51,9 +51,14 @@ export default [
     { you: 'Ask Sota', back: ['laugh: I did. He said he remembers the pancakes. I’ll take pancakes.'] },
     { act: 'Give her a hug', back: ['soft: …Oh. I’m usually on the other end of these.'] }] },
   { id: 'jam-ceiling', say: ['There’s jam on the ceiling. I’ve asked. Nobody did it. All three of them, very sorry about it, and nobody did it.', 'I’ve looked at it from every side now. You’d need a run-up.', 'laugh: Honestly? I’m a bit impressed.'] },
-  { id: 'button-jar', say: ['I found a button in my pocket that isn’t from anything we own.', 'I’ve been carrying it about for a week, looking at people’s coats.', 'I’ve met more neighbours over this button than in the whole of last year.'] },
+  { id: 'button-jar', until: 'button', say: ['I found a button in my pocket that isn’t from anything we own.', 'I’ve been carrying it about for a week, looking at people’s coats.', 'I’ve met more neighbours over this button than in the whole of last year.'] },
   { id: 'three-goodnights', say: ['Bedtime takes an hour and a half. It’s one story, two waters, and somebody has to check the cupboard for moths.', 'Not to get rid of them. To count them.', 'soft: Last night there were four. He was ever so pleased.'] },
   { id: 'natsu-help', hearts: 1, say: ['Natsu minded all of mine for an hour yesterday, on top of Momo. An hour!', 'I came back, and they were sitting in a row, eating plums. Clean.', 'I said, “How?” She said, “I told them you’d be a while.” I’m still thinking about that.'] },
+  // since the two buttons came home (stories/aiko.js)
+  { id: 'apron-stars', since: ['button', 4], say: ['happy: Two stars on an apron. I catch them winking at me over the washing-up.', 'Sota’s told the whole street that his mum was a dancer. I said, “Was?” He’s changed it.'] },
+  { id: 'table-feet', since: ['button', 4], say: ['curious: My feet were dancing under the table this morning. Nobody was up. Does that count?'], replies: [
+    { you: 'It counts', back: ['happy: Then that’s three mornings running. I’ll be fit for a festival by the spring.'] },
+    { you: 'What was the tune?', back: ['laugh: The kettle. It keeps far better time than Ishi.'] }] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'laundry', doing: 'laundry', say: ['Nine socks. I own no family with an odd number of feet.', 'It’s lovely and warm from the sun, though. I’m not carrying it so much as cuddling it.', 'soft: Don’t tell anyone. As far as they know, this is work.'] },
   { id: 'groceries', doing: 'groceries', say: ['Walk with me, or the leeks will start talking and I’ll answer them.'], replies: [

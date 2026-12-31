@@ -1,6 +1,7 @@
 // What a finished story leaves in the village. Pure rules and words (tests/unit/story-after.test.mjs): the loaf on her step,
 // letters from friends, Masaru's shelf of things that turned up, Suzu's forecast, Daikichi's bowl for a tired face, the tea she
-// named, the card in the museum and Granny Ume's gossip. Drawn by Remains.jsx, opened by deeds.js.
+// named, the card in the museum, Granny Ume's gossip, Momo's wall of stones, who is in Sota's jars, Aiko's steps, and the
+// letters to the queen. Drawn by Remains.jsx, opened by deeds.js.
 const over = (s, id) => s.stories?.[id]?.done != null
 const taken = (s, k) => s.taken[k] ?? -99
 
@@ -92,3 +93,49 @@ const WHISPERS = [
   (who, it) => `${it}. ${who} won’t ask for it. Nobody ever does ask. That’s what I’m for.`,
 ]
 export const whisper = (s, who, it) => WHISPERS[s.day % WHISPERS.length](who, it)
+
+/** Momo's wall: every stone she brings gets a name and a place in the family, one a day. The names go with STONES (children.js) */
+const KIN = [, , , 'That’s Grandpa Heavy. He’s tired. He walked all the way.', 'That’s Long Ben. He’s looking for Small Ben.', 'That’s Two Eyes. He’s got two eyes.', 'That’s Mrs Wet. She was in the lake. She didn’t like it.',
+  'That’s SMALL BEN! Long Ben looked EVERYWHERE!', 'That’s Bread. You can’t eat him. I tried.', 'That’s Nobody. Nobody’s very nice.']
+export const kin = s => { const { faces = {}, many = 3 } = s.stories?.goro?.set || {}; return { faces, many } }
+export const kinToday = s => over(s, 'goro') && kin(s).many < KIN.length && s.inv.stone > 0 && !s.satchel.favourites.includes('stone') && taken(s, 'kin') !== s.day
+/** -> { i, said }: which of them it is, and what Momo says about them */
+export function addKin(s) {
+  if (!kinToday(s)) return null
+  const { set } = s.stories.goro, i = kin(s).many
+  if (!--s.inv.stone) delete s.inv.stone
+  set.many = i + 1; s.taken.kin = s.day
+  return { i, said: KIN[i] }
+}
+/** she has been away a day or more, so Goro has been turned to face the path */
+export const goroTurned = s => over(s, 'goro') && s.taken.goro != null && s.day - s.taken.goro > 1
+
+/** a flower she gives Hana after the crown is in it by morning: the last five */
+export const PICKED = ['flower', 'lavender', 'sunpetal', 'sunflower', 'sakura', 'snowdrop']
+export const forCrown = (s, id) => over(s, 'crown') && PICKED.includes(id) && !(s.stories.crown.set.more || []).some(x => x[0] === id)
+export function weaveIn(s, id) { const { set } = s.stories.crown; set.more = [...set.more || [], [id, s.day]].slice(-5) }
+export const inCrown = s => (s.stories?.crown?.set.more || []).filter(x => x[1] < s.day).map(x => x[0])
+
+/** Sota's jars have no lids now, and there is usually somebody in one of them */
+export const STRIPY = 2
+const GUESTS = [['Seven', 6], ['Half Past', 4], ['Stripy', STRIPY], ['Tuesday', 7], ['Captain', 1]]
+export const visitors = day => day % 6 === 5 ? [] : [0, 1].filter(k => !k || day % 2).map(k => GUESTS[(day * 2 + k * 3) % GUESTS.length]).map(([name, jar]) => ({ name, jar }))
+export const inJars = day => {
+  const [a, b] = visitors(day).map(v => v.name)
+  return !a ? 'Nobody’s in. They must all be out exploring.' : b ? `${a} is in, and so is ${b}. They aren’t speaking.` : a === 'Stripy' ? 'Stripy is in. He’s taken his shoes off, all six.' : `${a} is in. Only visiting.`
+}
+
+/** some evenings Aiko does a few steps at her door before she goes in */
+export const stepsTonight = (s, period) => over(s, 'button') && period === 'evening' && s.day % 3 !== 1 && taken(s, 'steps') !== s.day
+export const STEPS = ['One, and turn, and… that one was the doorstep. Mind it.', 'Ishi could never keep up. He says it was the drum.', 'I had six stars once. I was like being a lantern.']
+
+/** Koharu goes on writing to the queen, and now and then it is her turn to be the queen */
+const QUEEN = [
+  { text: 'Dear Queen, what do you have for supper? We had eggs. Love from Koharu. P.S. It’s me again.', replies: ['Honey. It’s always honey.', 'The same as you, but smaller.', 'Flowers, if you count them.'] },
+  { text: 'Dear Queen, does anybody tell you to go to bed? Love from Koharu.', replies: ['No. I’m the one who does the telling.', 'Yes. Forty thousand of them.', 'Every night. It’s a good rule.'] },
+  { text: 'Dear Queen, Mum laughed at breakfast. I thought you’d like to know. Love from Koharu.', replies: ['I heard it from here.', 'Write that one down and keep it.', 'Tell her the queen laughed too.'] },
+  { text: 'Dear Queen, what do I do if a bee is cross with me? Love from Koharu.', replies: ['Say sorry, and walk soft.', 'Wait. They forget by teatime.', 'Give it a flower. A big one.'] },
+  { text: 'Dear Queen, are you really two people? I don’t mind. Love from Koharu.', replies: ['We take turns.', 'Count my feet and see.', 'Only on Tuesdays.'] }]
+const REST = 4
+export const queenToday = s => { if (!over(s, 'queen') || s.day - Math.max(s.stories.queen.done, taken(s, 'queen')) < REST) return null; const i = QUEEN.findIndex((_, i) => taken(s, 'queen:' + i) < 0); return i < 0 ? null : { i, ...QUEEN[i] } }
+export const RULES = { snacks: 'Always share snacks.', flower: 'Say hello to every flower.', best: 'Nobody has to be the best at anything.' }

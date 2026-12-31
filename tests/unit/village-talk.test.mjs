@@ -113,7 +113,10 @@ test('what is in their hands comes first, and talk of their usual work waits', (
 test('there is something to say about every moment', () => {
   for (const [key, chats] of all) {
     const m = moments[key] || {}, poses = [...m.usual || [], ...m.slip || [], ...m.carry || [], ...m.rare ? [m.rare] : []].map(r => r[0])
-    assert.deepEqual(chats.flatMap(c => c.doing || []).sort(), poses.sort(), key)
+    // a second line for a moment is the one that a story puts in place of the first
+    const said = chats.filter(c => c.doing), again = said.filter((c, i) => said.findIndex(o => o.doing === c.doing) < i)
+    for (const c of again) assert.deepEqual(c.since, said.find(o => o.doing === c.doing).until, `${key}: ${c.id}`)
+    assert.deepEqual(said.filter(c => !again.includes(c)).flatMap(c => c.doing).sort(), poses.sort(), key)
   }
 })
 
