@@ -26,7 +26,7 @@ export default [
     { you: 'I respect that', back: ['happy: Good. That was the test. Most people fail it before the pot is warm.'] },
     { you: 'Is it about me?', back: ['laugh: Now it is.'] }],
     next: { say: ['What I will tell you is that people come in with the big worry, and talk about the small one.', 'soft: So I ask about the small one, very seriously, and fill the cup again.'] } },
-  { id: 'marmalade', after: ['gossip', 0], say: ['soft: You’ve been wondering about the marmalade.'], replies: [
+  { id: 'marmalade', until: 'marmalade', after: ['gossip', 0], say: ['soft: You’ve been wondering about the marmalade.'], replies: [
     { you: 'All night!', back: ['laugh: So has everyone else. I say it about once a year. It’s cruel, and I love it.'] },
     { you: 'What marmalade?', back: ['Oh, you’re good. You’re very good.'] }] },
   { id: 'spill', say: ['I poured without looking this morning, to be graceful. I filled a guest’s sleeve.', 'It was Ishi, luckily. He said it was the warmest his elbow had been in years.', 'I practise at night, you know. The slow turn, the long pour. With water, in my socks.', 'laugh: Once I bowed to an empty chair so well that I thanked it for coming.'] },
@@ -65,4 +65,9 @@ export default [
       { you: 'It was beautiful', back: ['soft: …Then I’m glad it was you, and not Mr. Tanabe. He’d have clapped.'] },
       { you: 'I didn’t see a thing', back: ['laugh: What excellent manners you have. Neither did I.'] }] },
     { act: 'Bow to her', back: ['happy: Goodness. And now I’ll have to bow back, and it will be a whole performance.'] }] },
+  // since there has been something in the jar (stories/shizuka.js)
+  { id: 'true-marmalade', since: ['marmalade', 4], say: ['laugh: That’s marmalade, on the table. I say so to everybody. And they tap their noses at me.', 'I’ve told the truth eleven times this week, and I haven’t been believed once.'], replies: [
+    { act: 'Tap your nose', back: ['laugh: Not you as well! You brought the apricot!'] },
+    { you: 'Give them a taste', back: ['curious: And spoil it? The professor’s written a whole page. He thinks it’s a code for apricots.'] }] },
+  { id: 'your-tea', since: ['marmalade', 4], period: ['day', 'evening'], say: ['happy: Somebody asked for the new tea on the board, and then they sat quite still for a while.', 'soft: I know what it’s like now, on that side of the table. So I pour a little slower.'] },
 ]

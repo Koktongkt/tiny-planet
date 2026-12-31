@@ -19,6 +19,7 @@ import {coastalWood} from './coastalWood.js'
 import {swell,waveHeight,followWave,vesselHeave,hullSpray} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
+import {at,weatherDuck} from '../stories/things/models.js'
 import {WATER_DROP} from './shoreSetting.js'
 import {seaRide,heading} from './seaRide.js'
 import {normal} from './seaHelm.js'
@@ -200,7 +201,12 @@ export default function HarbourScene(){
    lantern.color.setRGB(1+.57*light,1+.23*light,1-.16*light)
    underAwning.value=MathUtils.smoothstep(T.night+.8*T.dusk,.2,.93)
  })
- const sign=useMemo(()=>compose(hangingSign),[])
+ // The sign beside the net shed's doors, and Ishi's grandfather's duck on its ridge. The duck is nailed on: it points at the
+ // ruins, whatever the wind does (src/stories/hoshino.js). One piece, so it costs nothing extra to draw.
+ const sign=useMemo(()=>compose(k=>{
+  hangingSign(k)
+  k.within(at(-.44,.915,-.02,1.35,-.152),()=>weatherDuck(k))
+ }),[])
  const decks=useMemo(()=>coastalWood(underAwning),[])
  // Houses and stalls use cached props. Only the lighthouse (last asset),
  // deck, sign, sanctuary and event meshes are fresh batches.

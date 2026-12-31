@@ -3,7 +3,7 @@ import {FISH_IDS} from '../game/fishTable.js'
 
 const alias={onigiri:'ball',grilledfish:'grill',acorn_cookie:'cookie',teacup:'cup',honey_persimmon:'hp',pine_tea:'pine',seedpack:'packet',fluff_pillow:'pillow',wool_scarf:'scarf',crystal_lamp:'crylamp',shard_charm:'charm'}
 export const planKey=id=>{const base=id.replace(/_perfect$/,'');return alias[base]||base}
-export const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,satchel:1,pier:3}
+export const goals={tart:2,loaf:1,goldbowl:4,hotpot:1,bream:1,springcup:2,satchel:1,pier:3,harbourbowl:2}
 export const giftQuests={tart:'jam',satchel:'basket',bream:'mack'}
 const byId=new Map(recipes.map(r=>[r.id,r]))
 const basic=recipes.filter(r=>!r.gift&&!r.study&&!r.quest)

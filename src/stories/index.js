@@ -7,6 +7,12 @@ export const cards = [
   { id: 'gate-letter', who: 'postman', title: 'The one who fixed the gate', thing: 'peg', from: { day: 2 } },
   { id: 'gloves', who: 'masaru', title: 'One glove', thing: 'candle', from: { day: 3 } },
   { id: 'blanket', who: 'grandma', title: 'The thing without a sleeve', thing: 'wool', from: { after: ['stone-bread', 2] } },
+  { id: 'taste', who: 'cook', title: 'The missing taste', thing: 'salt', from: { day: 4 } },
+  { id: 'dark-bit', who: 'big sister', title: 'The dark bit', thing: 'mossjar', from: { day: 5 } },
+  { id: 'moths', who: 'old lady', title: 'Where moths go', thing: 'moth', from: { day: 6 } },
+  { id: 'marmalade', who: 'yukata lady', title: 'The marmalade', thing: 'buttons', from: { day: 7 } },
+  { id: 'bear', who: 'grandpa', title: 'The bear’s half', thing: 'half', from: { day: 8 } },
+  { id: 'duck', who: 'scholar', title: 'Ask about the duck', thing: 'duck', from: { day: 9 } },
 ]
 export const files = {
   'stone-bread': () => import('./kiko.js'),
@@ -14,4 +20,10 @@ export const files = {
   'gate-letter': () => import('./tanabe.js'),
   gloves: () => import('./masaru.js'),
   blanket: () => import('./fuku.js'),
+  taste: () => import('./daikichi.js'),
+  'dark-bit': () => import('./natsu.js'),
+  moths: () => import('./ume.js'),
+  marmalade: () => import('./shizuka.js'),
+  bear: () => import('./ishi.js'),
+  duck: () => import('./hoshino.js'),
 }

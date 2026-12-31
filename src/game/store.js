@@ -22,7 +22,7 @@ export const reset = () => { if (!OLD_WORLD) localStorage.removeItem(KEY); G.s =
   toast('A fresh start — the planet is yours again.', 'leaf'); emit() }
 
 let tid = 0
-export function toast(text, icon, ms = 2600) { const t = { id: ++tid, text, icon }; G.ui.toasts = [...G.ui.toasts.slice(-3), t]; emit(); setTimeout(() => { G.ui.toasts = G.ui.toasts.filter(x => x !== t); emit() }, ms) }
+export function toast(text, icon, ms = 2600, face) { const t = { id: ++tid, text, icon, face }; G.ui.toasts = [...G.ui.toasts.slice(-3), t]; emit(); setTimeout(() => { G.ui.toasts = G.ui.toasts.filter(x => x !== t); emit() }, ms) }
 export const count = (id) => G.s.inv[id] || 0
 export function add(id, n = 1, quiet = false) {
   if (TOOLS.includes(id)) G.s.tools[id] = true; else G.s.inv[id] = count(id) + n

@@ -12,10 +12,10 @@ const centres=Object.fromEntries(Object.entries(ZONES).map(([k,v])=>[k,zv(v)]))
 const old=placeSpots(centres,VILLAGE,()=>false,centres.meadow)
 const extra=extraSpots(centres)
 const sites=old.concat(extra)
-test('151 designs cover all 124 finds and all ingredients can resolve',()=>{
+test('152 designs cover all 124 finds and all ingredients can resolve',()=>{
  const raw=new Set([...Object.values(sources).flat(),...sites.filter(s=>!s.water).map(s=>s.item),'firefly']) // fireflies are caught in the air
  assert.equal(raw.size,124)
- assert.equal(new Set(recipes.map(r=>r.name)).size,151)
+ assert.equal(new Set(recipes.map(r=>r.name)).size,152)
  const refs=new Set(recipes.flatMap(r=>[...r.needs.flatMap(([key])=>key),r.study?.[0]]))
  assert.deepEqual([...raw].filter(id=>!refs.has(id)),['eggshell']) // for the museum only
  const have=new Set([...raw,'fish'])
@@ -24,7 +24,7 @@ test('151 designs cover all 124 finds and all ingredients can resolve',()=>{
   if(r.needs.every(([k,n])=>n>0&&[k].flat().every(id=>have.has(id))))have.add(r.id)
  }
  assert.deepEqual(recipes.filter(r=>!have.has(r.id)),[])
- for(const [key,n] of [['study',17],['gift',19],['quest',8]])assert.equal(recipes.filter(r=>r[key]).length,n)
+ for(const [key,n] of [['study',17],['gift',19],['quest',9]])assert.equal(recipes.filter(r=>r[key]).length,n)
  assert.equal(recipes.filter(r=>/bamboo|shoot/i.test(r.name)).length,0)
 })
 test('additional finds preserve legacy positions, clear dry stands and spacing',()=>{

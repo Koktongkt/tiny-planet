@@ -107,7 +107,7 @@ test('museum study survives a reload, but donating fish never substitutes for re
   for(const id of ['print','koiwrap'])assert.ok(!b.known.has(id),id)
 })
 
-test('empty bag to 124 finds, 151 finished plans, 77 exhibits, eleven cases and 24 rewards',()=>{
+test('empty bag to 124 finds, 152 finished plans, 77 exhibits, eleven cases and 24 rewards',()=>{
   const s=fresh(),book=lessons(undefined,s),made=new Set(),stock=new Set()
   const zones=Object.fromEntries(Object.entries(ZONES).map(([k,z])=>[k,zv(z)]))
   const spots=placeSpots(zones,VILLAGE,()=>false,zones.meadow).concat(extraSpots(zones))
@@ -230,6 +230,7 @@ test('empty bag to 124 finds, 151 finished plans, 77 exhibits, eleven cases and 
   }
   // Make intermediate stock with real recipes. Never inject a plan flag.
   const batch={flour:21,birch_paper:2,board:34,copper:18,linen:17,yarn:12,glaze:5,yellow:4,blue:3,broth:4,syrup:3,jam:4,bread:3,ball:4,cup:4}
+  for(const part of ['jam','top'])book.progress('harbourbowl','story '+part) // the end of Daikichi's story (stories/live.js)
   for(let round=0;round<15;round++){
     resetDay(s.friends,++s.day)
     for(const [npc,p] of Object.entries(PROFILES)){
@@ -243,7 +244,7 @@ test('empty bag to 124 finds, 151 finished plans, 77 exhibits, eleven cases and 
     }
   }
   assert.deepEqual(book.recipes.filter(r=>!made.has(r.id)).map(r=>[r.id,book.known.has(r.id),checklist(s,r).filter(c=>c.have<c.need)]),[])
-  assert.equal(made.size,151)
+  assert.equal(made.size,152)
   assert.equal(collected(s),77)
   for(const p of prizes){
     assert.ok(claimPrize(s,p.id),p.id)
@@ -251,7 +252,7 @@ test('empty bag to 124 finds, 151 finished plans, 77 exhibits, eleven cases and 
     if(p.needs)assert.ok(makePrize(s,p.id),p.id)
   }
   const t=reload(s)
-  assert.equal(lessons(undefined,t).known.size,151)
+  assert.equal(lessons(undefined,t).known.size,152)
   assert.deepEqual(caseCount(t),{n:11,of:11})
   for(const g of galleries)assert.equal(total(t,g),g.items.length,g.id)
   assert.equal(prizes.filter(p=>ownedPrize(t,p)).length,24)

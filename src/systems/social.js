@@ -1,10 +1,11 @@
 // Social actions only use the person already in conversation. No route changes.
-import {addHearts,plainGift} from './friendship.js'
+import {addHearts,plainGift,PREFS} from './friendship.js'
 import {planKey,goals,giftQuests} from '../collections/fieldLessons.js'
 import {FISH_IDS} from '../game/fishTable.js'
 import {TOOLS} from '../game/items.js'
 import plans from '../collections/islandPlan.json' with {type:'json'}
 import {canDeliver} from './errands.js'
+import {gossipToday} from '../stories/things/after.js'
 
 const menu=new Map(plans.filter(p=>['Meals & snacks','Drinks'].includes(p.category)).map(p=>[p.id,p]))
 const equipment=new Set([...TOOLS,...plans.filter(p=>p.category==='Tools & equipment'&&p.id!=='basket').map(p=>p.id)])
@@ -54,6 +55,7 @@ export function things(s,npc,person,book,{canFish=false}={}){
     canFish&&!fished&&['angler','fisherman'].includes(npc)&&['fish','Fish together','rod'],
     npc==='scholar'&&['museum','Museum','vase'],
     npc==='masaru'&&s.stories?.gloves?.done!=null&&['wares','Shelf','shelf'],
+    npc==='old lady'&&gossipToday(s,PREFS)&&['gossip','Gossip','talk',true],
     npc==='miller girl'&&s.stories?.ribbons?.done!=null&&['tomorrow','Tomorrow?','nap'],
   ]
   return list.filter(Boolean).map(([id,label,art,ready=false])=>({id,label,art,ready}))

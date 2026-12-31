@@ -498,7 +498,8 @@ export function GameWorld() {
       }
       if (seated) cands.length = 0
       // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
-      const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: 'Drink tea', icon: 'teacup', act: () => orderTea() } : null
+      const board = seated && tea && G.teaOnBoard?.() // the tea she named for Shizuka, once that story is over
+      const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: board ? 'Order' : 'Drink tea', name: board?.name, icon: 'teacup', act: () => { orderTea(); if (board) toast(board.said, null, 4600, 'yukata lady') } } : null
       consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:seated?'boots':'bench', alt,
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
         act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n === farmBench.n && P.marketSeat) { window.__camBehind?.(); window.__camShot = 'lookout' } // over her shoulder, at the hives

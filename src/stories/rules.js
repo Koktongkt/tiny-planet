@@ -4,8 +4,8 @@
 // card: { id, who, title, from } from ./index.js     def: { chapters: [{ title, hearts?, steps }] } from a story's own file
 // entry, in the save: { ch, step, got, day, asked, set, done? }: chapters done, steps done in this one, which of an `any`, the
 // day of the last step, the day she said not today, her choices, and the day the story ended
-// ctx: { period, stage, weather, hour, hearts(key), near(key), away, indoors }. The guide asks from afar: `away`: nobody can see
-// what they are doing. `indoors`: nobody can talk to them now
+// ctx: { period, stage, weather, hour, hearts(key), near(key), home(key), on(name), away, indoors }. The guide asks from afar:
+// `away`: nobody can see what they are doing. `indoors`: nobody can talk to them now. `on`: when they next come (things/calendar.js)
 export const RUNNING = 3
 const list = x => Array.isArray(x) ? x : [x]
 export const START = { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} }
@@ -46,9 +46,10 @@ export const lacks = (s, { needs = {}, oneOf }) => [
 /** the replies she can give: not a flower she hasn't got */
 export const replies = (s, step) => step.replies?.filter(r => !r.give || has(s, r.give))
 export function fits({ when = {} }, ctx) {
-  if (ctx.indoors) return false
+  if (ctx.indoors && !when.home) return false
   for (const k of ctx.away ? ['period', 'weather'] : ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
   if (when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])) return false
+  if (when.home && !list(when.home).every(k => ctx.home?.(k))) return false
   return !when.near || !!ctx.away || ctx.near(when.near)
 }
 
@@ -63,7 +64,11 @@ export function ready(s, cards, defs, ctx) {
   return out
 }
 /** what this villager has for her this minute, or null. `ctx` is theirs: what they are doing and who is beside them */
-export const talkFor = (s, cards, defs, key, ctx) => ready(s, cards, defs, ctx).find(r => r.step.with === key && fits(r.step, ctx)) || null
+export const talkFor = (s, cards, defs, key, ctx) => ready(s, cards, defs, ctx).find(r => r.step.with === key && !r.step.by && fits(r.step, ctx)) || null
+/** what she can do at a place now: a deed, or a talk that begins there (`by`). `about(key)`: the ctx of whoever is talked to */
+export const deedFor = (s, cards, defs, place, about) => ready(s, cards, defs, about()).find(r => (r.step.deed || r.step.by) === place && fits(r.step, about(r.step.with))) || null
+/** who should not hurry off just now, because she is on her way to them (`stays`) */
+export const staying = (s, cards, defs, about) => ready(s, cards, defs, about()).filter(r => r.step.stays && fits(r.step, about(r.step.with))).map(r => r.step.with)
 
 /** She has done step `n`. Takes what it needed, and `given`, her choice from `oneOf`. -> { chapter, over }, or null when it can't be done (any more). */
 export function finish(s, id, def, n, set, given) {
@@ -71,8 +76,8 @@ export function finish(s, id, def, n, set, given) {
   if (!step || lacks(s, step).length || step.oneOf && !(step.oneOf.includes(given) && has(s, given))) return null
   for (const [item, k] of [...Object.entries(step.needs || {}), ...step.oneOf ? [[given, 1]] : []]) if (!(s.inv[item] -= k)) delete s.inv[item]
   e.set = { ...e.set, ...set }; e.got = [...e.got, n]; e.asked = -1; e.day = s.day
-  const { steps } = def.chapters[e.ch], all = stepOf(def, e).any
-  if (!all || e.got.length >= all.length) { e.step++; e.got = [] }
+  const { steps } = def.chapters[e.ch], { any, enough = any?.length } = stepOf(def, e)
+  if (!any || e.got.length >= enough) { e.step++; e.got = [] }
   const chapter = e.step >= steps.length
   if (chapter) { e.ch++; e.step = 0; if (e.ch >= def.chapters.length) e.done = s.day }
   s.stories[id] = e
@@ -81,7 +86,7 @@ export function finish(s, id, def, n, set, given) {
 /** "Not today." They ask again tomorrow. */
 export function postpone(s, id) { s.stories[id] = { ...START, ...s.stories[id], asked: s.day } }
 
-/** the journal's line: { kind: 'do' | 'tomorrow' | 'hearts' | 'over', text, needs: [[item, she has, needed]], parts?: [[text, done]] } */
+/** the journal's line: { kind: 'do' | 'tomorrow' | 'hearts' | 'over', text, needs: [[item, she has, needed]], parts?: [[text, done]], count?: [done, enough] } */
 export function jot(s, card, def, ctx) {
   const e = entryOf(s, card.id)
   if (over(def, e)) return { kind: 'over', text: '', needs: [] }
@@ -90,7 +95,7 @@ export function jot(s, card, def, ctx) {
   const step = stepOf(def, e)
   const needs = Object.entries(step.needs || {}).map(([id, n]) => [id, Math.min(n, has(s, id)), n])
   if (step.oneOf) needs.push([step.oneOf.find(id => has(s, id)) || step.oneOf[0], +step.oneOf.some(id => has(s, id)), 1])
-  return { kind: 'do', text: step.todo, needs, ...step.any && { parts: step.any.map((one, n) => [one.todo, e.got.includes(n)]) } }
+  return { kind: 'do', text: step.todo, needs, ...step.enough ? { count: [e.got.length, step.enough] } : step.any && { parts: step.any.map((one, n) => [one.todo, e.got.includes(n)]) } }
 }
 
 /** the shelf in her cottage: the cards of the finished stories, in the order she finished them */

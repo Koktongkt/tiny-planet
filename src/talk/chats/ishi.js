@@ -1,14 +1,14 @@
 // Grandpa Ishi: storyteller. Wry, digressive, never finishes a tale in one sitting (the bear story grows over days).
 export default [
-  { id: 'bear', say: ['curious: Did I ever tell you about me and the bear?'], replies: [
+  { id: 'bear', until: 'bear', say: ['curious: Did I ever tell you about me and the bear?'], replies: [
     { you: 'No, tell me!', back: ['happy: Aha. It was winter. I was young, and it was hungry. Or the other way about.', 'I looked at the bear. The bear looked at my sandwich. …I’ll stop there, my tea’s gone cold.'] },
     { you: 'Was it a big bear?', back: ['It gets bigger every year. I’m only just keeping up with it.'] },
     { you: 'Yes, twice', back: ['laugh: Then you’ll know if I leave out the good part.'] }] },
-  { id: 'bear-2', after: ['bear', 0], say: ['Now, where did I leave the bear?'], replies: [
+  { id: 'bear-2', until: 'bear', after: ['bear', 0], say: ['Now, where did I leave the bear?'], replies: [
     { you: 'It wanted your sandwich', back: ['happy: You were listening! So I broke it in two. And that bear, it sat down. Like a gentleman.'] },
     { you: 'In the snow', back: ['Snow up to here. Well, up to there. I was shorter. So I did what anyone would do. I bowed.'] },
     { you: 'You made it up, didn’t you?', back: ['laugh: Every word’s true except the ones that aren’t.'] }] },
-  { id: 'bear-3', after: 'bear-2', say: ['soft: I never told you how it ended, with the bear.'], replies: [
+  { id: 'bear-3', until: 'bear', after: 'bear-2', say: ['soft: I never told you how it ended, with the bear.'], replies: [
     { you: 'How did it end?', back: ['It walked me home. Forty steps behind, all the way. At the gate I turned round, and it was only Fuku, in her father’s coat.'] },
     { you: 'I don’t want it to end', back: ['happy: That’s the right answer. Then it’s still out there, and still has half my sandwich.'] }] },
   { id: 'camphor', say: ['There’s a spirit in the giant camphor. I’ve only seen the back of it.'], replies: [
@@ -52,7 +52,7 @@ export default [
     { you: 'I’ll help you look', back: ['soft: …You know, I believe you would. Then I’m not worried.'] },
     { act: 'Sit with him', back: ['soft: Mm. This is a good silence. You don’t need any words for it.'] }] },
   { id: 'moon-bucket', say: ['When I was a boy I caught the moon in a bucket. Carried it home, ever so carefully.', 'My mother said, “Very nice. Now wash your feet in it.”', 'laugh: And that’s why I’ve always walked so well at night.'] },
-  { id: 'hoshino-spoon', say: ['Hoshino dug up a spoon last week and showed it to the whole square. Eight hundred years old, says the professor.', 'I didn’t have the heart. I lost that spoon at a picnic.', 'soft: Still. It’s nice to be thought of as history.'] },
+  { id: 'hoshino-spoon', until: ['duck', 3], say: ['Hoshino dug up a spoon last week and showed it to the whole square. Eight hundred years old, says the professor.', 'I didn’t have the heart. I lost that spoon at a picnic.', 'soft: Still. It’s nice to be thought of as history.'] },
   { id: 'two-crows', say: ['Two crows sat on that roof all morning, not talking to each other.', 'Then one of them gave the other a bit of string. And that was that. All forgiven.', 'I’ve started carrying string.'] },
   { id: 'longest', period: 'day', say: ['The longest story I know takes three days, and you have to walk while I tell it.', 'I’ve told it once. We ran out of road before we ran out of story.', 'happy: So we turned round, and I told it backwards. It’s better backwards.'] },
   // while a moment plays (docs/characters/village-moments.md)
@@ -66,4 +66,6 @@ export default [
     { you: 'Were you the bear?', back: ['For a moment there I was. It’s roomier than you’d think.'] },
     { you: 'Do it again!', back: ['laugh: Once a day, the knee says. The knee’s got no sense of theatre.'] },
     { act: 'Roar back', back: ['surprise: Good heavens! Better than mine! Have you met one?'] }] },
+  // since the end of the bear story (stories/ishi.js)
+  { id: 'bear-coat', since: ['bear', 5], say: ['He’s doing very well, that bear. Every time I go past, somebody’s left him something.', 'laugh: Last week it was a nut. I asked Momo who it was from. “It’s for AFTER,” he said.'] },
 ]

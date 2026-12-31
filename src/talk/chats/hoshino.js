@@ -25,12 +25,12 @@ export default [
     { you: 'Who was the worst?', back: ['One “Ommo”. Eleven scrolls. I feel I’d have liked Ommo.'] },
     { you: 'Do they owe a fine?', back: ['By my sums, one goat and most of a mountain.'] }] },
   { id: 'moss', say: ['I’ve been introducing myself to the moss. It seemed rude not to, after so long.', 'Nothing back yet. But it took nine years to cross that step. I won’t rush it.', 'There’s a snail that visits it, on Thursdays. I’ve moved my lunch, so as not to be in the way.'] },
-  { id: 'notebook', say: ['My notes say, “Important! Do not forget!” And then a drawing of a duck.'], replies: [
+  { id: 'notebook', until: 'duck', say: ['My notes say, “Important! Do not forget!” And then a drawing of a duck.'], replies: [
     { you: 'What was the duck?', back: ['I wish I knew. It’s got a very knowing expression.'] },
     { you: 'It’s a good duck', back: ['happy: It is, isn’t it? I may publish it on its own.'] },
     { act: 'Study the duck', back: ['soft: Hm. Left foot forward. Yes. Significant.'] }],
     next: { say: ['On the next page I’ve written, “Ask about the ladder.” Ask whom? What ladder?'], replies: [ { you: 'Ask Masaru', back: ['happy: He sells ladders! That’s either the answer, or a splendid coincidence.'] }, { you: 'Maybe the duck knows', back: ['laugh: I’ve been treating them as separate matters. That was my mistake.'] }] } },
-  { id: 'duck', after: 'notebook', say: ['surprise: The duck! I remember! It’s a weathervane. It’s on the harbour side. It points at the ruins!'], replies: [
+  { id: 'duck', until: 'duck', after: 'notebook', say: ['surprise: The duck! I remember! It’s a weathervane. It’s on the harbour side. It points at the ruins!'], replies: [
     { you: 'What does that mean?', back: ['happy: I’ve no idea! Isn’t it marvellous?'] },
     { you: 'Or that’s the wind', back: ['…Yes. Yes, I suppose it might be the wind. Say nothing to the museum.'] }] },
   { id: 'found', recent: 'gather', say: ['curious: You’ve been picking things up. I can always tell. It’s the knees.'], replies: [
@@ -67,4 +67,9 @@ export default [
       { you: 'Number them next time', back: ['I did number them! All of them are number one. I was so pleased with each.'] },
       { you: 'What do they say?', back: ['laugh: This one says, “Buy a paperweight.”'] }] },
     { you: 'The wind reads fast', back: ['happy: And gives nothing away! The perfect colleague.'] }] },
+  // since the card was written (stories/hoshino.js)
+  { id: 'page-41', since: ['duck', 4], say: ['soft: I’ve put you in the field notes again. Page forty-one. It’s a duck, I’m afraid. But it has your way of standing.'], replies: [
+    { you: 'Left foot forward?', back: ['happy: Left foot forward! I hadn’t even noticed I’d done it.'] },
+    { act: 'Stand like the duck', back: ['laugh: Hold still! No, don’t, I’ve only the one pencil. …There. Page forty-two.'] }] },
+  { id: 'card-read', since: ['duck', 4], say: ['Somebody stopped at the spoon yesterday, read the card out loud, and laughed. Then she went and fetched her husband.', 'happy: Nobody has ever fetched anybody to look at one of my pots.'] },
 ]

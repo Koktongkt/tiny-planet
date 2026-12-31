@@ -149,5 +149,6 @@
   {"id": "beach_mat", "name": "Woven beach mat", "category": "Furniture & decor", "station": "Sewing table", "purpose": "Bring a sunny patch of beach indoors", "needs": [["beach_grass", 3], ["yarn", 1]]},
   {"id": "dollar_mobile", "name": "Sand dollar mobile", "category": "Furniture & decor", "station": "Workbench", "purpose": "Let the day's best find turn in the breeze", "needs": [["sand_dollar", 1], ["driftwood", 1], ["reed", 1]]},
   {"id": "holly_wreath", "name": "Sea holly wreath", "category": "Furniture & decor", "station": "Workbench", "purpose": "Hang the blue of the dunes on a door", "needs": [["sea_holly", 2], ["beach_grass", 1]]},
-  {"id": "glass_lantern", "name": "Sea glass lantern", "category": "Furniture & decor", "station": "Workbench", "purpose": "Light a corner in the colours of the sea", "needs": [["glass", 2], ["wax", 1], ["beach_grass", 1]]}
+  {"id": "glass_lantern", "name": "Sea glass lantern", "category": "Furniture & decor", "station": "Workbench", "purpose": "Light a corner in the colours of the sea", "needs": [["glass", 2], ["wax", 1], ["beach_grass", 1]]},
+  {"id": "harbourbowl", "name": "Harbour bowl", "category": "Meals & snacks", "station": "Kitchen", "purpose": "Warm somebody who’s come in from the sea", "needs": [["fish", 1], ["seaweed", 1], ["salt", 1]], "quest": ["Daikichi", "Find out what his soup is missing"]}
 ]
