@@ -20,6 +20,7 @@ if (typeof window !== 'undefined') window.__talk = TALK
 export function talkActor(key){
   return TALK.keeper?.key===key?TALK.keeper:TALK.locals.find(o=>o.key===key) || NPCS.find(o=>o.key===key)
 }
+TALK.find=talkActor
 export function registerLocal(npc){
   TALK.locals.push(npc)
   return ()=>{

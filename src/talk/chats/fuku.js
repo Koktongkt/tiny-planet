@@ -53,7 +53,7 @@ export default [
     { you: 'I’m all right', back: ['Mm. You said that very nicely. Sit down anyway.'] },
     { you: 'A little', back: ['soft: Then today you only do the small things. The big ones will wait for you. They’re slow.'] },
     { act: 'Lean on the stall', back: ['soft: There we are. Nobody needs you for a minute.'] }] },
-  { id: 'glasses-hunt', say: ['I’ve been knitting this since spring, and I’ve no idea what it is.', 'It had a sleeve for a while. Then I thought better of the sleeve.', 'laugh: Ishi asked if it was for him. I said it depended on what shape he was by winter.'] },
+  { id: 'glasses-hunt', until: 'blanket', say: ['I’ve been knitting this since spring, and I’ve no idea what it is.', 'It had a sleeve for a while. Then I thought better of the sleeve.', 'laugh: Ishi asked if it was for him. I said it depended on what shape he was by winter.'] },
   { id: 'sota-worm', say: ['Sota brought me a worm this morning. For the seedlings, he said. In his hat.', 'He’d told it I was nice. He introduced us.', 'soft: Well, one has to live up to that. I’ve been very polite to it.'] },
   { id: 'old-square', say: ['This square used to be a field. I remember one goat and a puddle.', 'Then somebody put a bench by the puddle. Then somebody sold a bun to whoever sat on the bench.', 'happy: That’s all a village is, child. A bench and a bun, and it gets out of hand.'] },
   { id: 'thread-red', hearts: 1, say: ['I mended Tanabe’s bag with red thread. He wanted brown, to match.', 'I told him I’d run out of brown. I had nine reels of it.', 'laugh: But look for it when he goes by. You can see him smile at it.'] },

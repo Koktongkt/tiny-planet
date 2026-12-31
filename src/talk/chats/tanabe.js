@@ -48,18 +48,18 @@ export default [
     { you: 'Has one ever escaped?', back: ['A postcard. It beat me to the door. I was rather proud of it.'] },
     { you: 'Hold on to your cap', back: ['laugh: It’s pinned. Two pins. I’m not an amateur.'] }],
     next: { say: ['My old captain used to say that a good postman is a bad kite. He was a wide man. He’d never been tested.'], replies: [ { you: 'Post had a captain?', back: ['laugh: He called himself that. There were two of us, and a wheelbarrow.'] }, { you: 'Do you miss him?', back: ['soft: I still leave the big puddle for him. He liked to jump it. At his age!'] }] } },
-  { id: 'kept', hearts: 2, say: ['There’s one letter I carry that isn’t for the round. It’s mine. I’ve never opened it.'], replies: [
+  { id: 'kept', until: ['gate-letter', 4], hearts: 2, say: ['There’s one letter I carry that isn’t for the round. It’s mine. I’ve never opened it.'], replies: [
     { you: 'Why not?', back: ['soft: As long as it’s shut, it could say anything at all.'] },
     { you: 'Who’s it from?', back: ['Somebody with lovely handwriting. That’s as far as I’ve got, in eleven years.'] },
     { you: 'You don’t have to tell me', back: ['soft: No. But I found I wanted to. Fancy that.'] }] },
-  { id: 'opened', after: ['kept', 0], hearts: 2, say: ['soft: I opened it. The letter. I sat on the wall and I opened it.', '“Dear Tanabe, the kettle is on.” That’s all it said. …Eleven years. I’d better hurry.'] },
+  { id: 'opened', until: ['gate-letter', 4], after: ['kept', 0], hearts: 2, say: ['soft: I opened it. The letter. I sat on the wall and I opened it.', '“Dear Tanabe, the kettle is on.” That’s all it said. …Eleven years. I’d better hurry.'] },
   { id: 'red-thread', say: ['curious: Have you noticed the bag? No? The strap. There’s red in it.', 'Fuku had run out of brown, poor soul. I said it didn’t matter in the least.', 'happy: Between ourselves, I walk with that side out.'] },
   { id: 'boots', say: ['These are my ninth pair of boots. I keep the other eight in a row at home, oldest to newest.', 'You can see the whole road in them, if you know how to look. This heel, that’s the hill. That toe’s the goose.', 'My sister says it’s a lot of old boots. She’s right as well.'] },
   { id: 'stamp-lick', say: ['People don’t think about the stamps. I’ve licked eleven thousand, by my reckoning.', 'The blue ones are the nicest. There’s a hint of plum.', 'laugh: The green ones, I use a sponge.'] },
   { id: 'gull-letter', hearts: 1, say: ['Mina gave me a letter addressed to “The Other Side of the Sea”. No street, no name.', 'It’s been in my top pocket ever since. I look at the harbour differently now.', 'soft: One of these days there’ll be a ship going, and I shall be ready.'] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'sort', doing: 'sort', say: ['Harbour, harbour, forest, mill. One moment. If I look up, the mill goes to the harbour.', 'It’s the best part of the day, this. Everybody in the village, in one hand, in order.', 'soft: You’re between Shizuka and the lake, since you ask. A very pleasant spot.'] },
-  { id: 'squint', doing: 'squint', say: ['curious: “To the one who fixed the gate.” That’s all it says. Did you fix a gate?'], replies: [
+  { id: 'squint', until: ['gate-letter', 2], doing: 'squint', say: ['curious: “To the one who fixed the gate.” That’s all it says. Did you fix a gate?'], replies: [
     { you: 'It wasn’t me', back: ['Nor me. I’ll ask at every gate, then. It’s only fair.'] },
     { you: 'Which gate?', back: ['surprise: Now that is the question. There are eleven. I’ve closed them all politely for years.'], replies: [
       { you: 'Look for the one that shuts', back: ['happy: Of course! Only one of them doesn’t squeak. You’d have made a fine postman.'] },

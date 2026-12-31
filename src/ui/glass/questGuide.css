@@ -1,0 +1,40 @@
+/* The quest guide (QuestGuide.jsx): a cream card under the clock. On a phone one line, until something new begins or she taps it. */
+.g-quest{position:absolute;left:16px;top:96px;width:max-content;max-width:316px;box-sizing:border-box;padding:12px 18px 13px 12px;border-radius:26px;font-family:Fredoka,sans-serif;color:var(--t1);
+  background:var(--g-fill);box-shadow:var(--g-shadow);animation:g-in .3s ease-out}
+@keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
+.g-quest button{border:0;margin:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
+.qg-main{display:flex;align-items:center;gap:13px;max-width:100%}
+html:not(.tp-touch) .qg-main{pointer-events:none}
+.qg-title{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;min-width:0}
+.qg-title b{font-size:18px;line-height:1.15;font-weight:600}
+.qg-title em{padding:1px 8px;border-radius:9px;background:var(--g-on);font-style:normal;font-size:14px;font-weight:600}
+.qg-who{position:relative;flex:none;width:46px;height:46px;margin:4px 0 4px 5px}
+.qg-who .pp-face{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background-color:#ffefc4}
+.qg-who .g-scroll{display:block;width:40px;height:40px;margin:3px}
+.qg-way{position:absolute;inset:-9px;opacity:0;transition:opacity .3s}
+.qg-way svg{position:absolute;left:50%;top:-5px;width:19px;height:19px;margin-left:-9.500px}
+.qg-way path{fill:var(--g-bar);stroke:var(--g-fill);stroke-width:2.500;stroke-linejoin:round;paint-order:stroke}
+.g-quest ul{margin:5px 0 0;padding:0}
+.g-quest li{list-style:none;display:flex;align-items:baseline;gap:10px;font-size:16px;line-height:1.25;padding:3px 0 3px 6px}
+.g-quest li::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--g-bar);transform:translateY(-1px)}
+.g-quest li.todo{color:var(--t2)}.g-quest li.todo::before{background:#d9c3a3}
+.g-quest li.done{color:var(--t2)}.g-quest li.done::before{background:#4c6b40}
+.g-quest li.done span{text-decoration:line-through}
+.g-quest li span{flex:1}.g-quest li em{font-style:normal;font-weight:600;color:var(--t2);white-space:nowrap}
+.qg-where,.qg-when{display:flex;align-items:center;gap:7px;margin:5px 0 0 2px;font-size:15px;line-height:1.2;color:var(--t2)}
+.g-quest p svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
+.g-quest .qg-next{display:flex;align-items:center;gap:5px;min-height:30px;margin:8px 0 -3px auto;padding:3px 11px;border-radius:15px;background:#f8ecd6;font-size:14px;font-weight:500;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.g-quest .qg-next:hover{background:var(--g-on)}
+.qg-next svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html:has(.tpt-note) .g-quest.is-tutorial{display:none} /* Grandma's note already lists the same steps */
+html:not(.tp-touch):has(.tk-talking) .g-quest{opacity:0;transition:opacity .2s} /* she is listening */
+
+html.tp-touch .g-quest{left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(300px,calc(100vw - 90px));padding:7px 15px 10px 7px;border-radius:24px;pointer-events:auto}
+html.tp-touch .g-quest.slip{padding:4px 16px 4px 4px}
+html.tp-touch .qg-main{min-height:44px;gap:10px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html.tp-touch .qg-who{width:36px;height:36px}
+html.tp-touch .qg-title b{font-size:17px}
+html.tp-touch .slip .qg-title b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;font-weight:500;line-height:1.18}
+html.tp-touch .g-quest li{font-size:15px}
+html.tp-touch .g-quest .qg-next{min-height:44px;margin-bottom:-4px;padding:0 15px;border-radius:22px}
+html.tp-touch:has(.tk-talking) .g-quest{display:none}

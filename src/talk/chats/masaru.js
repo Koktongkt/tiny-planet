@@ -1,11 +1,11 @@
 // Masaru: general store keeper. Precise, polite, dry. Everything has a shelf, a price and a line in the book. Almost everything.
 export default [
-  { id: 'lost', say: ['Somebody left one glove here in the winter. I put it on the counter, where they’d see it.'], replies: [
+  { id: 'lost', until: 'gloves', say: ['Somebody left one glove here in the winter. I put it on the counter, where they’d see it.'], replies: [
     { you: 'Did they come back?', back: ['No. But two people have now brought me other gloves to keep it company.'], replies: [
       { you: 'So you have three', back: ['laugh: Three left hands. I’ve opened a new page for it.'] },
       { you: 'That’s rather sweet', back: ['It’s rather a lot of gloves. But yes.'] }] },
     { you: 'It isn’t mine', back: ['No, no. I measured your hands by eye the first day. Habit of the trade.'] }] },
-  { id: 'glove-four', after: 'lost', say: ['There’s news about the glove. A right hand has come in. It doesn’t match any of them.', 'I’ve put them all in one box, and I’ve stopped asking questions.'] },
+  { id: 'glove-four', until: 'gloves', after: 'lost', say: ['There’s news about the glove. A right hand has come in. It doesn’t match any of them.', 'I’ve put them all in one box, and I’ve stopped asking questions.'] },
   { id: 'counting', say: ['I count everything twice. Once to know, and once because I enjoyed it.', 'Please don’t repeat that second part.'] },
   { id: 'string', say: ['May I ask you something about string?'], replies: [
     { you: 'Of course', back: ['happy: Thank you. Nobody ever says “of course”. Do you save it, or do you cut it?'], replies: [
@@ -21,7 +21,7 @@ export default [
     { you: 'Perfectly straight', back: ['You looked for a very long time before you said that.'] },
     { act: 'Tilt your head a little', back: ['laugh: I see. So it’s you or me. Let’s both lean, and nobody will know.'] }],
     next: { say: ['My father’s went right out to here. People used to nod to it separately.', 'I’ve never had the shoulders for one like that.'] } },
-  { id: 'dream', say: ['I dreamed that everything in the shop came to the right number, the first time.', 'I woke up so happy that I came down and checked. We’re one candle short.'] },
+  { id: 'dream', until: ['gloves', 5], say: ['I dreamed that everything in the shop came to the right number, the first time.', 'I woke up so happy that I came down and checked. We’re one candle short.'] },
   { id: 'kiko-bun', say: ['Kiko pays me in buns when she’s out of change. I’ve never known how to write that down.'], replies: [
     { you: 'What do you put?', back: ['“Sundries, warm.”'] },
     { you: 'Is it a good rate?', back: ['One bun is worth more at ten in the morning than at four. It’s a very lively market.'] }] },

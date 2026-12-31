@@ -3,12 +3,12 @@ export default [
   { id: 'turns', say: ['The sails have gone round four thousand and twelve times since Sunday. I’ve got it in my book.'], replies: [
     { you: 'You counted them all?', back: ['Not at night. At night I listen, and I do it in my head till I fall asleep. So nights are rounded down.'] },
     { you: 'Is that a lot?', back: ['It’s a normal amount for a happy mill. A sad one does about half.'] }] },
-  { id: 'who-lends', say: ['Papa says the wind’s only borrowed. So I want to know who’s lending it.'], replies: [
+  { id: 'who-lends', until: ['ribbons', 4], say: ['Papa says the wind’s only borrowed. So I want to know who’s lending it.'], replies: [
     { you: 'Maybe it’s the trees', back: ['That’s what I thought! They wave it about. But then who do THEY get it from?'], replies: [
       { you: 'Other trees', back: ['surprise: All the way round! And it’s a round planet! So it never has to stop!', 'I need my book.'] },
       { you: 'The birds bring it', back: ['Under their wings, a little bit each. That’s very organised of them.'] }] },
     { you: 'What do you think?', back: ['Somebody very kind, who doesn’t write it down. I would write it down.'] }] },
-  { id: 'round-wind', after: 'who-lends', say: ['I did an experiment about the wind. I let go of a feather by the mill and ran round to see if it came back.', 'It didn’t. But I met Koharu, and SHE had a feather. So that’s still open.'] },
+  { id: 'round-wind', until: 'ribbons', after: 'who-lends', say: ['I did an experiment about the wind. I let go of a feather by the mill and ran round to see if it came back.', 'It didn’t. But I met Koharu, and SHE had a feather. So that’s still open.'] },
   { id: 'creaks', say: ['The mill’s got six creaks. Good morning, I’m heavy, that tickles, it’s going to rain, good night, and the other one.'], replies: [
     { you: 'What’s the other one?', back: ['We don’t know. It’s only done it twice. Papa took his hat off.'] },
     { you: 'Which one’s it doing now?', back: ['happy: Shh… that one’s “that tickles”. There’s a pigeon.'] }] },

@@ -32,6 +32,7 @@ function close(finished = false) {
   if (!TALK.open) return
   // a talk they only wanted heard counts once she has heard it to the end
   if (finished === true && TALK.lines.chat && TALK.lines.chose === undefined && window.__sb) { remember(memoryOf(TALK.open.key, window.__sb), TALK.lines, G.s.day || 0); emit() }
+  if (TALK.lines.story && heard()) TALK.stories?.end(TALK.lines)
   const back = finished === true && !!TALK.aside // that was a thank-you, and the talk goes on
   TALK.farewell = finished === true && !back ? TALK.open.key : null
   TALK.open.w.talking = back; TALK.open = null; TALK.lines = null; setHideStick(false)
@@ -52,20 +53,21 @@ const memoryOf = (key, sb) => { const f = sb.Fr.friendOf(G.s.friends, key); retu
 function conversation(key, ctx, day, sb) {
   const chats = chatsOf(key); if (!chats || !sb) return null
   const friend = G.s.friends.list[key]
-  const chat = pickChat(key, chats, { ...ctx, day, recent: ctx.recent?.kind, hearts: friend?.hearts || 0 }, friend?.chats)
+  const chat = pickChat(key, chats, { ...ctx, day, recent: ctx.recent?.kind, hearts: friend?.hearts || 0, stories: G.s.stories }, friend?.chats)
   return chat ? openChat(PROFILES[key], chat) : passingLine(key, ctx)
 }
 function reply(i) {
-  const L = TALK.lines, next = TALK.open && replying() && answer(L, i); if (!next) return
-  if (window.__sb) remember(memoryOf(TALK.open.key, window.__sb), next, G.s.day || 0)
+  const L = TALK.lines, next = TALK.open && replying() && (L.story ? TALK.stories.answer(L, i) : answer(L, i)); if (!next) return
+  if (next.chat && window.__sb) remember(memoryOf(TALK.open.key, window.__sb), next, G.s.day || 0)
   TALK.lines = next; TALK.page++; TALK.whole = -1; TALK.choice = 0; emit(); bump()
 }
+const heard = () => TALK.page === TALK.lines.pages.length - 1 && !TALK.lines.replies // to the end of it
 const replying = () => !TYPING.finish && !!TALK.lines?.replies && TALK.page === TALK.lines.pages.length - 1 // they have finished and it is her turn
 function open(npc) {
   const rot = window.__rot || { a: 0.4 }
   const sb = window.__sb, friendship = sb?.Fr.heartLine(G.s.friends.list[npc.key])
   const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, doing: npc.st?.hobby?.pose, friendship }
-  const L = conversation(npc.key, ctx, day, sb) || buildLines(npc.key, ctx)
+  const L = TALK.stories?.open(npc, ctx) || conversation(npc.key, ctx, day, sb) || buildLines(npc.key, ctx)
   TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; TALK.whole = -1; TALK.choice = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
 }
 // Stage B gifts: G near a villager or in a talk, and the Gift button, open the GiftPicker (systems/Panels.jsx)
@@ -210,17 +212,18 @@ export function TalkOverlay() {
   }, [])
   const last = chatting && pg === L.pages.length - 1, replies = chatting && last && L.replies, yours = chatting && L.yours?.[pg]
   const friend = chatting && window.__sb && window.__sb.friend(TALK.open.key)
+  const other = chatting && L.who?.[pg], teller = other ? PROFILES[other] : L // somebody else who is there may say a page
   const action = fn => e => { e.stopPropagation(); fn() }
   const progress = chatting && <div className="tk-progress" role="img" aria-label={`Page ${pg + 1} of ${L.pages.length}`}>
-    {!L.chat && L.pages.length > 1 && L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
+    {!L.chat && !L.story && L.pages.length > 1 && L.pages.map((_, i) => <span key={i} className={i === pg ? 'active' : i < pg ? 'done' : ''} />)}
   </div>
   return <div className={'tp-ui tk-host' + (chatting ? ' tk-talking' : '')}>
     <div className={'tk-bubble' + (chatting ? ' tk-dialogue' : '')} ref={el => { anchor.current = BUBBLE.el = el; BUBBLE.box = null }}>
       {chatting ? <><div className="tk-box g-glass" role="dialog" aria-label={`Talking with ${L.name}`}
         onPointerDown={e => e.stopPropagation()} onClick={action(advance)}>
         <header className="tk-head">
-          <Face id={TALK.open.key} />
-          <div className="tk-identity"><b>{L.name}</b><div className="tk-meta"><span>{L.role}</span>{friend && <HeartsBadge hearts={friend.hearts} size={12} className="tk-hearts" />}</div></div>
+          <Face id={other || TALK.open.key} />
+          <div className="tk-identity"><b>{teller.name}</b><div className="tk-meta"><span>{teller.role}</span>{friend && !other && <HeartsBadge hearts={friend.hearts} size={12} className="tk-hearts" />}</div></div>
           <button type="button" className="tk-x" aria-label="Close" title="Close (Esc)" onClick={action(close)}>×</button>
         </header>
         <div className="tk-say">

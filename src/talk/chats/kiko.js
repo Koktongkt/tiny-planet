@@ -8,12 +8,12 @@ export default [
   { id: 'salt-again', after: ['salt', 0], say: ['happy: You! I salted it this time. Twice, actually. I got nervous.'], replies: [
     { you: 'So now it’s too salty?', back: ['laugh: Don’t. Masaru already asked if it came from the sea.'] },
     { you: 'I’d still eat it', back: ['happy: That’s it. You’re my official taster. There’s no pay.'] }] },
-  { id: 'berry', say: ['curious: Quick question. Berries in the dough, or berries on top?'], replies: [
+  { id: 'berry', until: 'stone-bread', say: ['curious: Quick question. Berries in the dough, or berries on top?'], replies: [
     { you: 'In the dough', back: ['happy: Purple bread! My gran would faint. I’m doing it.'] },
     { you: 'On top', back: ['A tart person. I should have known from your shoes.'] },
     { you: 'Both', back: ['laugh: Greedy. I like you.'] }],
     next: { say: ['curious: Now you’ve got me thinking. What would you put in, if it were your shop?'], replies: [ { you: 'Cheese', back: ['Cheese and berries. …No, hang on. Hang on! Where’s my pencil?'] }, { you: 'Nothing at all', back: ['laugh: Plain bread! You’d get on with Masaru. He says a filling is a loaf with a secret.'] }] } },
-  { id: 'berry-done', after: ['berry', 0], say: ['laugh: So. Purple bread turns out grey. Delicious, and grey.'], replies: [
+  { id: 'berry-done', until: 'stone-bread', after: ['berry', 0], say: ['laugh: So. Purple bread turns out grey. Delicious, and grey.'], replies: [
     { you: 'Call it stone bread', back: ['surprise: Oh, that’s good. Hoshino would buy six and study them.'] },
     { you: 'Did anyone buy it?', back: ['Kenta did. He said it looked like a cannonball. He meant it nicely.'] }] },
   { id: 'berry-tart', after: ['berry', 1], say: ['happy: I made your tart. Berries on top, like you said.'], replies: [

@@ -66,7 +66,8 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)
     if (starting) previous = undefined
-    const speaker = who || (closing ? actor : pending?.speaker || live?.actor)
+    const other = who && T.lines?.who?.[T.page] // in a story, somebody else who is there may say a page
+    const speaker = (other && T.find?.(other)) || who || (closing ? actor : pending?.speaker || live?.actor)
     const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key || T?.beside?.key
     const loading = recordings?.warm(allowed ? key : null)
     actor = who; page = T?.page; lines = T?.lines; bye = T?.farewell

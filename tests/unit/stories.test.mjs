@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { finish, jot, lacks, offered, openSteps, over, postpone, RUNNING, talkFor } from '../../src/stories/rules.js'
+import { finish, jot, lacks, offered, openSteps, over, postpone, replies, RUNNING, talkFor } from '../../src/stories/rules.js'
 import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
 
 const loaf = { chapters: [
@@ -124,4 +124,22 @@ test('saves: version 13 starts everybody with no stories, and keeps only what ma
   assert.deepEqual(migrate({ v: 12, day: 6, friends: { day: 6, list: { baker: { hearts: 3 } } } }).stories, {})
   const s = migrate({ v: 13, stories: { a: { ch: 1, step: 1, got: [0], day: 4, asked: -1, set: { mark: 'star' } }, b: 7, c: { ch: 'x', got: 'no' } } })
   assert.deepEqual(s.stories, { a: { ch: 1, step: 1, got: [0], day: 4, asked: -1, set: { mark: 'star' } }, c: { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} } })
+})
+
+test('an hour, a night in between, and one thing out of several', () => {
+  const def = { chapters: [{ title: 'A', steps: [{ with: 'x', when: { hours: [5, 12.5] } }, { with: 'x', tomorrow: true, needs: { acorn: 1 }, oneOf: ['lavender', 'moonleaf'], replies: [{ act: 'a', give: 'lavender' }, { act: 'b', give: 'moonleaf' }] }] }] }
+  const one = [{ id: 'a', who: 'x', title: 'A', from: {} }], at = (s, hour) => talkFor(s, one, { a: def }, 'x', ctx({ hour })), s = save()
+  assert.equal(at(s, 13), null, 'she is home for lunch')
+  assert.ok(at(s, 9))
+  assert.deepEqual(finish(s, 'a', def, 0), { chapter: false, over: false })
+  s.inv = { acorn: 1 }
+  assert.equal(at(s, 9), null); assert.equal(jot(s, one[0], def, ctx()).kind, 'tomorrow')
+  s.day++
+  assert.equal(at(s, 9), null, 'no flower')
+  assert.deepEqual(jot(s, one[0], def, ctx()).needs, [['acorn', 1, 1], ['lavender', 0, 1]])
+  s.inv.moonleaf = 2
+  assert.ok(at(s, 9)); assert.deepEqual(replies(s, def.chapters[0].steps[1]).map(r => r.give), ['moonleaf'])
+  assert.equal(finish(s, 'a', def, 0, {}, 'lavender'), null, 'she has none')
+  assert.deepEqual(finish(s, 'a', def, 0, { stripe: 'moonleaf' }, 'moonleaf'), { chapter: true, over: true })
+  assert.deepEqual(s.inv, { moonleaf: 1 })
 })

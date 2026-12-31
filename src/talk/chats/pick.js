@@ -7,16 +7,23 @@ const REST = 7 // days before one may come back while something fresher fits
 const list = x => Array.isArray(x) ? x : [x]
 
 // 'laugh: Oh, you.' -> the words and the voice they are said in. No cue: the voice reads the line itself.
-const CUE = /^(hello|chat|happy|laugh|curious|surprise|sad|soft): /
+// '@grandpa: That’s never my size.' is said by somebody else who is there (stories only).
+const CUE = /^(?:@([^:]+): )?(?:(hello|chat|happy|laugh|curious|surprise|sad|soft): )?/
 export function line(text) {
-  const cue = CUE.exec(text)
-  return cue ? { text: text.slice(cue[0].length), feel: cue[1] } : { text, feel: undefined }
+  const [cue, who, feel] = CUE.exec(text), said = { text: text.slice(cue.length), feel }
+  return who ? { ...said, who } : said
 }
 
+// Everyday talk that a story overtakes. 'gloves': once that story has begun. ['gloves', 3]: once three chapters are done.
+function told(until, stories) {
+  const [id, chapters] = list(until), entry = stories?.[id]
+  return !!entry && (chapters === undefined || entry.ch >= chapters)
+}
 export function fits(chat, ctx, memory) {
   const seen = memory[chat.id]
   if (seen && seen[0] === ctx.day) return false
   if (chat.hearts > (ctx.hearts || 0)) return false
+  if (chat.until && told(chat.until, ctx.stories)) return false
   // busy with a small thing of their own (npc/moments.js): what they say about their usual work can wait
   if (ctx.doing && chat.stage) return false
   for (const k of ['stage', 'doing', 'period', 'weather', 'recent']) if (chat[k] && !list(chat[k]).includes(ctx[k])) return false
@@ -66,12 +73,12 @@ export function pickChat(key, chats, ctx, memory = {}) {
 // How often a talk stops for her answer: 0 they just talk, 1 once, 2 it goes back and forth.
 export const asks = part => !part ? 0 : (part.replies ? 1 + Math.max(0, ...part.replies.map(asks)) : 0) + asks(part.next)
 
-const join = (lines, said, part) => ({ ...lines, pages: [...lines.pages, ...said.map(l => l.text)], emotions: [...lines.emotions, ...said.map(l => l.feel)], replies: part?.replies || null, next: part?.next || null })
+const join = (lines, said, part) => ({ ...lines, pages: [...lines.pages, ...said.map(l => l.text)], emotions: [...lines.emotions, ...said.map(l => l.feel)], who: [...lines.who, ...said.map(l => l.who)], replies: part?.replies || null, next: part?.next || null })
 const flow = (lines, said, part) => part && !part.replies && part.next ? flow(lines, [...said, ...list(part.next.say).map(line)], part.next) : join(lines, said, part)
 
 // -> the lines object the talk box and the voices read. `yours` holds what she said, by the page it was answered on.
 export const openChat = (profile, chat) =>
-  flow({ name: profile.name, role: profile.role, chat: chat.id, greetingPage: 0, pages: [], emotions: [], yours: {} }, list(chat.say).map(line), chat)
+  flow({ name: profile.name, role: profile.role, chat: chat.id, greetingPage: 0, pages: [], emotions: [], who: [], yours: {} }, list(chat.say).map(line), chat)
 
 // She answers. They pick up on it, and then carry on: with the reply's own turn if it has one, or with the rest of the talk.
 export function answer(lines, index) {

@@ -10,13 +10,13 @@ export default [
       { you: 'I’d have bought two', back: ['happy: That’s the spirit! Come and shout with me.'] }] },
     { you: 'Do they answer?', back: ['Only the crusty ones. Crackle, crackle. Lovely manners.'] }] },
   { id: 'shouted', after: 'kiko-loaf', say: ['I did it properly this time. Leaned right in and said, “I’m proud of you,” to a tray of rolls.', 'laugh: Three people clapped. I think I’m on every week now.'] },
-  { id: 'borrowed', say: ['I tell Suzu the wind’s only borrowed. She asked me who from.'], replies: [
+  { id: 'borrowed', until: ['ribbons', 4], say: ['I tell Suzu the wind’s only borrowed. She asked me who from.'], replies: [
     { you: 'What did you say?', back: ['I said, “Ask your mother’s sister,” because I panicked. Now she thinks her aunt’s got a cupboard full of it.'] },
     { you: 'Who IS it from?', back: ['Oh, don’t you start! There’s two of you now!'] }],
     next: { say: ['What would you have said? Honestly. She’ll ask again. She writes these things down.'], replies: [
       { you: 'From the sea', back: ['happy: The sea! Yes! It’s got loads, and it’s always waving. That’ll do nicely.'] },
       { you: 'From whoever’s yawning', back: ['laugh: Ha! That explains the evenings. Nobody can stop once it’s started!'] }] } },
-  { id: 'borrowed-back', after: 'borrowed', say: ['I tried your answer on Suzu. About the wind.', 'She thought about it for a whole supper. Then she said, “And do we have to give it back?”', 'laugh: I’ve gone to bed at half past seven ever since.'] },
+  { id: 'borrowed-back', until: ['ribbons', 4], after: 'borrowed', say: ['I tried your answer on Suzu. About the wind.', 'She thought about it for a whole supper. Then she said, “And do we have to give it back?”', 'laugh: I’ve gone to bed at half past seven ever since.'] },
   { id: 'quiet', say: ['People ask if the noise bothers me. The creaking. The rumble. All day long.', 'It’s when it stops that I wake up.'] },
   { id: 'stone', say: ['The big stone in there’s older than the village. It’s been round more times than the sun has, I reckon.'], replies: [
     { you: 'Doesn’t it get dizzy?', back: ['laugh: It’s a stone! …I’ll ask it, though. I feel bad now.'] },

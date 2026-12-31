@@ -1,5 +1,6 @@
 // Journal pages (pure; unit-tested): plain rows for the journal's Quests, Neighbours and Diary, built from the save.
-// No DOM and no store: names come in through T = { itemName, npcName }; T.touch picks the touch wording.
+// No DOM and no store: names come in through T = { itemName, npcName }; T.touch picks the touch wording, and
+// T.stories() gives the rows of the villagers' stories (stories/guide.js).
 import { STEPS } from './tutorial.js'
 import { metOf } from './friendship.js'
 import { FISH } from '../game/fishTable.js'
@@ -15,6 +16,8 @@ export function quests(s, T) {
   const rows = [], done = (s.tutorial && s.tutorial.done) || {}, n = STEPS.filter(st => done[st.id]).length
   if (n < STEPS.length) rows.push({ id: 'tutorial', kind: 'tutorial', title: 'Settle In', desc: `${T.npcName('grandma')}'s first-day list · ${n}/${STEPS.length}`, state: 'active', group: 'Today',
     lines: STEPS.map(st => ({ text: (T.touch && st.textTouch) || st.text, ok: !!done[st.id] })) })
+  const stories = (T.stories && T.stories()) || []
+  rows.push(...stories.filter(q => q.state === 'active'))
   const list = (s.errands && s.errands.list) || [], inv = s.inv || {}
   for (const e of list.filter(x => x.accepted && !x.done)) {
     if (e.mention) { rows.push({ id: e.id, kind: 'notice', npcId: e.npcId, title: `A note from ${T.npcName(e.npcId)}`, desc: e.mention, mention: e.mention, state: 'active', group: 'Today' }); continue }
@@ -26,6 +29,7 @@ export function quests(s, T) {
   }
   const waiting = list.filter(x => !x.accepted && !x.done && x.wants && x.wants.length).length
   if (waiting) rows.push({ id: 'board', kind: 'board', title: 'New notes on the board', desc: `${waiting} request${waiting > 1 ? 's' : ''} pinned up in the village`, state: 'avail', group: 'Today' })
+  rows.push(...stories.filter(q => q.state === 'done'))
   for (const [i, e] of ((s.errands && s.errands.log) || []).entries())
     rows.push({ id: 'log' + i, kind: 'log', npcId: e.npcId, title: `A favour for ${T.npcName(e.npcId)}`, desc: `Done on ${D(e.day)}`, state: 'done', group: 'Finished',
       lines: e.wants.map(w => ({ text: `Bring ${w.count > 1 ? w.count + ' × ' : ''}${itemLabel(w.itemId, T)}`, have: w.count, need: w.count, ok: true, itemId: plain(w.itemId) })), reward: e.reward, day: e.day })
