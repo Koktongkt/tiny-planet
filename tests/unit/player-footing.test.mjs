@@ -72,3 +72,10 @@ test('a standing landing keeps the soles on the ground',()=>{
   assert.ok(B.root.position.y<-.01)
   assert.ok(Math.abs(B.ftL.matrixWorld.elements[13]-before.ftL.matrixWorld.elements[13])<.012)
 })
+test('ground that has no height yet is flat ground: one bad sample never stays in the spring',()=>{
+  const f=makeFooting(),st={move:1,footGround:{height:()=>NaN}}
+  f.step(st,1/60)
+  st.footGround=hill(.35)
+  for(let i=0;i<90;i++)f.step(st,1/60)
+  assert.ok(Math.abs(st.grade-.35)<.02,String(st.grade))
+})

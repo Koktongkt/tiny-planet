@@ -20,7 +20,7 @@ export function makeFooting(reduced=false){
       const ground=st.footGround,air=st.air||0
       // Rise over run across a quarter of a unit, so pebbles don't rock her.
       const seen=ground&&st.move>.05?clamp((ground.height(.13)-ground.height(-.13))/.26,.7):0
-      integrate(slope,seen,7,.9,dt)
+      integrate(slope,seen||0,7,.9,dt) // no height yet counts as flat
       st.grade=ground?slope.x:0
       since+=dt
       if(air>.015){
