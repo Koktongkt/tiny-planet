@@ -51,9 +51,10 @@ test('a finished story leaves its thing on the shelf, and she can touch it', asy
   await page.evaluate(() => { const s = window.__sb.G.s, over = (ch, done, set = {}) => ({ ch, step: 0, got: [], day: done, asked: -1, set, done })
     s.day = 20; s.stories = { gloves: over(5, 9), blanket: over(4, 12, { stripe: 'lavender' }) }; window.__stories.load() })
   await page.waitForFunction(() => window.__shelf, null, { timeout: 120_000 })
-  await page.evaluate(() => window.__shelf.look()) // she walks up to it first
+  // she walks up to it first, which takes as many frames as it takes, and asks again if the cat was in the way
+  await waitFrames(page, () => window.__sb.G.ui.panel === 'keepsakes' || (window.__shelf.look(), false), 480)
   const card = page.getByRole('dialog', { name: 'The keepsake shelf' })
-  await expect(card).toContainText('2 of 29', { timeout: 180_000 })
+  await expect(card).toContainText('2 of 29', { timeout: 60_000 })
   await page.getByRole('button', { name: 'The end of the wool, from Fuku' }).press('Enter')
   await expect(card).toContainText('It’s how you know that a thing is finished.')
   await expect(page.locator('.ks-spots button[aria-pressed="true"]')).toHaveCount(1)
