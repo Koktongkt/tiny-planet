@@ -1,4 +1,6 @@
 import React, { useMemo, useRef, useLayoutEffect } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { keeperBatches } from './world/keeperBatches.js'
 import { forestLandmarks } from './world/forestLandmarks.js'
 import { fragments } from './world/forestLayout.js'
 import { lookoutRuins } from './world/lookoutRuins.js'
@@ -51,7 +53,18 @@ const paper=new THREE.Shape()
 paper.moveTo(-.008,0);paper.lineTo(.006,0);paper.lineTo(.003,-.014);paper.lineTo(.009,-.017);paper.lineTo(.001,-.032);paper.lineTo(-.008,-.028);paper.lineTo(-.003,-.017);paper.lineTo(-.009,-.012);paper.closePath()
 const streamer=new THREE.ExtrudeGeometry(paper,{depth:.0015,bevelEnabled:false})
 
-export function KeeperShrine(){return <group scale={1.58}>
+function useDressing() {
+  const root = useRef(), batches = useRef()
+  useLayoutEffect(() => {
+    const current = batches.current = keeperBatches(root.current)
+    return () => { current.dispose(); batches.current = null }
+  }, [])
+  // Mounted after HorizonCull. Leave automatic rendering enabled in the studio.
+  useFrame(() => batches.current?.update())
+  return root
+}
+
+export function KeeperShrine(){return <group ref={useDressing()} scale={1.58}>
   <Solid geo={base}/>{block(0,.083,0,.25,.032,.22,'#69513e')}
   {block(0,.17,-.083,.218,.182,.016,'#42372e')}
   <Solid geo={gable} color="#81583e"/>
@@ -69,7 +82,7 @@ export function KeeperShrine(){return <group scale={1.58}>
   <Solid geo={drum} at={[0,.167,-.051]} scale={[.071,.014,.071]} rot={[Math.PI/2,0,0]} color="#9a8b6c"/>
   <mesh geometry={emblem} position={[0,.167,-.043]} material={cut}/>
 </group>}
-export function KeeperGate(){return <group>
+export function KeeperGate(){return <group ref={useDressing()}>
   {[-1,1].map(s=><group key={s}>
     <Solid geo={drum} at={[s*.178,.184,0]} scale={[.034,.36,.034]} color="#a45240"/>
     {block(s*.178,.025,0,.069,.05,.068,'#8b8778')}
@@ -107,7 +120,7 @@ function moss(x,y,z,sx,sy,sz,deep){return <Solid geo={ball} at={[x,y,z]} scale={
 // front and back and square ones at the sides, a broad roof with upturned corners and an onion finial.
 export function KeeperLantern(){
   const apothem=.044*Math.cos(Math.PI/6)+.0012
-  return <group>
+  return <group ref={useDressing()}>
     <Solid geo={hex} at={[0,.012,0]} scale={[.082,.024,.082]} color={LIME_DARK}/>
     <Solid geo={taper} at={[0,.034,0]} scale={[.062,.02,.062]} color={LIME}/>
     <Solid geo={drum} at={[0,.12,0]} scale={[.024,.152,.024]} color={LIME}/>
@@ -139,7 +152,7 @@ function Mark({geo,at,scale,rot,color}){
 }
 export function KeeperGuardian({worn=0}){
   const st=LIME, light=LIME_LIGHT, Y0=.095, a=worn===0
-  return <group>
+  return <group ref={useDressing()}>
     {block(0,.025,0,.16,.05,.14,LIME_DARK)}
     {block(0,.0625,0,.13,.025,.11,LIME_SHADE)}
     {block(0,.085,0,.104,.02,.088,LIME)}
@@ -173,7 +186,7 @@ export function KeeperGuardian({worn=0}){
   </group>
 }
 // The offering step: a slatted offering box, and on it a dish with a rice ball and a persimmon, and a vase of fresh wildflowers
-export function KeeperOffering(){return <group>
+export function KeeperOffering(){return <group ref={useDressing()}>
   {block(0,.03,0,.15,.06,.08,'#7a5a3e')}
   {[-.05,-.025,0,.025,.05].map(x=><React.Fragment key={x}>{block(x,.062,0,.016,.006,.07,'#5f4431',[.35,0,0])}</React.Fragment>)}
   <Solid geo={drum} at={[-.04,.068,.008]} scale={[.024,.006,.024]} color="#efe9dc"/>

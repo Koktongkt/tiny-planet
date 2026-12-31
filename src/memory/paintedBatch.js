@@ -5,12 +5,16 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 // Only for a newly merged, fully painted static batch, before its first upload.
 // Preserve the first appearance and draw order of every triangle. Compare all
 // Float32 bits (including UVs, normals and painted seams), never a tolerance.
-export function indexPaintedBatch(g) {
-  const count = g.attributes.position?.count
+export function indexPaintedBatch(g, fromParts = false) {
+  // Opt in only for fresh static parts. Follow the original corner stream,
+  // hashing each painted source vertex once even if many faces use it.
+  const source = fromParts === true && g.index?.array
+  const vertices = g.attributes.position?.count
+  const count = source ? source.length : vertices
   const attrs = Object.entries(g.attributes)
-  if (g.index || !count || count < 96 || g.groups.length || Object.keys(g.morphAttributes).length ||
+  if ((g.index && !source) || !count || count < 96 || g.groups.length || Object.keys(g.morphAttributes).length ||
       attrs.some(([, a]) => a.usage !== StaticDrawUsage || a.isInterleavedBufferAttribute ||
-        a.isInstancedBufferAttribute || a.count !== count || !(a.array instanceof Float32Array))) return g
+        a.isInstancedBufferAttribute || a.count !== vertices || !(a.array instanceof Float32Array))) return g
 
   const fields = attrs.map(([name, a]) => ({
     name, size: a.itemSize, bits: new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length)
@@ -18,9 +22,10 @@ export function indexPaintedBatch(g) {
   const stride = fields.reduce((n, f) => n + f.size, 0)
   const Index = count < 65536 ? Uint16Array : Uint32Array
   const order = new Index(count)
-  const unique = new Index(count)
+  const unique = vertices > 65535 ? new Uint32Array(count) : new Index(count)
+  const mapped = source && new Index(vertices)
   // Open addressing keeps temporary storage linear without per-vertex keys.
-  const slots = new Uint32Array(2 ** Math.ceil(Math.log2(count * 1.5)))
+  const slots = new Uint32Array(2 ** Math.ceil(Math.log2(Math.min(vertices, count) * 1.5)))
   const mask = slots.length - 1
   function same(i, j) {
     for (let k = 0; k < fields.length; k++) {
@@ -30,7 +35,9 @@ export function indexPaintedBatch(g) {
     return true
   }
   let used = 0
-  for (let i = 0; i < count; i++) {
+  for (let corner = 0; corner < count; corner++) {
+    const i = source ? source[corner] : corner
+    if (source && mapped[i]) { order[corner] = mapped[i] - 1; continue }
     let h = 0
     for (let k = 0; k < fields.length; k++) {
       const { bits, size } = fields[k]
@@ -42,7 +49,8 @@ export function indexPaintedBatch(g) {
       unique[used] = i
       slots[slot] = ++used
     }
-    order[i] = slots[slot] - 1
+    if (source) mapped[i] = slots[slot]
+    order[corner] = slots[slot] - 1
   }
   const index = used < 65536 && count >= 65536 ? new Uint16Array(order) : order
   if (used * stride * 4 + index.byteLength >= count * stride * 4) return g

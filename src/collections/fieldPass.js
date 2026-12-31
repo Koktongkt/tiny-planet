@@ -15,6 +15,7 @@ import {findBeds,freeStand} from './fieldLayout.js'
 import {stage,forageSlot} from './fieldRules.js'
 import {liveCatch} from './liveCatch.js'
 
+const showAt=(4.6/R)**2,releaseAt=(5.1/R)**2
 export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
  const extras=extraSpots(GAME.Zc), registered=[]
  const seasonOverride=review?new URLSearchParams(location.search).get('fieldSeason'):null
@@ -31,8 +32,8 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   for(const item of harvestBonuses(G.s,source))add(item,1,true)
  }
  L.spots.push(...extras)
- const bank=artBank(),beds=findBeds(L.spots,GAME.blocked),records=new Map()
- const scratch=new Vector3(),aim=new Vector3()
+ const bank=artBank(undefined,true),beds=findBeds(L.spots,GAME.blocked),records=new Map()
+ const scratch=new Vector3(),aim=new Vector3(),ahead=new Vector3()
  for(const sp of L.spots){
   if(sp.water)continue
   const bed=beds.get(sp.id)
@@ -41,13 +42,14 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   records.set(sp,{original,bed,q,pulse:0,lean:0})
   if(bed)Object.assign(sp,bed)
  }
+ const rows=[...records],forage=rows.filter(([sp])=>sp.forage!==undefined)
  let soakedDay=-1
  const pass={review,
   poseFor: id => fields[id]?.pose,
   records,get book(){return G.fieldBook},seasonOverride, before:false, view:null,
   compare(before){
    pass.before=before
-   for(const [sp,r] of records){
+   for(const [sp,r] of rows){
     Object.assign(sp,before?r.original:r.bed)
     const g=refs[sp.id]
     if(!g)continue
@@ -90,32 +92,46 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   tick(P,dt,counts){
    if(pass.before)return
    if(T.wet>.5)soakedDay=G.s.day
-   let closest,second
+   let closest,second,next=null,nextRange=releaseAt
+   // Predict only in the existing half-unit margin while walking. On a
+   // busy browser or a sudden turn, normal borrowing remains immediate.
+   const walking=P.move>.08&&P.face&&!review&&!GAME.H?.inside&&!GAME.H?.alt&&!GAME.H?.busy&&
+    globalThis.__loadMarks?.villagers&&globalThis.__loadMarks.ready&&!document.hidden&&
+    typeof globalThis.requestIdleCallback==='function'&&typeof globalThis.cancelIdleCallback==='function'
+   if(walking)ahead.copy(P.n).addScaledVector(P.face,.65/R).normalize()
    // Keep the summer landscape and summer finds. Rotate a second crop with the calendar.
    const rotation=SUMMER_ONLY&&!seasonOverride?seasonOf(G.s.day,false):null
    const wet=soakedDay===G.s.day?1:0
-   for(const [sp,r] of records){
+   for(const [sp,r] of rows){
     if(!r.bed){r.state='hidden';continue}
+    const distance=P.n.distanceToSquared(sp.n)
+    const near=distance<showAt
+    if(!near){
+     if(r.find&&distance>releaseAt)bank.release(sp.item,r)
+     if(r.base)r.base.visible=false
+     r.state='hidden'
+     if(!walking||distance>=nextRange||r.find||ahead.distanceToSquared(sp.n)>=showAt||!bank.needs(sp.item))continue
+    }
     const g=refs[sp.id]
     const season=FORAGE_BY_ID[sp.item]
-    r.state=stage(sp,G.s.day,G.s.taken[sp.id],wet,rot.a)
-    const distance=P.n.distanceToSquared(sp.n)
-    const near=distance<(4.6/R)**2
-    // Keep a margin around the existing visibility radius to avoid churn at the edge.
-    if(r.find&&distance>(5.1/R)**2)bank.release(sp.item,r)
+    const state=stage(sp,G.s.day,G.s.taken[sp.id],wet,rot.a)
     const current=seasonOverride||T.season
     const guest=rotation&&(season?.season.includes(rotation)||rotation==='spring'&&spring.has(sp.item))
     const allowed=inWindow(sp.item,G.s.day,wet,T.night>.5,guest?rotation:current,rot.a)
     const inQuota=sp.forage===undefined||forageSlot(sp.forage,season,G.s.day)<
      (seasonOverride||guest?season.n:counts?.[sp.item]??Infinity)
-    const present=allowed&&inQuota&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&r.state!=='covered'
-    if(!g||!present||!near){
+    const present=allowed&&inQuota&&(!season||guest||season.season.includes(current))&&(!sp.night||T.night>.5)&&state!=='covered'
+    if(!near){
+     if(g&&present){next=sp.item;nextRange=distance}
+     continue
+    }
+    r.state=present?state:'hidden'
+    if(!g||!present){
      if(r.base)r.base.visible=false
-     if(!near||!present)r.state='hidden'
      continue
     }
     if(sp.forage!==undefined&&r.state==='ripe'){
-     r.range=P.n.distanceToSquared(sp.n)
+     r.range=distance
      if(G.autoAct===sp.id)r.range=-1
      if(!closest||r.range<closest.range){second=closest;closest=r}
      else if(!second||r.range<second.range)second=r
@@ -130,7 +146,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
     for(const child of g.children)child.visible=child===r.find
     r.base.visible=true
     const occupied=!actors.available(sp.n,.13,P)
-    const brushed=occupied||P.n.distanceToSquared(sp.n)<(.28/R)**2
+    const brushed=occupied||distance<(.28/R)**2
     r.lean+=(Number(brushed)-r.lean)*Math.min(1,dt*6)
     r.pulse=Math.max(0,r.pulse-dt*1.45)
     const rustle=r.lean*.12+Math.sin(r.pulse*10)*r.pulse*.21
@@ -142,8 +158,9 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
      r.find.rotation.z=rustle+.055*Math.sin(wind.time.value*2.2+sp.spin)
     }
    }
+   bank.approach(next)
    // Preserve the original device cap, prioritising reachable plants over array order.
-   for(const [sp,r] of records)if(sp.forage!==undefined&&r.state==='ripe'&&r!==closest&&(touch||r!==second)){
+   for(const [,r] of forage)if(r.state==='ripe'&&r!==closest&&(touch||r!==second)){
     r.state='hidden'
     if(r.base)r.base.visible=false
    }

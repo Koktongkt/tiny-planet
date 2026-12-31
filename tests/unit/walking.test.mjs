@@ -68,3 +68,15 @@ test('repeated occlusion respects other layers and pre-existing hidden state', (
   setOccluded(mesh, owned, false)
   assert.equal(mesh.layers.mask, 33)
 })
+
+test('walking reports synchronous template misses separately from idle preparation and hits', () => {
+  const row = { busy: 8, heapMiB: 400, calls: 230, tris: 1000000, interval: 18 }
+  const rows = [{ ...row, field: [
+    { phase: 'prepare', item: 'lotus', ms: 4.8, built: true },
+    { phase: 'borrow', item: 'lotus', ms: .1, built: false },
+  ] }, row, { ...row, field: [{ phase: 'borrow', item: 'ancient_shell', ms: 9.2, built: true }] }]
+  assert.deepEqual(summarize(rows, false).field, {
+    coldBuilds: 1, prepared: 1, worstBorrowMs: 9.2, worstPrepareMs: 4.8,
+  })
+  assert.equal(summarize([row], true).field, undefined)
+})

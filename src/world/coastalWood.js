@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {R} from '../world.js'
 import {compose} from '../props/kit.js'
+import {composeShadowRanges} from './shadowRanges.js'
 import {east,west,crossing,firstBoard,lastBoard,shoulders,half,deckProfile,coastPosts,apron,apronHeight} from './harbourPlan.js'
 const worn=['#c39560','#ba8955','#be915f','#cb9b64','#c19461']
 const oak='#ad6d39',dark='#8f5736',rope='#dfbb7e'
@@ -66,7 +67,7 @@ function boarding(k,pt){
 }
 export function coastalWood(dusk={value:0}){
  const lights=[]
- const deck=compose(k=>{
+ const deck=composeShadowRanges(compose,k=>{
  landing(k)
  for(const dock of [west,east]){
  const {len,minX:x0,maxX:x1,at,level}=dock

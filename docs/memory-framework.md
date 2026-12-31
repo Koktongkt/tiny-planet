@@ -279,6 +279,37 @@ original list order, layer ownership, rebuild triggers and fading. A residency s
 shared geometry attributes once per scan, while evaluating every placement before retiring
 anything. Its weak records do not own meshes. Recheck aliases after attribute and outfit changes.
 
+### Walking through gathering areas
+
+The [field pass](../src/collections/fieldPass.js) rejects distant spots before running
+calendar checks. The existing 4.6-unit display and 5.1-unit release distances still
+apply. In the margin, an approaching player can trigger idle preparation of an
+eligible item after the world and villagers are ready. The [model bank](../src/collections/fieldArt.js)
+prepares the item and base separately. If there is no idle time, borrowing completes
+the model immediately. Each placement has its own pose, animation and pickup state.
+The bank parks at most two unused templates with a combined geometry budget of
+1,152 KiB for up to 2.5 seconds of active play. Expiry, memory trimming and
+teardown release unused resources. The prop kit owns its original eight studies.
+
+The walking report records field preparation and borrowing separately on frames
+with activity. A cold borrow builds at least one part during the game update.
+Preparation may run between frames, so also inspect rendered intervals and heap
+usage. Older builds do not emit these events. A missing field report is no evidence
+of zero builds. At Birch Grove check the lotus, reeds and fossil shell as they come
+into range. Run `node --test tests/unit/field-streaming.test.mjs tests/unit/walking.test.mjs`
+for buffer equivalence, loan cleanup and measurements.
+
+### Static scenery and shadows
+
+[Keeper’s Court](../src/world/keeperBatches.js) instances repeated opaque parts only
+while all source layers, geometry and lighting agree. The dressing owns the instance
+buffers, and the original meshes still own their geometry, materials and independent
+ink. [Rice plants](../src/world/RiceCrop.jsx) reuse fixed row transforms between
+growth updates. Compare the gate, lanterns, guardians and shrine from near and far,
+then check the terraces across a harvest. Verify [static shadow ranges](outdoor-lighting.md)
+from the walking camera and in overview. Run
+`node --test tests/unit/keeper-batches.test.mjs tests/unit/shadow-ranges.test.mjs`.
+
 ## Regression checks
 
 The [memory runner](../tests/perf/memory-check.mjs) exercises the production

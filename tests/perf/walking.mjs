@@ -12,12 +12,29 @@ export function distribution(values, timing = true) {
   return { p50: p(.5), p95: p(.95), p99: p(.99), worst: p(1), ...(timing ? { over50: a.filter(x => x > 50).length } : {}) }
 }
 
+// Work between animation callbacks can also hold up the next frame. Keep
+// preparation separate from synchronous assembly during the world update.
+function fieldWork(rows) {
+  let coldBuilds = 0, prepared = 0, worstBorrowMs = 0, worstPrepareMs = 0
+  for (const row of rows) for (const event of row.field || []) {
+    if (event.phase === 'borrow') {
+      if (event.built) coldBuilds++
+      worstBorrowMs = Math.max(worstBorrowMs, event.ms)
+    } else if (event.phase === 'prepare') {
+      if (event.built) prepared++
+      worstPrepareMs = Math.max(worstPrepareMs, event.ms)
+    }
+  }
+  return { coldBuilds, prepared, worstBorrowMs, worstPrepareMs }
+}
+
 export function summarize(rows, cpu) {
   const summary = {
     frames: rows.length, busyMs: distribution(rows.map(r => r.busy)),
     peakHeapMiB: Math.max(...rows.map(r => r.heapMiB)),
     calls: distribution(rows.map(r => r.calls), false), triangles: distribution(rows.map(r => r.tris), false),
   }
+  if (rows.some(r => r.field)) summary.field = fieldWork(rows)
   if (!cpu) summary.frameMs = distribution(rows.map(r => r.interval))
   return summary
 }
@@ -70,6 +87,9 @@ async function walk({ frames, cpu }) {
     w.__snap = false
     const origin = p.n.clone(), first = rows.length, before = w.__residencySnapshot()
     let t = await next(pace.renders), busy = pace.busyMs
+    const events = []
+    w.__walkFieldWork = (item, phase, elapsedMs, built) =>
+      events.push({ item, phase, ms: +elapsedMs.toFixed(2), built })
     try {
       for (let i = 0; i < frames; i++) {
         w.__keys.w = i < Math.ceil(frames * .6)
@@ -78,11 +98,15 @@ async function walk({ frames, cpu }) {
         const { calls, triangles } = gl.info.render
         if (!calls || !triangles) throw Error('Empty scene at ' + name)
         rows.push({ busy: pace.busyMs - busy, interval: now - t, calls, tris: triangles,
-          heapMiB: performance.memory.usedJSHeapSize / 1048576 })
+          heapMiB: performance.memory.usedJSHeapSize / 1048576,
+          ...(events.length ? { field: events.splice(0) } : {}) })
         t = now
         busy = pace.busyMs
       }
-    } finally { w.__keys.w = w.__keys.d = false }
+    } finally {
+      delete w.__walkFieldWork
+      w.__keys.w = w.__keys.d = false
+    }
     const end = w.__residencySnapshot()
     const moved = origin.angleTo(p.n)
     if (!(moved > .0001)) throw Error('No movement at ' + name)

@@ -414,9 +414,11 @@ export function GameWorld() {
     for (const sp of L.spots) {
       const g = refs.current[sp.id]; if (!g) continue
       const live = (legacyProps||sp.water||!!field.current) && (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (field.current&&!field.current.before || !!field.current?.seasonOverride || sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
-      const dc = camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld))
       if (anim.current?.sp === sp) continue
-      g.visible = live && !(sp.water && (G.ui.fish || P.rowing || P.sailing)) && (field.current && !field.current.before && sp.forage!==undefined ? _pp.distanceTo(sp.pos)<(TOUCH?3:4) : dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)) // forage props are small (and not instanced yet: ~14 calls each):
+      if (!live || (sp.water && (G.ui.fish || P.rowing || P.sailing))) { g.visible = false; continue }
+      g.visible = field.current && !field.current.before && sp.forage!==undefined
+        ? _pp.distanceTo(sp.pos)<(TOUCH?3:4)
+        : camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld)) < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
