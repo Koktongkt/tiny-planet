@@ -11,6 +11,7 @@ import { useFrame } from '@react-three/fiber'
 import { HOME } from './state.js'
 import { RoofVisitor } from './RoofVisitor.jsx'
 import { composeStatic as compose, makeProp } from '../props/index.js'
+import { composeShadowRanges } from '../world/shadowRanges.js'
 import { mat } from '../props/items/exterior.js'
 import '../props/items/lane.js'
 import { YARD, HOME_S, COTTAGE, fenceRuns, yardGate } from './yard.js'
@@ -30,7 +31,7 @@ function yardFrame(homeN, onHouse, lift) {
 export function buildYard(homeN, onHouse, lift) {
   const at = yardFrame(homeN, onHouse, lift)
   const polar = (deg, r) => [Math.sin(deg * Math.PI / 180) * r, -Math.cos(deg * Math.PI / 180) * r]
-  return compose((k) => {
+  return composeShadowRanges(compose, (k) => {
     // the house (at the frame origin, on the house's own lift like every village house)
     k.use('cottage', mat(0, 0, 0, 0, S), { chimney: COTTAGE.chimney, shadow: false })
     k.shadow(1.5, 1.5)

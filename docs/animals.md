@@ -10,6 +10,17 @@ Codex uses the root project instructions. Claude Code imports those instructions
 
 Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared profiles](../src/animals/profiles.js) for runtime dimensions, colours and contact radii. Keep the catalogue in tooling and tests. Import only the specific runtime data or function a scene needs. This keeps descriptions, model dependencies and the full fishing table out of unrelated bundles.
 
+For [cat tails](../src/pets/catBody.jsx), refresh the anchor and then each joint
+in parent order every frame. Refresh ancestors when a joint has a different
+parent. Only the fixed ring angles are shared across frames. Check both Mochi
+and Kinako for the same curve, seam, normals and coat markings in motion.
+
+The [forest contact check](../src/world/forestContact.js) uses a separate nearby
+list for each ground animal. Keep its pad below the shared search margin of 0.6
+units. If there is contact, run the complete push-out from the original position.
+Later passes can reach scenery outside the first list. The [contact tests](../tests/unit/forest-contact.test.mjs)
+cover these cases and changes to registered scenery.
+
 ## The ten phases
 
 | Phase | What to do | Verify |

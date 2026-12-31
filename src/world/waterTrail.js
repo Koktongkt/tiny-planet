@@ -2,6 +2,12 @@
 import {Sphere, Vector3, BufferGeometry, BufferAttribute, DynamicDrawUsage} from 'three'
 
 const count=40, tau=2*Math.PI
+// The same 24 directions close every ring. Keep the final 2π sample too.
+const circle=Array.from({length:25},(_,i)=>{
+  const angle=tau*i/24
+  return {angle,cos:Math.cos(angle),sin:Math.sin(angle)}
+})
+const tapers=Array.from({length:15},(_,i)=>Math.sin(Math.PI*(i/14)))
 const point=()=>({n:new Vector3(),side:new Vector3(),t:-Infinity,life:1,power:0})
 export function track(width,length,life,spread){
   return {width,length,life,spread,history:Array.from({length:count},point),
@@ -83,12 +89,24 @@ export function surface(w,capacity){
   geo.setAttribute('position',pos);geo.setAttribute('color',ink);geo.setIndex(indices)
   geo.setDrawRange(0,0)
   const v=new Vector3(),axis=new Vector3(),along=new Vector3(),base=new Vector3()
-  const buffers=[pos,ink,indices]
-  let k=0,m=0
+  const posRange={start:0,count:0},inkRange={start:0,count:0},indexRange={start:0,count:0}
+  let k=0,m=0,firstIndex,lastIndex
+  function upload(buffer,range,start,end){
+    // A culled draw can leave an earlier write pending. Keep it until Three
+    // consumes the range, including a tail that may be reused on a later draw.
+    if(buffer.updateRanges.length){
+      start=Math.min(start,range.start)
+      end=Math.max(end,range.start+range.count)
+    }else buffer.updateRanges.push(range)
+    range.start=start
+    range.count=end-start
+    buffer.needsUpdate=true
+  }
   function pair(n,d,r,width,alpha,start,lift=0){
     if(k+2>capacity)return
+    const x=n.x*w.radius,y=n.y*w.radius,z=n.z*w.radius
     for(let j=0;j<2;j++){
-      v.copy(n).multiplyScalar(w.radius).addScaledVector(d,r+j*width).normalize()
+      v.set(x,y,z).addScaledVector(d,r+j*width).normalize()
       v.multiplyScalar(w.radius+.005+lift+(w.level?w.level(v):0))
       pos.setXYZ(k,v.x,v.y,v.z)
       ink.setXYZW(k,w.level?.68:.98,.98,w.level?1:.81,alpha*(j?.28:1))
@@ -96,11 +114,22 @@ export function surface(w,capacity){
     }
     if(!start){
       const j=m*3,b=indices.array
-      b[j]=k-4;b[j+1]=k-3;b[j+2]=k-2
-      b[j+3]=k-2;b[j+4]=k-3;b[j+5]=k-1
+      // Each six-index quad is determined by its last vertex, which is
+      // always nonzero. Only a shift in strip boundaries can change it.
+      if(b[j+5]!==k-1){
+        b[j]=k-4;b[j+1]=k-3;b[j+2]=k-2
+        b[j+3]=k-2;b[j+4]=k-3;b[j+5]=k-1
+        if(firstIndex<0)firstIndex=j
+        lastIndex=j+6
+      }
       m+=2
     }
   }
+  // Both sides of a wake share one centreline and age. The inner echo
+  // reuses the current side's grain. Scratch is private to this batch.
+  const samples=Array.from({length:count+1},()=>({
+    bow:new Vector3(),wash:new Vector3(),fade:0,pulse:0,grain:0
+  }))
   function ribbon(a,t,sign,echo){
     const {width,length,life,spread,history,tip}=a
     let start=true
@@ -108,15 +137,23 @@ export function surface(w,capacity){
       const p=i<0?tip:history[(a.head-i+count)%count]
       const u=(t-p.t)/life
       if(u>=1||u<0)break
-      const pulse=Math.sin(14*p.t+sign*1.4)
+      const sample=samples[i+1]
+      if(!echo){
+        if(sign<0){
+          sample.fade=p.power*(1-u)**1.45
+          along.crossVectors(p.side,p.n)
+          sample.bow.copy(p.n).multiplyScalar(w.radius).addScaledVector(along,length*.21).normalize()
+          if(width>.12)sample.wash.copy(p.n).multiplyScalar(w.radius).addScaledVector(along,length*-.84).normalize()
+        }
+        sample.pulse=Math.sin(14*p.t+sign*1.4)
+        sample.grain=Math.sin(p.t*11+sign*2+u*3)*.29+Math.sin(p.t*6.2-sign+u*5)*.34
+      }
+      const {pulse,grain}=sample
       // A broken inner wash contrasts with the longer, smoother bow crest.
-      const grain=Math.sin(p.t*11+sign*2+u*3)*.29+Math.sin(p.t*6.2-sign+u*5)*.34
       const wash=echo?Math.max(0,.33+grain):Math.min(1,Math.max(0,.88+grain*(.4+u*1.7)))
-      const opacity=p.power*(1-u)**1.45*(echo?.45:.75)*wash*(.88+.12*pulse)
-      along.crossVectors(p.side,p.n)
-      base.copy(p.n).multiplyScalar(w.radius).addScaledVector(along,length*(echo?-.84:.21)).normalize()
+      const opacity=sample.fade*(echo?.45:.75)*wash*(.88+.12*pulse)
       const r=width*(echo?.58:1)+spread*(echo?.66:1)*u+width*(.029*pulse+.19*grain*u)
-      pair(base,p.side,sign*r,sign*(.006+width*(echo?.22:.099))*(1-.52*u)*(.9+.4*grain),opacity,start)
+      pair(echo?sample.wash:sample.bow,p.side,sign*r,sign*(.006+width*(echo?.22:.099))*(1-.52*u)*(.9+.4*grain),opacity,start)
       start=false
     }
     if(echo||tip.power<.025||tip.t!==t)return
@@ -139,7 +176,7 @@ export function surface(w,capacity){
       const h=j?(u-.12)/.88:u
       const extent=r.size*(.18+.82*(1-(1-h)**1.7))*(j?.68:1)
       for(let i=0;i<=14;i++){
-        const x=i/14,taper=Math.sin(Math.PI*x)
+        const x=i/14,taper=tapers[i]
         const angle=-1.22+x*(j?2.17:3.54)+twist+h*1.05+j*2.72
         axis.copy(r.side).multiplyScalar(r.spin*Math.sin(angle))
           .addScaledVector(along,-Math.cos(angle)*(.6+.26*h))
@@ -151,6 +188,7 @@ export function surface(w,capacity){
   }
   function draw(t){
     k=m=0
+    firstIndex=-1
     for(const a of w.trails){
       if(t-a.lastMotion>=a.life)continue
       for(let s=-1;s<=1;s+=2){
@@ -167,8 +205,8 @@ export function surface(w,capacity){
         const h=u-j*.19
         if(h<0)continue
         for(let i=0;i<=24;i++){
-          const angle=tau*i/24
-          axis.copy(r.side).multiplyScalar(Math.cos(angle)).addScaledVector(along,Math.sin(angle))
+          const {angle,cos,sin}=circle[i]
+          axis.copy(r.side).multiplyScalar(cos).addScaledVector(along,sin)
           const grain=Math.sin(angle*3+r.t+u*4)
           const breakup=w.level?.54+.46*Math.sin(angle*5+r.t*3+u*7):1
           pair(r.n,axis,r.size*(.13+Math.sqrt(h)*.87+(w.level?.074:.018)*grain),.005+.02*r.size,
@@ -217,10 +255,10 @@ export function surface(w,capacity){
       }
     }
     geo.setDrawRange(0,m*3)
-    if(m)for(const b of buffers){
-      b.clearUpdateRanges()
-      b.addUpdateRange(0,b===indices?m*3:k*b.itemSize)
-      b.needsUpdate=true
+    if(m){
+      upload(pos,posRange,0,k*3)
+      upload(ink,inkRange,0,k*4)
+      if(firstIndex>=0)upload(indices,indexRange,firstIndex,lastIndex)
     }
     return m
   }

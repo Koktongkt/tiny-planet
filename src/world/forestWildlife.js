@@ -2,7 +2,8 @@ import {Group,Vector3,Matrix4,Quaternion,MathUtils} from 'three'
 import {at as nAt,nearNorthWalk,northWalks} from './northWood.js'
 import {rootSeat} from './forestStops.js'
 import {R,around,height,place} from '../world.js'
-import {BLOCKERS,auditSpots,actors,navRoute,legBlocked,pushOut,insideBlocker} from './blockers.js'
+import {BLOCKERS,auditSpots,actors,navRoute,legBlocked,insideBlocker} from './blockers.js'
+import {forestContact} from './forestContact.js'
 import {cover,openPatch} from './forestCover.js'
 import {woodAt,nearWalk} from './forestLayout.js'
 import {forestSquirrel} from './forestSquirrel.js'
@@ -13,7 +14,7 @@ import {gap,turn,offset,clear} from '../meadow/animalVisits.js'
 import {forestBird} from './forestBirds.js'
 
 const {sin,cos,PI,min,max}=Math
-const pet={who:'pet'},squirrelPad={...pet,pad:.05},rabbitPad={...pet,pad:.077},room={...pet,grow:.08}
+const pet={who:'pet'},room={...pet,grow:.08}
 const smooth=x=>MathUtils.smoothstep(x,0,1)
 const at=(n,h=0)=>n.clone().multiplyScalar(R+height(n)+h)
 // Reserve a short unobstructed return to the same trunk. Never cross a trail.
@@ -32,6 +33,7 @@ export function forestSite(tree){
 }
 export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   const {root,forage,nut}=animal
+  const resolveGround=forestContact(.05)
   const group=new Group(),food=nut.clone(),shadow=root.getObjectByName('ground')
   group.add(root,food)
   food.scale.copy(root.scale)
@@ -100,7 +102,7 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
     run=MathUtils.damp(run,travelled>0||level>0||state==='sniff'?1:0,23,dt)
     n.copy(base).lerp(end,distance/.57).normalize()
     if(!level){
-      pushOut(n,squirrelPad)
+      resolveGround(n)
       actors.place(animal,n,.05,clear)
     }else actors.remove(animal)
     frame(root,n,face,.002+run*.024*max(0,sin(stride)))
@@ -165,6 +167,7 @@ function settle(site,seed){
 }
 function meadowVisitor(group,homes,i,seed){
   const a=critter(group,i,0,0)
+  const resolveGround=forestContact(.077)
   a.forest=true
   let site=homes[0],index=0,slot=0,last=0
   a.n.copy(site.end);a.f.copy(site.dir)
@@ -237,7 +240,7 @@ function meadowVisitor(group,homes,i,seed){
     }
     if(a.watch)turn(a.n,a.f,a.watch,dt)
     else if(visiting&&!route.length)turn(a.n,a.f,player,dt)
-    pushOut(a.n,rabbitPad)
+    resolveGround(a.n)
     const eating=!walking&&a.mood==='graze'&&wait<1&&!shelter
     if(eating&&!a.eating)globalThis.__tpAudio?.foley?.('graze',a.n,a,()=>a.eating&&a.model.visible)
     a.eating=eating

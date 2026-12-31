@@ -38,7 +38,7 @@ import {farmRoute} from './npc/farmRoute.js'
 import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/riceCycle.js'
 import {hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
-import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
+import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, walkingClearance, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { outdoorFrameComplete } from './home/exitFrame.js'
@@ -155,7 +155,7 @@ import {platformLife} from './world/railLife.js'
 import { aboard,liveRail,passenger,travelActive,gradeGround, railTerrain, railTour, tourActive, lonAtArc, railStudy, railDraft, railOff, railDir, railPoint, railBehind, railHeight, TRESTLE } from './world/railway.js'
 import { Zones, zoneBusy, zoneWet, ZONE_COLLIDERS, CAMPHORS, zoneColour, rockify, rockAt, HARBOUR_HOUSES, HARBOUR_SPINS, MILL_FIELD, Zc, LAKE_DOCK_B, Cull } from './zones.jsx'
 import { orbitDetail } from './world/orbitDetail.js'
-import { hullMirror, inkFadeEntry, cullCharacterInk, listsStale } from './hull.js'
+import { hullMirror, horizonLists, cullCharacterInk, listsStale, setOccluded } from './hull.js'
 import { VEG_OLD } from './world/vegFlag.js'
 import { inkRim, INK_K, INK, T, ss, C, CC, toon, glowMats, glow, MAT, VIEW, setViewMode, subscribeView, OCC, occ, RC, planetRef, Instanced, HCL, PU, NOISE_GLSL, paint, Basis, Surface, q } from './common.jsx'
 import { dayFromPhase } from './save/schema.js'
@@ -1175,7 +1175,12 @@ function Walker({ w, i }) {
     // never inside anything solid (world/blockers.js, docs/blocking-framework.md): routes go round blockers, and this
     // pushes every step back out to the rim, the same rule that stops her. The goal's own blockers (a seat) are used.
     // (and the ones they are stepping out of when they set off: a seat they got up from stays theirs until they're off it)
-    if (goalN !== L.skipN) { L.skipN = goalN; L.skip = new Set([...(goalN ? usedBy(goalN, { who: 'villager' }) : []), ...(npc.n ? usedBy(npc.n, { who: 'villager' }) : [])]); L.leaving = npc.n ? usedBy(npc.n, { who: 'villager' }) : null; if (goalN) for (const b of usedBy(goalN, { who: 'villager' })) L.leaving?.delete(b) }
+    if (goalN !== L.skipN) {
+      const clearance = walkingClearance(goalN, npc.n)
+      L.skipN = goalN
+      L.skip = clearance.skip
+      L.leaving = clearance.leaving
+    }
     if (L.leaving?.size) for (const b of L.leaving) if (blockerDepth(b, n) <= 0) { L.leaving.delete(b); L.skip.delete(b) }
     const nearB = nearList(L.near ||= nearCache(), n)
     if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }
@@ -2384,7 +2389,7 @@ function PlantVisibility(){
   return null
 }
 function HorizonCull() {
-  const inkEntries = useMemo(() => new WeakMap(), [])
+  const lists = useMemo(horizonLists, [])
   const detail = useMemo(orbitDetail, [])
   const last = useRef({})
   useEffect(() => {
@@ -2397,7 +2402,7 @@ function HorizonCull() {
     }
   }, [detail])
   const occluded = useMemo(() => new WeakSet(), [])
-  const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), list = useRef(null), hulls = useRef(null), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
+  const camera = useThree(s => s.camera), gl = useThree(s => s.gl), n = useRef(0), _w = useMemo(() => new THREE.Vector3(), []), _p = useMemo(() => new THREE.Vector3(), []), _o = useMemo(() => new THREE.Vector3(), []), _tc = useMemo(() => new THREE.Vector3(), []), _m = useMemo(() => new THREE.Matrix3(), [])
   useFrame(() => {
     // Rig runs after this pass. Refresh once its outdoor snap has landed.
     const exit = HOME.exitFrame
@@ -2415,7 +2420,7 @@ function HorizonCull() {
     const stages = Object.keys(BOOT.done).length
     const rebuild = listsStale(last.current, stages, n.current, switched)
     last.current.orbit = orbit
-    if (!list.current || rebuild) { list.current = []; pl.traverse(o => { if ((o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry && o !== pl) list.current.push(o) }) }
+    if (rebuild) lists.refresh(pl)
     _o.setFromMatrixPosition(pl.matrixWorld); const camD = camera.position.distanceTo(_o)
     const lim = -Math.min(0.42, 4.5 / camD) // looser when close
     _tc.copy(camera.position).sub(_o).normalize()
@@ -2425,20 +2430,18 @@ function HorizonCull() {
     const core = R - 1 // below the sea bed, with slack for the four-frame culling interval
     const orbitPropRadiusPx = TOUCH ? 1 : 2
     const subK = VIEW.mode === 'orbit' ? gl.domElement.clientHeight / (2 * orbitPropRadiusPx * Math.tan(camera.fov * Math.PI / 360)) : 0
-    for (const o of list.current) {
-      _p.setFromMatrixPosition(o.matrixWorld); const r = _p.distanceTo(_o)
-      if (occluded.delete(o)) o.layers.enable(0)
+    for (const o of lists.meshes) {
+      let hidden = false
       if (tight && o.isMesh && !o.morphTargetInfluences) {
         const geom = o.geometry
         if (!geom.boundingSphere) geom.computeBoundingSphere()
         const sphere = geom.boundingSphere
         const v = _w.copy(sphere.center).applyMatrix4(o.matrixWorld).sub(_o)
-        if (behindGlobe(v, sphere.radius * o.matrixWorld.getMaxScaleOnAxis() + .18, _tc, camD, core)) {
-          if (o.layers.isEnabled(0)) occluded.add(o)
-          o.layers.disable(0)
-          continue
-        }
+        hidden = behindGlobe(v, sphere.radius * o.matrixWorld.getMaxScaleOnAxis() + .18, _tc, camD, core)
       }
+      setOccluded(o, occluded, hidden)
+      if (hidden) continue
+      _p.setFromMatrixPosition(o.matrixWorld); const r = _p.distanceTo(_o)
       if (orbit) detail.reduce(o)
       if (r < R * 0.6) continue // skip big/central stuff (planet, sky)
       let sub = false
@@ -2449,13 +2452,22 @@ function HorizonCull() {
     // clustered instance batches: hide only when the whole cluster (centre + angular radius) is past the same horizon
     // Cluster radii already account for objects protruding above R.
     const limA = tight && camD > core ? Math.min(Math.acos(lim), Math.acos(core/camD) + Math.acos(core/R)) : Math.acos(lim)
+    let parent = null
     for (const h of HCL) {
       const par = h.mesh.parent; if (!par) continue
-      _p.copy(h.c).applyMatrix3(_m.setFromMatrix4(par.matrixWorld)).normalize()
+      // The inactive set has no distance decision to make. Keep both its
+      // lower tiers and its companion ink in sync on every camera switch.
+      if (!h.always && !!h.orbit !== orbit) {
+        h.mesh.layers.disable(0)
+        if (!h.orbit) { h.lo?.layers.disable(0); h.lo2?.layers.disable(0); hullMirror(h) }
+        continue
+      }
+      if (par !== parent) { parent = par; _m.setFromMatrix4(par.matrixWorld) }
+      _p.copy(h.c).applyMatrix3(_m).normalize()
       const hide = Math.acos(Math.max(-1, Math.min(1, _p.dot(_tc)))) - h.rad > limA
       if (h.always) { if (hide) h.mesh.layers.disable(0); else h.mesh.layers.enable(0); hullMirror(h); continue }
-      if (h.orbit) { if (hide || VIEW.mode !== 'orbit') h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
-      if (VIEW.mode === 'orbit') { h.mesh.layers.disable(0); h.lo && h.lo.layers.disable(0); h.lo2 && h.lo2.layers.disable(0); hullMirror(h); continue }
+      if (h.orbit) { if (hide) h.mesh.layers.disable(0); else h.mesh.layers.enable(0); continue }
+      if (hide) { h.mesh.layers.disable(0); h.lo?.layers.disable(0); h.lo2?.layers.disable(0); hullMirror(h); continue }
       // LOD: cluster whose nearest edge is farther than LOD_D from the camera draws its low-poly twin
       // The horizon allowance includes canopy height above the globe. It is not
       // the physical extent of the batch. Use its measured sphere for forest LOD.
@@ -2465,27 +2477,15 @@ function HorizonCull() {
       // Small ground plants share a broad cluster. Pick its tier by the closest
       // visible plant, rather than a sphere that also encloses the opposite slope.
       const nearLimit = inGrove && h.foliage && !h.mesh.castShadow ? LOD_D * .78 : LOD_D
-      const far = !!h.lo && (VIEW.mode === 'orbit' || dd > nearLimit), far2 = far && !!h.lo2 && (VIEW.mode === 'orbit' || dd > LOD_D2)
-      if (hide || far) h.mesh.layers.disable(0); else h.mesh.layers.enable(0)
-      if (h.lo) { if (hide || !far || far2) h.lo.layers.disable(0); else h.lo.layers.enable(0) }
-      if (h.lo2) { if (hide || !far2) h.lo2.layers.disable(0); else h.lo2.layers.enable(0) }
+      const far = !!h.lo && dd > nearLimit, far2 = far && !!h.lo2 && dd > LOD_D2
+      if (far) h.mesh.layers.disable(0); else h.mesh.layers.enable(0)
+      if (h.lo) { if (!far || far2) h.lo.layers.disable(0); else h.lo.layers.enable(0) }
+      if (h.lo2) { if (!far2) h.lo2.layers.disable(0); else h.lo2.layers.enable(0) }
       hullMirror(h)
     }
     // ink hulls: thin out by projected line width (material.visible, so object.visible/layers owned by other code are untouched) and drop once under ~0.5px (fade, not pop)
-    if (!hulls.current || rebuild) {
-      hulls.current = []
-      pl.parent.parent.traverse(o => {
-        const entry = inkFadeEntry(o)
-        if (!entry) return
-        // Rebuilding while faded must not become the new full line weight.
-        const prior = inkEntries.get(o)
-        if (!entry.shared && prior?.cur === entry.base) entry.base = prior.base
-        inkEntries.set(o, entry)
-        hulls.current.push(entry)
-      })
-    }
     const pxK = gl.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); INK_K.value = pxK
-    for (const h of hulls.current) { if (h.shared) { cullCharacterInk(h, h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))); continue }
+    for (const h of lists.ink) { if (h.shared) { cullCharacterInk(h, h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))); continue }
       const u = h.o.material.uniforms.thickness
       if (u.value > 1e-6 && Math.abs(u.value - h.base) > 1e-6 && u.value !== h.cur) h.base = u.value // React re-applied the prop
       const px = h.base * pxK / Math.max(0.01, _w.setFromMatrixPosition(h.p.matrixWorld).distanceTo(camera.position))
@@ -2710,6 +2710,8 @@ function WorldMemory() {
     input.speed = HOME.inside ? 0 : P.move
     input.target = HOME.inside ? null : P.target
     input.trainTo = ride?.riding ? ride.to : null
+    const rail = ride?.riding && window.__sc
+    input.trainNext = rail?.service && rail.stations?.length ? rail.stations[(rail.service.leg + 1) % rail.stations.length]?.id : null
     input.sailing = P.sailing
     input.overview = VIEW.mode !== 'follow'
     input.lock = HOME.busy || HOME.iris || HOME.exitFrame || window.__sc?.PH?.on

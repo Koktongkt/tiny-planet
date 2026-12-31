@@ -1,6 +1,7 @@
 // Review only. Catalogue keys are never written to inventory here.
 import {Shape,ExtrudeGeometry,Box3,CylinderGeometry,Vector3,LatheGeometry,Vector2,SplineCurve,Matrix4,TubeGeometry,CatmullRomCurve3,BufferGeometry,Float32BufferAttribute} from 'three'
-import {Builder,mkOutline} from '../props/kit.js'
+import {Builder,mkOutline,SHADOW} from '../props/kit.js'
+import {indexPaintedBatch} from '../memory/paintedBatch.js'
 const {PI,sin,cos}=Math, tau=PI*2
 const leaf='#669842',lime='#aacb54',fir='#306b56',cream='#ffedbf',snow='#fff9e9',gold='#f8b439',bark='#8e5237',tan='#cc8c51',rose='#ed726a',pink='#ffb2ba',sky='#74cacc',navy='#355584',violet='#9674cc',ink='#50352e'
 const rim=mkOutline(.0016,'#4a3a35')
@@ -611,11 +612,20 @@ function patch(t,entry){
  })
 }
 const span={mushroom:75,flower:99,shell:77,wood:126,crystal:80,rice:114}
-export function fieldAsset(id,site=false){
- const e=fields[id],k=new Builder({},{lo:true}),t=paint(k)
+// Retain indices through painting, then restore the exact first-use ordering
+// of the flat builder for rendering and orbit. Shadow quads are already indexed.
+export function bakeField(k,outlineMaterial){
+ const g=k.bake(null,{shadow:false,outlineMaterial})
+ if(k.keepIndices)for(const m of g.children)if(m.material!==SHADOW)indexPaintedBatch(m.geometry,true)
+ return g
+}
+export function fieldAsset(id,site=false,compact=false){
+ // Each side of the eggshell uses a subset of its source points. The original
+ // paint bounds must exclude unused points on the opposite side.
+ const e=fields[id],k=new Builder({},{lo:true,keepIndices:compact&&id!=='eggshell'}),t=paint(k)
  if(site)patch(t,e)
  else e.draw(t)
- const g=k.bake(null,{shadow:false,outlineMaterial:rim})
+ const g=bakeField(k,rim)
  const b=new Box3().setFromObject(g),v=b.getSize(new Vector3())
  if(!Number.isFinite(v.length())||!v.length())throw Error('Invalid find '+id)
  const factor=site?1:span[e.pose]/Math.max(v.x,v.y,v.z)

@@ -3,6 +3,15 @@
 
 // quick pickups from the ground get the light weight (gold outline + an occasional chip); the rest the head bubble
 const FULL_SPOTS = new Set(['wool', 'fish', 'water'])
+
+// Only an in-range seat needs a live occupancy check. The seated player
+// bypasses this filter so standing up is always possible.
+export function canApproachSeat(n, distance, reach, villagers) {
+  if (distance >= reach) return false
+  if (villagers) for (const npc of villagers) if (npc.quayBench === n) return false
+  return true
+}
+
 export function promptWeight(n) {
   if (!n) return 'full'
   if (n.kind === 'spot') return n.spot && !n.spot.water && !FULL_SPOTS.has(n.spot.item) ? 'light' : 'full'
