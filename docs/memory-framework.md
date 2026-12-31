@@ -288,6 +288,16 @@ outside the sample. Compare movement and draw counts as well as timing. Use `--f
 for 180 frames per leg (the default). A page error, lost context, missing frame, empty render
 or stationary leg invalidates the run.
 
+Add `--revisit` to both runs to append Forest, Grove and Forest again. The same
+settling period applies to every leg. During measured frames the script also
+records each synchronous `navRoute` call, including obstacle selection. Inspect
+`routing.slowest` and the matching raw `paths` alongside field work and frame
+times. These durations are already included in the frame. The hook records
+only the mover category, obstacle and waypoint counts and elapsed milliseconds.
+The router keeps at most 1 MiB of projection data per search and discards it
+when the search returns. Check [route parity](blocking-framework.md#route-calculations)
+before interpreting a speedup.
+
 - Compare the median, 95th and 99th percentiles, worst frame and counts over 50 ms.
   `busyMs` measures the mobile world update and submission. `frameMs` covers intervals
   between rendered animation callbacks. SwiftShader timings describe the test host only.

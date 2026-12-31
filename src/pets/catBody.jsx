@@ -68,6 +68,11 @@ export function CatBody({ c, set, legs }) {
 
 // ---------- tail: a smooth tube along the rig's tail chain (markers t0..tN-1), rebuilt each frame ----------
 const NS = 36, NR = 10
+// Every ring has the same angles, including the duplicated seam.
+const ring = Array.from({ length: NR + 1 }, (_, j) => {
+  const a = j / NR * Math.PI * 2
+  return { ca: Math.cos(a), sa: Math.sin(a) }
+})
 const TAIL_GLSL = `float u = vCol.r, w = fwidth(u)*1.4 + 1e-4, ring = 0.;
   for (int k = 0; k < 3; k++) { float c0 = 0.24 + 0.2*float(k); ring = max(ring, smoothstep(c0 - w, c0 + w, u)*(1. - smoothstep(c0 + .1 - w, c0 + .1 + w, u))); }
   ring = max(ring, smoothstep(.82 - w, .82 + w, u)); // three wide dark rings and a dark tip
@@ -87,14 +92,22 @@ export function CatTail({ c, R }) {
   useFrame(() => { const A = anchor.current; if (!A) return; A.updateWorldMatrix(true, false)
     const inv = _inv.copy(A.matrixWorld).invert(), n = c.tail.n
     pts[0].set(0, 0, 0)
-    for (let i = 0; i < n; i++) { const g = R.current['t' + i]; if (!g) return; g.updateWorldMatrix(true, false); pts[i + 1].set(0, 0, -c.tail.seg).applyMatrix4(g.matrixWorld).applyMatrix4(inv) }
+    // The anchor and first joint are siblings. Walk the chain in parent order.
+    let parent = A.parent
+    for (let i = 0; i < n; i++) {
+      const g = R.current['t' + i]; if (!g) return
+      g.updateWorldMatrix(g.parent !== parent, false)
+      parent = g
+      pts[i + 1].set(0, 0, -c.tail.seg).applyMatrix4(g.matrixWorld).applyMatrix4(inv)
+    }
     pts[n + 1].copy(pts[n]).sub(pts[n - 1]).multiplyScalar(0.35).add(pts[n]) // a little past the last joint, for the rounded tip
     const P = geo.attributes.position.array, N = geo.attributes.normal.array, r0 = c.tail.r
     _n.set(1, 0, 0)
-    for (let i = 0; i <= NS; i++) { const u = i / NS; curve.getPointAt(u, _v); curve.getTangentAt(u, _t)
+    for (let i = 0; i <= NS; i++) { const u = i / NS, t = curve.getUtoTmapping(u)
+      curve.getPoint(t, _v); curve.getTangent(t, _t)
       _b.crossVectors(_t, _n).normalize(); _n.crossVectors(_b, _t).normalize() // parallel-transported frame
       const rr = r0 * (1 - 0.18 * u) * (u > 0.9 ? Math.sqrt(Math.max(0, 1 - ((u - 0.9) / 0.1) ** 2)) : 1)
-      for (let j = 0; j <= NR; j++) { const a = j / NR * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = (i * (NR + 1) + j) * 3
+      for (let j = 0; j <= NR; j++) { const { ca, sa } = ring[j], k = (i * (NR + 1) + j) * 3
         const nx = _n.x * ca + _b.x * sa, ny = _n.y * ca + _b.y * sa, nz = _n.z * ca + _b.z * sa
         P[k] = _v.x + nx * rr; P[k + 1] = _v.y + ny * rr; P[k + 2] = _v.z + nz * rr; N[k] = nx; N[k + 1] = ny; N[k + 2] = nz } }
     geo.attributes.position.needsUpdate = true; geo.attributes.normal.needsUpdate = true })

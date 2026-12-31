@@ -5,6 +5,12 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium, devices } from 'playwright'
 
+export function walkingLegs(revisit) {
+  const legs = ['home', 'terraces', 'grove', 'forest', 'harbour']
+  if (revisit) legs.push('forest', 'grove', 'forest')
+  return legs
+}
+
 export function distribution(values, timing = true) {
   assert.ok(values.length && values.every(n => Number.isFinite(n) && n >= 0))
   const a = [...values].sort((x, y) => x - y)
@@ -35,6 +41,11 @@ export function summarize(rows, cpu) {
     calls: distribution(rows.map(r => r.calls), false), triangles: distribution(rows.map(r => r.tris), false),
   }
   if (rows.some(r => r.field)) summary.field = fieldWork(rows)
+  const paths = rows.flatMap(r => r.paths || [])
+  if (paths.length) summary.routing = {
+    count: paths.length, ms: distribution(paths.map(p => p.ms)),
+    slowest: paths.reduce((a, b) => a.ms >= b.ms ? a : b),
+  }
   if (!cpu) summary.frameMs = distribution(rows.map(r => r.interval))
   return summary
 }
@@ -57,7 +68,7 @@ function cpuOnly() {
   })
 }
 
-async function walk({ frames, cpu }) {
+async function walk({ frames, cpu, legs, revisit }) {
   const w = window, p = w.__player, pace = w.__pace, gl = w.__scene.__r3f.root.getState().gl
   const step = () => new Promise(resolve => requestAnimationFrame(resolve))
   async function next(i) {
@@ -69,7 +80,7 @@ async function walk({ frames, cpu }) {
   const start = p.n.clone(), facing = p.fwd.clone()
   const rows = [], routes = []
   w.__walkReplay = cpu
-  for (const name of ['home', 'terraces', 'grove', 'forest', 'harbour']) {
+  for (const name of legs) {
     if (name === 'home') {
       p.n.copy(start)
       p.fwd.copy(facing)
@@ -87,7 +98,9 @@ async function walk({ frames, cpu }) {
     w.__snap = false
     const origin = p.n.clone(), first = rows.length, before = w.__residencySnapshot()
     let t = await next(pace.renders), busy = pace.busyMs
-    const events = []
+    const events = [], paths = []
+    if (revisit) w.__walkRouteWork = (who, obstacles, waypoints, ms) =>
+      paths.push({ who, obstacles, waypoints, ms })
     w.__walkFieldWork = (item, phase, elapsedMs, built) =>
       events.push({ item, phase, ms: +elapsedMs.toFixed(2), built })
     try {
@@ -99,12 +112,14 @@ async function walk({ frames, cpu }) {
         if (!calls || !triangles) throw Error('Empty scene at ' + name)
         rows.push({ busy: pace.busyMs - busy, interval: now - t, calls, tris: triangles,
           heapMiB: performance.memory.usedJSHeapSize / 1048576,
+          ...(paths.length ? { paths: paths.splice(0) } : {}),
           ...(events.length ? { field: events.splice(0) } : {}) })
         t = now
         busy = pace.busyMs
       }
     } finally {
       delete w.__walkFieldWork
+      if (revisit) delete w.__walkRouteWork
       w.__keys.w = w.__keys.d = false
     }
     const end = w.__residencySnapshot()
@@ -118,9 +133,11 @@ async function walk({ frames, cpu }) {
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     cpu: { type: 'boolean', default: false }, frames: { type: 'string', default: '180' },
+    revisit: { type: 'boolean', default: false },
     out: { type: 'string', default: 'walking.json' },
   } })
   const frames = Number(values.frames), cpu = values.cpu
+  const revisit = values.revisit, legs = walkingLegs(revisit)
   assert.ok(Number.isSafeInteger(frames) && frames >= 12 && frames <= 1800 && positionals.length <= 1)
   const url = new URL('?enter&nosave&t=day&out&at=home&memory', positionals[0] || 'http://127.0.0.1:4173/')
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined,
@@ -142,9 +159,9 @@ async function main() {
     const beforeMiB = await kept()
     let timer
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Error('Walking benchmark stalled')), 120000 + frames * 5 * 10000)
+      timer = setTimeout(() => reject(Error('Walking benchmark stalled')), 120000 + frames * legs.length * 10000)
     })
-    const { rows, routes } = await Promise.race([page.evaluate(walk, { frames, cpu }), timeout])
+    const { rows, routes } = await Promise.race([page.evaluate(walk, { frames, cpu, legs, revisit }), timeout])
       .finally(() => clearTimeout(timer))
     const afterMiB = await kept()
     assert.deepEqual(errors, [])

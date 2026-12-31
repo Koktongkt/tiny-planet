@@ -38,7 +38,7 @@ import {farmRoute} from './npc/farmRoute.js'
 import {bankLift as paddyBankLift} from './world/paddyInspections.js'
 import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/riceCycle.js'
 import {hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
-import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
+import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, walkingClearance, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { outdoorFrameComplete } from './home/exitFrame.js'
@@ -1175,7 +1175,12 @@ function Walker({ w, i }) {
     // never inside anything solid (world/blockers.js, docs/blocking-framework.md): routes go round blockers, and this
     // pushes every step back out to the rim, the same rule that stops her. The goal's own blockers (a seat) are used.
     // (and the ones they are stepping out of when they set off: a seat they got up from stays theirs until they're off it)
-    if (goalN !== L.skipN) { L.skipN = goalN; L.skip = new Set([...(goalN ? usedBy(goalN, { who: 'villager' }) : []), ...(npc.n ? usedBy(npc.n, { who: 'villager' }) : [])]); L.leaving = npc.n ? usedBy(npc.n, { who: 'villager' }) : null; if (goalN) for (const b of usedBy(goalN, { who: 'villager' })) L.leaving?.delete(b) }
+    if (goalN !== L.skipN) {
+      const clearance = walkingClearance(goalN, npc.n)
+      L.skipN = goalN
+      L.skip = clearance.skip
+      L.leaving = clearance.leaving
+    }
     if (L.leaving?.size) for (const b of L.leaving) if (blockerDepth(b, n) <= 0) { L.leaving.delete(b); L.skip.delete(b) }
     const nearB = nearList(L.near ||= nearCache(), n)
     if (FOOT) { const b = insideBlocker(n, { list: nearB, skip: L.skip, who: 'villager' }); if (b) footPush(npc, b, blockerDepth(b, n), act, per) }

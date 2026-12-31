@@ -2,7 +2,21 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BackSide, Group, Mesh, Points, Scene, ShaderMaterial, SkinnedMesh, InstancedMesh } from 'three'
 import { horizonLists, inkFadeEntry, listsStale, meshesReleased, setOccluded } from '../../src/hull.js'
-import { distribution, summarize } from '../perf/walking.mjs'
+import { distribution, summarize, walkingLegs } from '../perf/walking.mjs'
+
+test('revisits preserve the original legs and report multiple paths within one frame', () => {
+  const original = ['home', 'terraces', 'grove', 'forest', 'harbour']
+  assert.deepEqual(walkingLegs(true), [...original, 'forest', 'grove', 'forest'])
+  assert.deepEqual(walkingLegs(false), original)
+  const row = { busy: 75, interval: 80, heapMiB: 340, calls: 250, tris: 1000000 }
+  const slow = { who: 'villager', obstacles: 102, waypoints: 6, ms: 61 }
+  const rows = [row, { ...row, paths: [{ ...slow, ms: 4 }, slow] }, row]
+  assert.deepEqual(summarize(rows, true).routing, {
+    count: 2, ms: { p50: 4, p95: 61, p99: 61, worst: 61, over50: 1 }, slowest: slow,
+  })
+  assert.equal(summarize([row], false).routing, undefined)
+  assert.equal(summarize(rows, false).frameMs.worst, 80)
+})
 
 test('preserve single-frame stalls and distinguish simulated time from rendered intervals', () => {
   const values = Array.from({ length: 100 }, (_, i) => i + 1)

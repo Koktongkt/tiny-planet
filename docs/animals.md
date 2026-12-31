@@ -10,6 +10,11 @@ Codex uses the root project instructions. Claude Code imports those instructions
 
 Use [the catalogue](../src/animals/catalogue.js) for discovery and [the shared profiles](../src/animals/profiles.js) for runtime dimensions, colours and contact radii. Keep the catalogue in tooling and tests. Import only the specific runtime data or function a scene needs. This keeps descriptions, model dependencies and the full fishing table out of unrelated bundles.
 
+For [cat tails](../src/pets/catBody.jsx), refresh the anchor and then each joint
+in parent order every frame. Refresh ancestors when a joint has a different
+parent. Only the fixed ring angles are shared across frames. Check both Mochi
+and Kinako for the same curve, seam, normals and coat markings in motion.
+
 ## The ten phases
 
 | Phase | What to do | Verify |

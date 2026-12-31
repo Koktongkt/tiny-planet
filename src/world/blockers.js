@@ -104,6 +104,19 @@ export function usedBy(spot, { list = BLOCKERS, who = null } = {}) {
   return new Set(list.filter(b => b.usable && stops(b, who) && depth(b, spot) > 0))
 }
 
+// On a goal change, collect usable scenery at both ends in a single pass.
+// Only origin-exclusive blockers expire as the villager steps out of them.
+export function walkingClearance(goal, from, list = BLOCKERS) {
+  const skip = new Set(), leaving = from ? new Set() : null
+  for (const b of list) {
+    if (!b.usable || !stops(b, 'villager')) continue
+    if (goal && depth(b, goal) > 0) skip.add(b)
+    else if (from && depth(b, from) > 0) leaving.add(b)
+  }
+  if (leaving) for (const b of leaving) skip.add(b)
+  return { skip, leaving }
+}
+
 /** a pacer's line (centre n, unit tangent tan, range world units each way): the longest clear stretch of it round the
  *  centre, short of every blocker by `clear`. Returns { n, range } (n moves when the centre itself is blocked). */
 export function clearPaceLine(n, tan, range, { list = BLOCKERS, who = 'villager', clear = 0.03 } = {}) {
@@ -130,11 +143,16 @@ const asBox = b => isBox(b) ? b : (b._box ||= (() => {
 
 /** waypoints from a to b round every blocker near the straight line (the last one is b). skip: blockers being used */
 export function navRoute(a, b, { list = BLOCKERS, skip = null, who = null, extra = [] } = {}) {
+  const record = typeof window !== 'undefined' && window.__walkRouteWork
+  const start = record && performance.now()
   const span = a.angleTo(b)
   // (a blocker whose routing box holds either end can't be routed round from there: the push-out deals with it)
   const near = list.filter(o => !skip?.has(o) && stops(o, who) && o.n.angleTo(a) + o.n.angleTo(b) < span + 2 * (reach(o) + 0.6) / R &&
     depth(asBox(o), a, 0.05) <= 0 && depth(asBox(o), b, 0.05) <= 0)
-  return route(a, b, [...extra, ...near.map(asBox)])
+  const boxes = [...extra, ...near.map(asBox)]
+  const path = route(a, b, boxes)
+  if (record) record(who, boxes.length, path.length, performance.now() - start)
+  return path
 }
 
 /** does the straight leg a->b pass through a blocker? (sampled every ~2 cm; for audits and tests) */

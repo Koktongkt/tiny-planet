@@ -32,6 +32,18 @@ Code: `src/world/blockers.js` (the list and the maths), registered in `src/App.j
 The daybook walkers (Sota and Ren, `docs/characters/daybook.md`) list every stop in `plan`, so the audits check them. Ren's
 easel is a moving actor while it stands, not a blocker.
 
+## Route calculations
+
+On a goal change, `walkingClearance` scans usable scenery once. A seat shared by the
+origin and destination stays usable. Remove an origin-only exemption as soon as
+the villager steps clear, including the first step after a conversation.
+
+The [router](../src/npc/route.js) projects each candidate corner onto each obstacle
+in double precision for one search. Above 1 MiB of projections it computes them on
+demand. Keep the original corner order, strict distance comparison, slab boundaries
+and clearance. Recalculate on the next search because nearby actors can move.
+Run `node --test tests/unit/{blockers,route-projection}.test.mjs` and the live audit below.
+
 ## Player movement at a solid edge
 
 [Player walking](../src/world/playerWalk.js) checks the requested step against nearby player blockers,

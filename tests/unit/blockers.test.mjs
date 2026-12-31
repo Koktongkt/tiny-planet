@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as THREE from 'three'
 import { R } from '../../src/world.js'
-import { BLOCKERS, addBlockers, clearBlockers, depth, insideBlocker, pushOut, navRoute, legBlocked, usedBy, clearPaceLine } from '../../src/world/blockers.js'
+import { BLOCKERS, addBlockers, clearBlockers, depth, insideBlocker, pushOut, navRoute, legBlocked, usedBy, walkingClearance, clearPaceLine } from '../../src/world/blockers.js'
 
 // a little patch of ground: c is its centre, e1/e2 its east/north (world units via at(x, y))
 const c = new THREE.Vector3(0.2, 0.9, 0.35).normalize()
@@ -17,6 +17,21 @@ function fresh() {
   addBlockers('deck', [{ n: at(-1.2, 0), fwd: e2.clone(), hw: 0.4, hd: 0.3 }], { usable: true })
   addBlockers('pond', [{ n: at(0, -6), r: 1 / R }]) // far away
 }
+
+test('changing goals keeps overlapping seats usable and releases only those left behind', () => {
+  const seat = x => ({ n: at(x, 0), r: .25 / R, usable: true })
+  const list = [seat(-.2), seat(0), { ...seat(.2), who: ['villager'] },
+    { ...seat(0), who: ['pet'] }, { ...seat(.2), usable: false }]
+  const used = p => p ? usedBy(p, { who: 'villager', list }) : new Set()
+  for (const from of [null, at(-.2, 0), c]) for (const goal of [null, at(.2, 0), from]) {
+    const dest = used(goal), origin = used(from)
+    const { skip, leaving } = walkingClearance(goal, from, list)
+    assert.deepEqual([...skip], [...new Set([...dest, ...origin])])
+    assert.deepEqual(leaving && [...leaving], from && [...origin].filter(b => !dest.has(b)))
+    if (leaving) for (const b of leaving) skip.delete(b)
+    assert.deepEqual([...skip], [...dest])
+  }
+})
 
 test('depth: circles and boxes, and a box does not reach round the planet', () => {
   fresh()
