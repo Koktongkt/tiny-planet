@@ -143,3 +143,15 @@ test('an hour, a night in between, and one thing out of several', () => {
   assert.deepEqual(finish(s, 'a', def, 0, { stripe: 'moonleaf' }, 'moonleaf'), { chapter: true, over: true })
   assert.deepEqual(s.inv, { moonleaf: 1 })
 })
+
+test('a story she has not begun is told apart from one she is in the middle of', () => {
+  const s = save(), key = cards[0].who
+  assert.equal(ask(s, key).fresh, true)
+  postpone(s, cards[0].id); s.day++
+  assert.equal(ask(s, key).fresh, true, 'after "Not today" it is still new')
+  const story = [{ id: 'a', who: 'x', title: 'A', from: {} }], two = { chapters: [{ title: '1', steps: [{ with: 'x' }, { with: 'x' }] }, { title: '2', steps: [{ with: 'x' }] }] }
+  const t = save(), next = () => talkFor(t, story, { a: two }, 'x', ctx())
+  assert.equal(next().fresh, true)
+  finish(t, 'a', two, 0); assert.equal(next().fresh, false, 'halfway through a chapter')
+  finish(t, 'a', two, 0); t.day++; assert.equal(next().fresh, false, 'a later chapter is not a new story')
+})

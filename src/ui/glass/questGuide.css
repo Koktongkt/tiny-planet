@@ -40,3 +40,4 @@ html.tp-touch .slip .qg-title b{display:-webkit-box;-webkit-box-orient:vertical;
 html.tp-touch .g-quest li{font-size:15px}
 html.tp-touch .g-quest .qg-next{min-height:44px;margin:-4px -8px -5px auto;padding:0 15px;border-radius:22px}
 html.tp-touch:has(.tk-talking) .g-quest{display:none}
+html.tp-touch:has(.tp-toast) .g-quest{opacity:0;pointer-events:none;transition:opacity .15s} /* news passes over the same corner */

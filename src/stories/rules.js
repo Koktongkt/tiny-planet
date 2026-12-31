@@ -50,13 +50,13 @@ export function fits({ when = {} }, ctx) {
   return !when.near || ctx.near(when.near)
 }
 
-/** every step she could do this minute: [{ id, card, def, ch, n, step }] */
+/** every step she could do this minute: [{ id, card, def, ch, n, step, fresh }]; `fresh`: she has not begun this story yet */
 export function ready(s, cards, defs, ctx) {
   const out = []
   for (const card of offered(s, cards)) {
     const def = defs[card.id], e = entryOf(s, card.id)
     if (!def || over(def, e) || today(s, card, def, e, ctx)) continue
-    for (const { step, n } of openSteps(def, e)) if (!lacks(s, step).length) out.push({ id: card.id, card, def, ch: e.ch, n, step })
+    for (const { step, n } of openSteps(def, e)) if (!lacks(s, step).length) out.push({ id: card.id, card, def, ch: e.ch, n, step, fresh: !begun(e) })
   }
   return out
 }

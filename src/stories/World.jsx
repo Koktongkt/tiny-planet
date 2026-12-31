@@ -16,10 +16,12 @@ import { enableOutdoorShadows } from '../world/outdoorLight.js'
 const MOST = 4, FAR = 9 // signs at once; world units
 const at = new THREE.Vector3(), up = new THREE.Vector3(), eye = new THREE.Vector3(), look = new THREE.Vector3(), side = new THREE.Vector3(), m = new THREE.Matrix4(), inv = new THREE.Matrix4()
 
-/** The sign over a head. It rests while she talks with them, and while they are indoors. */
+/** The sign over a head: an exclamation bubble for a new story, a thought for one under way. It rests while she talks with them,
+ *  and while they are indoors. */
 function Signs() {
-  const root = useRef(), camera = useThree(s => s.camera), [kind, setKind] = useState('cloud'); window.__setSign = setKind
-  const signs = useMemo(() => { const one = makeSign(kind); return Array.from({ length: MOST }, () => { const o = one.clone(); o.visible = false; o.matrixAutoUpdate = false; return o }) }, [kind]) // one set of shapes for all of them
+  const root = useRef(), camera = useThree(s => s.camera)
+  const signs = useMemo(() => { const looks = [makeSign('fresh'), makeSign('cloud')] // one set of shapes for all of them
+    return Array.from({ length: MOST }, () => { const o = new THREE.Group(); o.add(...looks.map(x => x.clone())); o.visible = false; o.matrixAutoUpdate = false; return o }) }, [])
   useEffect(() => () => signs[0].traverse(o => o.geometry?.dispose()), [signs])
   const who = useRef([]), clock = useRef(0), grow = useRef(new Map())
   useFrame((_, dt) => {
@@ -27,11 +29,13 @@ function Signs() {
     if (VIEW.mode !== 'follow' || HOME.inside || HOME.alt || G.ui.panel) { for (const o of signs) o.visible = false; return }
     if (!who.current.next || t > who.current.next) { // who has something is asked twice a second
       const P = window.__player, all = TALK.keeper?.ready ? [...NPCS, ...TALK.locals, TALK.keeper] : [...NPCS, ...TALK.locals]
-      who.current = all.filter(o => o.ready && o.obj?.visible && o.n && P.n.angleTo(o.n) * 10.4 < FAR && waiting(o)).slice(0, MOST); who.current.next = t + .5
+      const near = all.filter(o => o.ready && o.obj?.visible && o.n && P.n.angleTo(o.n) * 10.4 < FAR)
+      who.current = near.map(npc => ({ npc, has: waiting(npc) })).filter(x => x.has).slice(0, MOST); who.current.next = t + .5
     }
     inv.copy(root.current.matrixWorld).invert(); camera.getWorldPosition(eye).applyMatrix4(inv)
     signs.forEach((o, i) => {
-      const npc = who.current[i]; o.visible = !!npc; if (!npc) return
+      const it = who.current[i]; o.visible = !!it; if (!it) return
+      const { npc, has } = it; o.children[0].visible = has.fresh; o.children[1].visible = !has.fresh
       const talking = TALK.open === npc, k0 = grow.current.get(npc.key) || 0, k = k0 + ((talking ? 0 : 1) - k0) * Math.min(1, dt * 7); grow.current.set(npc.key, k)
       if (k < .02) { o.visible = false; return }
       npc.obj.getWorldPosition(at).applyMatrix4(inv); up.copy(at).normalize()
