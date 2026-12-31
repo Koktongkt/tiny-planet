@@ -40,6 +40,18 @@ test('it says when, if now is not the time', () => {
   assert.equal(one({ ch: 3 }, { hearts: () => 2 }).wait, 'In the morning')
   assert.equal(one({ ch: 0, got: [0] }, { stage: 'stroll' }).wait, 'When Kiko is at the bakery')
 })
+test('from too far off to see what somebody is doing, it goes by the time of day alone and shows the way', () => {
+  const far = { away: true, stage: undefined }
+  const q = one({ ch: 0, got: [0] }, far)
+  assert.deepEqual([q.wait, q.ready, q.goal], [undefined, true, [{ with: 'baker' }]])
+  assert.equal(one({ ch: 1 }, far).wait, 'In the evening')
+  assert.equal(one({ ch: 1 }, { ...far, period: 'evening' }).wait, undefined)
+})
+test('somebody who has gone indoors is waited for, and not pointed at as if she could be met', () => {
+  const q = one({ ch: 0, got: [0] }, { indoors: true })
+  assert.deepEqual([q.wait, q.ready], ['When Kiko is outside again', false])
+  assert.equal(one({ ch: 1 }, { indoors: true }).wait, 'In the evening')
+})
 test('several at once: what is left, and everybody it could be', () => {
   const q = one({ ch: 2, step: 1, got: [0] })
   assert.deepEqual(q.lines, [{ text: 'Take a slice to Ume', state: 'done' }, { text: 'Take a slice to Tanabe', state: 'now' }])

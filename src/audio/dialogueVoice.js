@@ -65,9 +65,10 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const mine = memory = { key }
     const begin = () => {
       if (memory !== mine || !enabled()) return
-      const { source, clip } = sound(key, feeling), g = mine.g = ctx.createGain()
+      const said = delivery({ emotions: [feeling], greetingPage: -1 }, 0) // the same reading a talk gives it
+      const { source, clip } = sound(key, said.feeling), g = mine.g = ctx.createGain()
       mine.source = source
-      g.gain.value = .5
+      g.gain.value = .5 * said.level
       source.connect(g); g.connect(bus)
       source.onended = () => { if (memory === mine) memory = null; source.disconnect(); g.disconnect() }
       if (clip) source.start(ctx.currentTime,clip.offset,clip.duration)

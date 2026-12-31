@@ -1,5 +1,5 @@
 // Stone bread: the grey loaf that Kiko's gran always called a mistake. How a story is written: docs/characters/village-stories.md
-const bakery = { stage: ['knead', 'sell'], place: 'at the bakery' }
+const bakery = { period: ['day', 'morning', 'evening'], stage: ['knead', 'sell'], place: 'at the bakery' }
 export default {
   keep: { what: 'A small stone loaf', end: 'Kiko’s gran made it grey on purpose. Now it’s on the counter, with a card.', say: 'laugh: And if you ever find one on your step, it’s nothing to do with me. I’m very careless.' },
   chapters: [

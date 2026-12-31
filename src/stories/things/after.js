@@ -45,7 +45,7 @@ export function forecast(kind, from) {
     rain: `Tomorrow? Rain, from about ${from} o’clock. I’ve written it down, so it has to.`,
     drizzle: 'Tomorrow? Drizzle. That’s rain that can’t make up its mind.',
     cloudy: 'Tomorrow? Clouds. But only the empty kind.',
-    breezy: 'Tomorrow? WIND. Proper wind. Hold on to your hat. Not that one, it’ll go.',
+    breezy: 'Tomorrow? WIND. Proper wind. If you’ve got a hat, hold it with both hands. One won’t do.',
     clear: 'Tomorrow? Sun. All of it. The wind’s busy round the other side.',
   }[kind]
 }

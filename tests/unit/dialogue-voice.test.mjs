@@ -235,7 +235,7 @@ test('a keepsake is silent when the sound is off, and the last one touched is th
   s.T.open=null;s.L.inside=true
   s.voice.recall('baker','laugh');s.voice.recall('grandma','soft')
   loaded.resolve();await loaded.promise;await null;await null
-  assert.deepEqual(s.plays,['grandma/soft'])
+  assert.deepEqual(s.plays,['grandma/chat'],'a soft line has no take of its own: it is an ordinary one, said quietly, as in a talk')
   s.L.muted=true;s.voice.recall('masaru','sad');await null;await null
   assert.equal(s.plays.length,1)
 })

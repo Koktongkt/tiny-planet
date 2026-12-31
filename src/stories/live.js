@@ -20,7 +20,8 @@ const S = () => G.s
 const hearts = key => S().friends.list[key]?.hearts || 0
 const a = new THREE.Vector3(), b = new THREE.Vector3()
 const near = (npc, key) => { const o = talkActor(key); return !!(npc?.obj && o?.ready && o.obj?.visible) && npc.obj.getWorldPosition(a).distanceTo(o.obj.getWorldPosition(b)) < BESIDE }
-export const about = npc => ({ period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, hearts, near: key => near(npc, key) })
+const indoors = o => !!(o?.st && (o.st.millHidden || o.st.forestHidden || o.st.quayHidden)) // the walker's own marks (App.jsx)
+export const about = npc => ({ period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
 
 /** the files of the stories that may begin or are under way */
 export function load(wanted = R.offered(S(), cards)) {
@@ -46,10 +47,10 @@ export const spots = {} // deed -> { n, place }, from the things themselves (./t
 G.whereIs = ({ with: key, deed, at }) => {
   if (deed) return spots[deed] || null
   const o = talkActor(key), p = PLACES.find(p => p.id === (at || USUAL[key]))
-  if (o?.n && o.ready !== false) return { n: o.n, place: placeOf(o.n) }
+  if (o?.n && !indoors(o)) return { n: o.n, place: placeOf(o.n) }
   return p ? { n: p.n, place: p.name } : null
 }
-const aboutKey = key => about(talkActor(key))
+const aboutKey = key => about(talkActor(key) || { away: true }) // Masaru and the bee farm two are not there at all until she is near
 G.storyGuide = T => guide(S(), cards, defs, aboutKey, T)
 G.storyPages = T => { load(cards.filter(c => told(c.id).done != null)); return pages(S(), cards, defs, aboutKey, T) } // finished ones are fetched when the journal lists them
 

@@ -7,7 +7,7 @@ const list = x => Array.isArray(x) ? x : [x], first = name => name.split(' ').at
 function waits({ with: who, when = {} }, ctx, T) {
   const late = when.period && !list(when.period).includes(ctx.period) || when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])
   const time = late && (when.hours ? TIMES.morning : TIMES[list(when.period)[0]])
-  const there = when.near && !ctx.near(when.near) ? `when ${first(T.npcName(when.near))} is there`
+  const there = ctx.away || time && ctx.indoors ? '' : ctx.indoors ? `when ${first(T.npcName(who))} is outside again` : when.near && !ctx.near(when.near) ? `when ${first(T.npcName(when.near))} is there`
     : when.stage && !list(when.stage).includes(ctx.stage) ? `when ${first(T.npcName(who))} is ${when.place}` : ''
   const text = [time, there].filter(Boolean).join(', ')
   return text ? text[0].toUpperCase() + text.slice(1) : 'Later today'

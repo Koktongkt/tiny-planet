@@ -4,7 +4,8 @@
 // card: { id, who, title, from } from ./index.js     def: { chapters: [{ title, hearts?, steps }] } from a story's own file
 // entry, in the save: { ch, step, got, day, asked, set, done? }: chapters done, steps done in this one, which of an `any`, the
 // day of the last step, the day she said not today, her choices, and the day the story ended
-// ctx: { period, stage, weather, hour, hearts(key), near(key) }
+// ctx: { period, stage, weather, hour, hearts(key), near(key), away, indoors }. The guide asks from afar: `away`: nobody can see
+// what they are doing. `indoors`: nobody can talk to them now
 export const RUNNING = 3
 const list = x => Array.isArray(x) ? x : [x]
 export const START = { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} }
@@ -45,9 +46,10 @@ export const lacks = (s, { needs = {}, oneOf }) => [
 /** the replies she can give: not a flower she hasn't got */
 export const replies = (s, step) => step.replies?.filter(r => !r.give || has(s, r.give))
 export function fits({ when = {} }, ctx) {
-  for (const k of ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
+  if (ctx.indoors) return false
+  for (const k of ctx.away ? ['period', 'weather'] : ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
   if (when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])) return false
-  return !when.near || ctx.near(when.near)
+  return !when.near || !!ctx.away || ctx.near(when.near)
 }
 
 /** every step she could do this minute: [{ id, card, def, ch, n, step, fresh }]; `fresh`: she has not begun this story yet */

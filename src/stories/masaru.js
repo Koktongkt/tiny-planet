@@ -1,5 +1,5 @@
 // The box of lost gloves, and the one candle the shop is always short of. How a story is written: docs/characters/village-stories.md
-const shop = { stage: ['counter', 'ledger', 'stock', 'wrap', 'closing'], place: 'in the shop' }
+const shop = { period: ['day', 'morning', 'evening'], stage: ['counter', 'ledger', 'stock', 'wrap', 'closing'], place: 'in the shop' }
 export default {
   keep: { what: 'The end of a candle', end: 'Every glove went home. And one candle is always put by, for somebody who can’t come now.', say: 'soft: They weren’t lost. They were only early.' },
   chapters: [
@@ -32,7 +32,7 @@ export default {
       { with: 'grandma', todo: 'Show the last glove to Fuku.',
         say: ['surprise: That’s my stitching. Round the thumb, do you see? She wore the last pair out on that till.', 'I made them the week she went to see about a boat. …Where has it been, all this time?', 'soft: Take it home to him. He’ll say it’s dust.'] }] },
     { title: 'One candle', hearts: 2, steps: [
-      { with: 'masaru', when: { ...shop, period: 'evening' }, todo: 'Take the glove home to Masaru.',
+      { with: 'masaru', when: { stage: [...shop.stage, 'break'], place: 'at the shop', period: ['evening', 'night'] }, todo: 'Take the glove home to Masaru.', // his bench by the door counts, until he shuts
         say: ['sad: It’s only dust.', 'She came for tea once a year. She bought one candle, and she always paid.', 'soft: She can’t come now. I still put one by. So we’re always one candle short, and I always count it twice.'],
         replies: [
           { act: 'Light it together', back: ['soft: …There. That’s the books straight.'] },
