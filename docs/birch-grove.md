@@ -55,7 +55,9 @@ starts and frees them when it ends.
 Follow the main bank of daisies and the smaller patch opposite it from the edge of the museum lawn.
 The corner by the fossil trench and the road stay clear. White fades into cornflower blue across the
 grove, with the strongest blue under the eastern birches. Leave the sunny gap beyond the last white
-trunk open. Ferns pick up again at the foot of the first camphors.
+trunk open. On the [walk to Heather Rocks](planting.md#open-ground-between-gathering-sites),
+the blue flowers continue on the shoulders and thin out before the first lilac. On the south walk
+ferns pick up again at the foot of the first camphors.
 
 Each curved group in [groveFlora.js](../src/world/groveFlora.js) has its own seed. The flowers use
 the meadow meshes and the low grass and ferns use the existing world batches. Check both pickup and
