@@ -1720,7 +1720,7 @@ function stepPlayer(dt) {
     easeMovement(P,go ? Math.max(.35,Math.min(1,Math.abs(go))) : 0,dt)
   }
   _prevN.copy(P.n)
-  const mul = window.__moveMul ? window.__moveMul() : (P.spd || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
+  const mul = (window.__moveMul ? window.__moveMul() : (P.spd || 1)) * (P.careful || 1) // Stage E: energy, swift and the bicycle (walking itself stays free)
   const step = (onFoot ? P.footSpeed : P.gs * speed) * mul / R * dt
   // Stop on the checked stance even on a long frame. Collision checks still run below.
   if (gathering && P.target && step >= P.n.distanceTo(P.target)) P.n.copy(P.target)

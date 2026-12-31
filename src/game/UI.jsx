@@ -7,6 +7,7 @@ import { G, subscribe, emit, setPanel, count, reset, toast } from './store.js'
 import {decorName} from './items.js'
 import { haveFor, known, owned, canCraft, craft, ITEMS, RECIPES } from './craft.js'
 import { Icon, IconDefs, withHand } from './icons.jsx'
+import { Face } from '../ui/pocket/Face.jsx'
 import { WorldPrompt } from './prompt/WorldPrompt.jsx'
 import { GAME, confirmPlace, startPlace } from './World.jsx'
 import './ui.css'
@@ -79,7 +80,7 @@ function RideChip() {
   if (!place.chip) return null
   return <button className="tp-ride g-glass" onClick={() => m.toggle()}>{!TOUCH && <span className="key">R</span>}<Icon id="bike" size={26} /><span>{place.label}</span></button>
 }
-function Toasts() { return <div className="tp-toasts">{G.ui.toasts.map(t => <div key={t.id} className="tp-toast g-glass"><Icon id={t.icon || 'leaf'} size={30} /><span>{t.text}</span></div>)}</div> }
+function Toasts() { return <div className="tp-toasts">{G.ui.toasts.map(t => <div key={t.id} className="tp-toast g-glass">{t.face ? <Face id={t.face} /> : <Icon id={t.icon || 'leaf'} size={30} />}<span>{t.text}</span></div>)}</div> }
 function Fly() {
   const [list, setList] = useState([])
   useEffect(() => { if (G.ui.fly.length) { const add = G.ui.fly; G.ui.fly = []; setList(l => [...l, ...add]); if (!q.has('pick')) add.forEach(f => setTimeout(() => setList(l => l.filter(x => x !== f)), 1100)) } })

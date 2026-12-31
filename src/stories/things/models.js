@@ -103,3 +103,26 @@ export function beetle(k) { k.ball([.011, .017, .008], [0, .02, 0], '#4f7f6a'); 
 export function acorns(k) { [9, 9, 8, 8, 7].forEach((n, r) => { for (let i = 0; i < n; i++) { const x = (i - 4) * .0148 + (r % 2) * .003, z = (r - 2) * .0165, w = Math.sin(i * 7.3 + r * 3.1); k.ball([.0056, .0078, .0056], [x, .008, z], '#c98d50', { lo: [8, 6], rot: [w * .16, 0, w * .12] }); k.ball([.0062, .0036, .0062], [x + w * .001, .0145, z], '#8a5c38', { out: false, lo: [8, 6], rot: [w * .16, 0, w * .12] }) } }) }
 /** a moth at rest: wings shut like a folded shawl. It faces up +y, its back to +z; about .03 long. */
 export function mothAtRest(k, c = '#e6d3b1', mark = '#a9835c') { for (const s of [-1, 1]) { k.ball([.0085, .0145, .0022], [s * .0052, .0125, .001], c, { rot: [0, s * .45, s * .3], lo }); k.ball([.0024, .0028, .001], [s * .0072, .0115, .0036], mark, { out: false, lo: [8, 6], rot: [0, s * .45, 0] }) } k.ball([.0032, .0075, .0034], [0, .0205, .0026], mark, { out: false, lo: [8, 6] }) }
+/** a leaf big enough to sleep under, lying down: its stalk is at 0 and it reaches along +z, about .26 long */
+export function bigLeaf(k) {
+  k.ball([.115, .014, .125], [0, .022, .14], '#7fa84f', { rot: [.05, 0, 0] }); for (const s of [-1, 1]) k.ball([.05, .012, .05], [s * .052, .022, .035], '#7fa84f', { out: false })
+  k.stick([.0045, .22], [0, .0355, .13], '#c5d58f', { rot: [PI / 2 - .05, 0, 0], out: false }); for (const s of [-1, 1]) for (const [z, l] of [[.06, .075], [.115, .085], [.17, .07]]) k.stick([.0028, l], [s * l * .42, .0345, z + l * .28], '#c5d58f', { rot: [PI / 2 - .05, s * .95, 0], order: 'YXZ', out: false })
+  k.stick([.006, .06], [0, .016, -.02], '#9aa95c', { rot: [PI / 2, 0, 0] })
+}
+/** a slab of loose bark, standing. Its foot is at 0, its back is hollow; it leans over to be looked behind. */
+export function looseBark(k) {
+  for (const [x, w, h, z, c] of [[-.036, .042, .15, -.006, '#7d5138'], [0, .05, .185, .004, '#8a5c40'], [.037, .04, .158, -.007, '#7d5138']]) k.box([w, h, .018], [x, h / 2, z], c, { r: .006, rot: [0, x * 9, 0] })
+  for (const [x, y, h] of [[-.018, .08, .1], [.016, .1, .12], [.04, .07, .07]]) k.box([.004, h, .004], [x, y, .0135 - Math.abs(x) * .16], '#5f3b29', { r: .001, out: false })
+  k.ball([.024, .009, .01], [-.02, .176, .004], '#8fae58', { out: false, lo })
+}
+/** the hollow end of a log that lies along z: it opens at +z, `r` wide. The acorns are inside, in their rows. */
+export function hollowLog(k, r = .094) {
+  const wall = new THREE.LatheGeometry([[r * .8, -.05], [r * .8, .05], [r * .93, .055], [r, .045], [r * 1.02, -.05]].map(p => new THREE.Vector2(...p)), 18)
+  k.add(wall, [0, 0, 0], '#7d5138', { rot: [PI / 2, 0, 0] }); k.ring(r * .88, r * .085, [0, 0, .051], '#d9b07c', { out: false }); k.pill([r * .82, .006], [0, 0, -.047], '#3d2a22', { rot: [PI / 2, 0, 0], out: false })
+  k.within(at(0, -r * .62, .012, .8), () => acorns(k))
+}
+/** a pot of tea in her hands */
+export function teapot(k) {
+  k.ball([.034, .028, .034], [0, .028, 0], '#8cc084'); k.pill([.018, .008], [0, .054, 0], '#a7d39c', { bevel: .4 }); k.ball(.0062, [0, .061, 0], '#8a5634', { lo })
+  k.stick([.0065, .046], [0, .036, .042], '#8cc084', { rot: [.75, 0, 0] }); k.ring(.021, .0048, [0, .034, -.038], '#8a5634', { rot: [0, PI / 2, 0] })
+}

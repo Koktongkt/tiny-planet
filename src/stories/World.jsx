@@ -6,13 +6,16 @@ import { NPCS, TALK } from '../talk/state.js'
 import { HOME } from '../home/state.js'
 import { VIEW } from '../common.jsx'
 import { G, subscribe } from '../game/store.js'
-import { told, waiting } from './live.js'
+import { staying, told, waiting } from './live.js'
 import { makeSign } from './things/notes.js'
 import { open } from './things/deeds.js'
 import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
 import Shelf from './Shelf.jsx'
 import Remains from './Remains.jsx'
+import Finds from './Finds.jsx'
+import { tick as tickScene } from './things/scenes.js'
+import { tick as tickWalk } from './things/walk.js'
 import { makeShawl } from './things/shawl.js'
 import { LAYOUT } from '../home/interior.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
@@ -104,4 +107,17 @@ function Indoors() {
   return room && createPortal(<><Shelf /><Shawl /></>, room)
 }
 
-export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Indoors /></> }
+/** the talk at a door, the walk with the jar, and the guests who sit a little longer because she is coming to pour */
+function Scenes() {
+  const clock = useRef(0), kept = useRef([])
+  useFrame((_, dt) => {
+    tickScene(); tickWalk(Math.min(dt, .1))
+    if ((clock.current += dt) < .5) return
+    clock.current = 0
+    for (const npc of kept.current) npc.stays = false
+    kept.current = staying().map(key => NPCS.find(o => o.key === key)).filter(Boolean); for (const npc of kept.current) npc.stays = true
+  })
+  return null
+}
+
+export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Scenes /><Indoors /></> }
