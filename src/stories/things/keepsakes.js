@@ -32,11 +32,13 @@ export const things = {
     k.stick([.0022, .026], [.022, .0025, .012], c, { rot: [0, .5, PI / 2], out: false })
   },
 }
-/** where it stands in the room, its foot, and where she stands to look at it: [x, z] */
-export const AT = [.835, .025, -.27], STAND = [.5, -.02]
+/** where its foot hangs on the bath's side wall, and where she stands to look at it: [x, z]. It faces the kitchen side of the room */
+export const AT = [.728, .4, -.64], TURN = -PI / 2, STAND = [.55, -.64]
+/** a point of the shelf, in the room */
+export const inRoom = ([x, y, z]) => [AT[0] - z, AT[1] + y, AT[2] + x]
 const T = .009
 /** the shelf: 29 places, filled from the top left; `kept` = [[thing, set]…] from the first on. Its foot is at 0, its back at z 0. */
-export const SHAPE = { places: 29, cols: 3, rows: 10, w: .068, h: .073, d: .055 }
+export const SHAPE = { places: 29, cols: 8, rows: 4, w: .068, h: .073, d: .055 }
 export const sizeOf = ({ cols, rows, w, h }) => [cols * w + T * 2, rows * h + T * 2]
 /** where place i is: the middle of its board */
 export const placeAt = (i, { cols, rows, w, h, d } = SHAPE) => [(i % cols - (cols - 1) / 2) * w, rows * h + T - (Math.floor(i / cols) + 1) * h + T / 2, d / 2 + .008]

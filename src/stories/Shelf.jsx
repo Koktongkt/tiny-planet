@@ -1,4 +1,4 @@
-// The keepsake shelf by the bath door (lazy; it lives in the cottage's own group). Each finished story leaves its thing here.
+// The keepsake shelf, wide, on the bath's side wall (lazy; it lives in the cottage's own group). Each finished story leaves its thing here.
 // Walking up to it moves the view close, and each thing can be touched: ShelfCard.jsx. Shapes: things/keepsakes.js
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -11,7 +11,7 @@ import { actLocked, blip } from '../act.js'
 import { cards } from './index.js'
 import { shelf } from './live.js'
 import { kept } from './rules.js'
-import { AT, STAND, buildShelf } from './things/keepsakes.js'
+import { AT, STAND, TURN, buildShelf } from './things/keepsakes.js'
 
 const PAL = { back: '#e6b888', board: '#c98a55', side: '#b9763f', jar: '#cfe3dc' }, INDOORS = 5 // the layer the room's camera sees
 const things = () => kept(G.s, cards).map(c => [c.thing, G.s.stories[c.id].set])
@@ -20,7 +20,7 @@ function Model({ list }) {
   const o = useMemo(() => compose(k => buildShelf(k, JSON.parse(list)), PAL), [list]), group = useRef()
   useEffect(() => { o.traverse(x => x.layers.enable(INDOORS)); return () => o.traverse(x => { x.geometry?.dispose(); if (x.isMesh && x.material.isMeshToonMaterial && x.material !== MAT) x.material.dispose() }) }, [o])
   useSeeThrough(group, inBath) // it hangs on the bath's wall, so it fades with it
-  return <group ref={group} position={AT} name="keepsake-shelf"><primitive object={o} /></group>
+  return <group ref={group} position={AT} rotation-y={TURN} name="keepsake-shelf"><primitive object={o} /></group>
 }
 
 let walk = null
@@ -34,7 +34,7 @@ function arrive() { if (HOME.inside && !HOME.busy && !G.ui.panel) { blip('pick')
 
 HOME.near.push(consider => {
   if (!HOME.inside || HOME.busy || HOME.pose || walk || G.ui.lock || actLocked()) return
-  const d = Math.hypot(HOME.hp.x - STAND[0], HOME.hp.z - STAND[1])
+  const d = Math.hypot(HOME.hp.x - STAND[0], Math.max(0, Math.abs(HOME.hp.z - STAND[1]) - .18)) // anywhere along it
   if (d < .3) consider({ kind: 'ext', inside: true, id: 'keepsakes', at: atRoom(AT[0], AT[2], .7), icon: 'shelf', verb: 'Look at', name: 'the shelf', act: look }, d, .3)
 })
 

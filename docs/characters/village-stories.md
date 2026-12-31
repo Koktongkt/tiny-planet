@@ -73,15 +73,15 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 | Masaru, One glove | A candle in the shop from dusk to morning | A shelf with three things for coins, new each week (a round button) |
 | Fuku, The thing without a sleeve | A shawl over the red reading chair, with the stripe she chose | |
 
-**The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It stands by the bath
-door in her cottage. She walks up to it, the view moves close, and touching a thing opens its neighbour's card and plays the
-line in their voice. The things on the card are the real ones on the shelf, so there is nothing drawn twice.
+**The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It hangs on the
+bath's side wall in her cottage, eight across. She walks up to it, the view moves close, and touching a thing opens its
+neighbour's card and plays the line in their voice. The things on the card are the real ones on the shelf, so there is nothing drawn twice.
 
 ## Chosen by KT, 31 December 2026
 | Question | Pick | Turned down |
 |---|---|---|
 | What she collects | The keepsake shelf | A stripe in the quilt on her bed ("I don't want it to be the bed's quilt"), and two other collections |
-| Where the shelf stands | Tall, by the bath door | The other places shown in the cottage |
+| Where the shelf hangs | Wide, on the bath's side wall, eight across | Tall, by the bath door |
 | The sign over a neighbour | A thought, and then: an exclamation for a new story, a thought for one under way | A note, a little bird |
 | Fuku's gift | The shawl over the red chair, once the quilt was out | |
 
