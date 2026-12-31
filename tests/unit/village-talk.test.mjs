@@ -135,6 +135,7 @@ test('every file is listed and belongs to a villager', () => {
 })
 
 const stories = await Promise.all(cards.map(async c => ({ id: c.id, chapters: (await stored[c.id]()).default.chapters.length })))
+const CUE_LEFT = /^\w+: /
 const PERIODS = ['morning', 'day', 'evening', 'night'], SKIES = ['clear', 'breezy', 'cloudy', 'drizzle', 'rain']
 for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole and can be reached`, () => {
   const ids = new Set(chats.map(c => c.id)), lines = []
@@ -157,4 +158,3 @@ for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole
   const share = n => chats.filter(c => Math.min(asks(c), 2) === n).length / chats.length
   for (const n of [0, 1, 2]) assert.ok(share(n) >= .2 && share(n) <= .5, `${n}: ${share(n)}`)
 })
-const CUE_LEFT = /^\w+: /
