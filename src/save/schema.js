@@ -5,7 +5,8 @@ import { personal } from '../home/personal.js'
 // Every save carries an explicit `v`. A save without `v` is a v1 save (the original Gather & Craft format).
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
 import { newRecords } from '../ui/bag/records.js'
-export const SAVE_VERSION = 12
+import { tidy } from '../stories/tidy.js'
+export const SAVE_VERSION = 13
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -24,7 +25,7 @@ const C4 = (day = 0) => ({ fish: {}, journal: { forage: {}, relics: {} }, museum
 const E5 = () => ({ energy: 100 })
 // v6 (Stage F): settings.autoCook. Perfect dishes are bag ids (`soup_perfect`), not a separate field.
 // v7 (in-world prompts): hints, per item { n: pickups, day: last pickup day } for the pickup chip reminders.
-export const fresh = () => ({ v: SAVE_VERSION, satchel: newRecords(), personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), hints: {} })
+export const fresh = () => ({ v: SAVE_VERSION, satchel: newRecords(), personal: personal(), inv: {}, seen: {}, tools: {}, placed: [], unlocked: {}, taken: {}, day: 0, crafted: 0, clock: { a: START_PHASE }, ...B3(), ...C4(), ...E5(), stories: {}, hints: {} })
 
 // each step takes a save of version `from` and returns one of version `from + 1`
 export const MIGRATIONS = [
@@ -61,6 +62,8 @@ export const MIGRATIONS = [
   } },
   // v12: a friend may hold `chats`, what they remember of their talks with her (talk/chats/pick.js). Nobody remembers any yet.
   { from: 11, up: s => s },
+  // v13: how far she is in the villagers' stories (stories/rules.js). Nobody has begun one yet.
+  { from: 12, up: s => ({ ...s, stories: {} }) },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -117,6 +120,7 @@ export function normalize(s) {
   if (!Array.isArray(book.favourites)) book.favourites = []
   if (typeof book.tracked !== 'string') book.tracked = ''
   if (!isObj(o.hints)) o.hints = {}
+  o.stories = tidy(o.stories)
   o.settings = { ...b.settings, ...(isObj(o.settings) ? o.settings : {}) }
   for(const key of ['reduceMotion','quietFishing','autoFish','gentleTiming','activityCaptions']){
     if(typeof o.settings[key]!=='boolean')delete o.settings[key]
