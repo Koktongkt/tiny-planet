@@ -43,6 +43,18 @@ Run `node --test tests/unit/footprints.test.mjs`. In the game, walk the path jus
 
 ## Water rendering
 
+[Shore distances](../src/world/shore.js) use sparse rows. Skip empty slices and
+visit occupied cells in expanding shells, preserving the original order and
+the sign of the nearest bank. The [shore index test](../tests/unit/shore-index.test.mjs)
+checks both sides of the waterline against an exhaustive search.
+
+[Wake batches](../src/world/waterTrail.js) share the centre and age of each
+point between the two sides of one trail for one draw. Keep the complete
+vertex and colour updates. Upload changed index spans when a strip moves,
+including any pending span from a culled frame. Keep existing capacity,
+impact timing and registration. Run the [buffer tests](../tests/unit/water-trail-updates.test.mjs)
+with the contact checks above.
+
 In [lake and river water](../src/world/waterLook.js), skip a local contribution
 only where its existing mask or uniform is exactly zero. Keep the shared sky,
 rain and surface shading outside those branches. In [harbour water](../src/world/harbourWater.js)

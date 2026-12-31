@@ -150,8 +150,19 @@ export const SHORE_RUNS = (() => {
 // ---- signed distance to the nearest shoreline point: exact within MAXD world units (all callers need: the fine band
 // < 0.9, bank colours < 0.3, water shading < 0.6); beyond that ±1, signed by whether the point is under water ----
 export const SHORE_POINTS = SHORE_RUNS.flatMap(r => r.pts.filter(p => !p.channel))
-const MAXD = 0.9, CELL = 0.3, grid = new Map(), key = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
-SHORE_POINTS.forEach((p, i) => { const kk = key(Math.floor(p.n.x * R / CELL), Math.floor(p.n.y * R / CELL), Math.floor(p.n.z * R / CELL)); if (!grid.has(kk)) grid.set(kk, []); grid.get(kk).push(i) })
+const MAXD = 0.9, CELL = 0.3, offset = Math.ceil(R / CELL)
+const key = (i, j, k) => (i * 73856093) ^ (j * 19349663) ^ (k * 83492791)
+// The water meshes sample thousands of nearby vertices during construction.
+// Use sparse rows so an empty slice skips all its cells. Unit normals fit
+// between -offset and +offset, including the negative side of the planet.
+const grid = []
+const cellIndex = v => Math.floor(v * R / CELL) + offset
+SHORE_POINTS.forEach(({ n }, i) => {
+  const slice = grid[cellIndex(n.x)] ??= []
+  const row = slice[cellIndex(n.y)] ??= []
+  const cell = row[cellIndex(n.z)] ??= []
+  cell.push(i)
+})
 const FAR = MAXD, far = new Set()
 for (const p of SHORE_POINTS) far.add(key(Math.floor(p.n.x * R / FAR), Math.floor(p.n.y * R / FAR), Math.floor(p.n.z * R / FAR)))
 const _d = new THREE.Vector3(), _at = { d: 0, i: -1 }
@@ -162,13 +173,27 @@ export function shoreAt(n, out) {
   { const a = Math.floor(n.x * R / FAR), b = Math.floor(n.y * R / FAR), c = Math.floor(n.z * R / FAR); let any = false // nothing within MAXD?
     for (let x = -1; x <= 1 && !any; x++) for (let y = -1; y <= 1 && !any; y++) for (let z = -1; z <= 1 && !any; z++) if (far.has(key(a + x, b + y, c + z))) any = true
     if (!any) { out.d = isWaterFar(n) ? -1 : 1; return out } }
-  const i = Math.floor(n.x * R / CELL), j = Math.floor(n.y * R / CELL), k = Math.floor(n.z * R / CELL)
+  const i = cellIndex(n.x), j = cellIndex(n.y), k = cellIndex(n.z)
   let best = -1, bd = Infinity
-  for (let reach = 0; reach <= Math.ceil(MAXD / CELL); reach++) { // shells: only the cells at Chebyshev distance `reach`
-    for (let x = -reach; x <= reach; x++) for (let y = -reach; y <= reach; y++) for (let z = -reach; z <= reach; z++) {
-      if (Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) !== reach) continue
-      const cell = grid.get(key(i + x, j + y, k + z)); if (!cell) continue
-      for (const q of cell) { const d = SHORE_POINTS[q].n.distanceToSquared(n); if (d < bd) { bd = d; best = q } }
+  for (let reach = 0; reach <= Math.ceil(MAXD / CELL); reach++) {
+    for (let x = -reach; x <= reach; x++) {
+      const slice = grid[i + x]
+      if (!slice) continue
+      for (let y = -reach; y <= reach; y++) {
+        const row = slice[j + y]
+        if (!row) continue
+        // Traverse each shell in the original x, y, z order. Interior rows
+        // contribute only their two ends, so no cell is visited twice.
+        const step = Math.abs(x) === reach || Math.abs(y) === reach ? 1 : 2 * reach
+        for (let z = -reach; z <= reach; z += step) {
+          const cell = row[k + z]
+          if (!cell) continue
+          for (const q of cell) {
+            const d = SHORE_POINTS[q].n.distanceToSquared(n)
+            if (d < bd) { bd = d; best = q }
+          }
+        }
+      }
     }
     if (best >= 0 && Math.sqrt(bd) * R <= reach * CELL) break // nothing in a further shell can be closer
   }

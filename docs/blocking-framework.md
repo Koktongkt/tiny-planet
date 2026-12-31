@@ -44,6 +44,21 @@ demand. Keep the original corner order, strict distance comparison, slab boundar
 and clearance. Recalculate on the next search because nearby actors can move.
 Run `node --test tests/unit/{blockers,route-projection}.test.mjs` and the live audit below.
 
+## Moving contacts
+
+The [actor index](../src/physics/actorSpace.js) orders live positions along one
+axis. It updates on each accepted step and removal. A candidate must be within
+the full travel distance plus both radii. Keep the exact swept tests and first
+registered contact for ties, even when another candidate is closer.
+Check warps, repeated registration and body size changes with the
+[actor tests](../tests/unit/actor-index.test.mjs).
+
+While checking seats, test reach before reading reservations. Query the current
+occupants for every in-range seat and leave the stand-up action available.
+Shizuka's facing priority only matters when a tea stool can offer a seat.
+Run the [prompt tests](../tests/unit/seat-prompts.test.mjs) and the phone and
+desktop dialogue specs when changing interaction priority.
+
 ## Player movement at a solid edge
 
 [Player walking](../src/world/playerWalk.js) checks the requested step against nearby player blockers,
