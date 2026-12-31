@@ -21,7 +21,7 @@ export function teaching(book,person){
       study:p.study?.[0],hint:p.quest?.[1]||p.study?.[1],count:book.count(p.id),total:goals[p.id]}))
 }
 export function nearby(actor,player){
-  if(!actor?.ready||!actor.w||actor.pendingModel||actor.w.busy||actor.w.event||actor.st?.gift||!player)return false
+  if(!actor?.ready||!actor.w||actor.pendingModel||actor.w.busy||actor.w.event||!player)return false
   if(typeof actor.distance==='function')return actor.distance(player)<.68
   if(!actor.obj?.visible||!player.wPos)return false
   return actor.obj.getWorldPosition(player.wPos.clone()).distanceTo(player.wPos)<.72

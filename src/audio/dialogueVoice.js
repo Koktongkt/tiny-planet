@@ -70,6 +70,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key || T?.beside?.key
     const loading = recordings?.warm(allowed ? key : null)
     actor = who; page = T?.page; lines = T?.lines; bye = T?.farewell
+    if (starting && T.whole === page) { stop(); return } // she is back at a line she has already heard
     if ((!who && !closing && changed) || !speaker || !Object.hasOwn(voices,speaker.key) || !allowed) {
       stop()
       return

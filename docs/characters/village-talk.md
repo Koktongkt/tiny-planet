@@ -9,9 +9,11 @@ balance where she doesn't have to answer every time, and words that type themsel
 | Each villager's conversations | [`src/talk/chats/`](../../src/talk/chats): one file each, listed in `index.js`, fetched when she comes near |
 | Picking one, following an answer, remembering | [`src/talk/chats/pick.js`](../../src/talk/chats/pick.js) (pure) |
 | The box, keys and touch | [`src/talk/Talk.jsx`](../../src/talk/Talk.jsx), `talk.css`, [`typing.js`](../../src/talk/typing.js) |
+| Where the box goes, and how she steps away and comes back | [`placement.js`](../../src/talk/placement.js), [`aside.js`](../../src/talk/aside.js) (pure) |
+| The round buttons, and the cards they open | `things()` in [`social.js`](../../src/systems/social.js), [`Things.jsx`](../../src/ui/social/Things.jsx), [`Together.jsx`](../../src/ui/social/Together.jsx) |
 | Passing remarks, once they have talked twice in a day | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
 | The voice for each line | [`src/audio/conversation.js`](../../src/audio/conversation.js), [Living soundscape](../living-soundscape.md#conversation-voice-review) |
-| Checks | [`tests/unit/village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [`tests/smoke/talk.spec.js`](../../tests/smoke/talk.spec.js) |
+| Checks | [`tests/unit/village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [`tests/smoke/talk.spec.js`](../../tests/smoke/talk.spec.js), [`talk.mobile.spec.js`](../../tests/smoke/talk.mobile.spec.js), `dialogue-placement` and `talk-aside` unit tests |
 
 ## One conversation
 ```js
@@ -52,6 +54,32 @@ left before her answer is not remembered and may start again.
 - Let them mention each other. It costs nothing, and it makes a village.
 
 ## The box
+KT picked "face and round buttons" on 31 December 2026, over keeping the old box with named buttons and over turning every
+deed into an answer. The old **Together** button didn't say what it opened. The box now holds only talk: their face on its
+corner, name, role, hearts, close, the words, her answers, and Continue or Goodbye.
+
+**Round buttons** stand outside the box, a picture with a word under it. One shows only when it leads somewhere, and a
+green dot says she has everything for it now.
+
+| Button | Shows when | Opens |
+|---|---|---|
+| Gift (also G) | They have had no gift from her today | The gift picker |
+| Eat together | She carries an unstarred dish or drink and they haven't eaten together today | Her dishes |
+| Learn | They still have something to teach, even before she has what it takes, because the card says what to bring | Their lessons |
+| Favour | They have a note on the board today | That note |
+| Fish together | Jiro or Gonta, by open water, with her rod, once a day | A cast side by side |
+| Museum | Hoshino | The donation ledger |
+
+A new thing to do is one more row in `things()` and one more card, never a tab or a button inside the box.
+
+**Coming back.** Closing a card or the gift picker returns to the same line, already said and without its voice. A
+thank-you ends in Continue and returns too. They wait for her meanwhile (`TALK.aside`). Close, Esc and walking off end it.
+
+**Where it goes.** On a computer the box stands beside both people, never over them. It keeps to one side for the whole
+talk and its top stays put. With no room beside them it goes above their heads, then to the bottom. On a phone it lies
+along the bottom with the buttons above its right corner. On its side it takes the corner away from the neighbour, with
+the buttons beside it. The stick, Jump and Action leave while she talks.
+
 A line types itself out at about 58 letters a second, with a short breath at commas and full stops, and never longer than
 2.4 seconds. The first press shows all of it. The box is laid out for the whole line, so it does not grow. With reduced
 motion the line is there at once. Replies come in once the line is said: tap one, press 1 to 3, or use the arrows and E.

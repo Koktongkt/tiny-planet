@@ -348,12 +348,12 @@ The approved casting and reeling baseline is `1554697`. Keep leaves the named fi
 
 ## I · Phases 33–36 · Time together
 
-Open **Together** while speaking with a villager.
+Use the round buttons beside the [talk box](characters/village-talk.md#the-box) while speaking with a villager. **Learn**, **Gift**, **Eat together**, **Fish together** and **Favour** each show when there is something to do, and return to the talk afterwards.
 
 - **33 · Lessons.** The saved lesson book uses existing unlocked flags for plans and distinct progress tokens. Kiko teaches Skyberry buns for honey bread and Sunblush tart after jam on two separate days. Inspect the four gates after meeting Tetsuo and turn the mill sails after meeting Genji. Study the vase with Professor Hoshino. Return a lost charm using the nearby monkey prompt.
 - **34 · Gifts.** Lesson gifts use the existing gift allowance and recognise perfect variants. Named fish count for fish preferences. The panel protects favourite items.
-- **35 · Share.** A meal costs one portion per guest per day. Tea for two different guests teaches First Flush tea. A blanket near the lake or lookout changes the meal dialogue to a picnic. With a rod, cast alongside Jiro at the lake or Gonta near a harbour fishing spot. A successful shared catch grants friendship once per companion per day. Only the player lands a fish.
-- **36 · Requests.** Accept and deliver current board errands directly with the requester. Recheck proximity, availability, identity, day and stock before handing anything over. Use the current conversation and release the villager when the visit or cast ends. Daily meal and fishing limits use the existing taken map.
+- **35 · Eating and fishing together.** A meal costs one portion per guest per day. Tea for two different guests teaches First Flush tea. A blanket near the lake or lookout changes the meal dialogue to a picnic. With a rod, cast alongside Jiro at the lake or Gonta near a harbour fishing spot. A successful shared catch grants friendship once per companion per day. Only the player lands a fish.
+- **36 · Favours.** Accept and deliver current board errands directly with the requester. Recheck proximity, availability, identity, day and stock before handing anything over. Use the current conversation and release the villager when the visit or cast ends. Daily meal and fishing limits use the existing taken map.
 
 Run `node --test tests/unit/{social-collections,monkey-actions}.test.mjs`. In the world, also check schedule changes during a visit, cancelling a shared cast and resuming a save after the first jar of jam. The expanded workshop and kitchen remain in field review. Picnics use conversation and existing gestures. The standalone review uses sample stock and jumps to a landing.
 

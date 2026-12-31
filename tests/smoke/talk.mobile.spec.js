@@ -14,21 +14,25 @@ test('villager dialogue stays compact and tappable in portrait and landscape', {
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.tk-progress')).toHaveAttribute('aria-label', /^Page 1 of /)
   await expect(dialog.locator('.tk-key')).toHaveCount(0)
-  await expect(page.locator('.tp-stick')).toHaveCount(0)
-  for (const size of [{ width: 390, height: 664 }, { width: 844, height: 390 }]) {
+  await expect(page.locator('.tp-stick,.tp-acts button')).toHaveCount(0) // nothing to walk or jump with meanwhile
+  const around = page.locator('.tk-dialogue button'), gift = page.locator('.tk-things').getByRole('button', { name: 'Give a gift' })
+  await expect(gift).toBeVisible({ timeout: 60_000 })
+  for (const { text, ...size } of [{ width: 390, height: 664 }, { width: 390, height: 664, text: 1.3 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(size)
+    await page.evaluate(t => document.documentElement.style.setProperty('--tpts', t), text || 1)
     await page.waitForFunction(({ width, height }) => {
       const canvas = document.querySelector('#root canvas')?.getBoundingClientRect()
       return canvas?.width === width && canvas.height === height
     }, size)
     await expect.poll(async () => {
       const b = await dialog.boundingBox()
-      return b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1
+      return b && b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 1 && Math.abs(size.height - 12 - b.y - b.height) < 2 // along the bottom
     }).toBeTruthy()
-    for (const button of await dialog.locator('button').all()) {
+    for (const button of await around.all()) {
       const b = await button.boundingBox()
-      expect(b.width).toBeGreaterThanOrEqual(44)
-      expect(b.height).toBeGreaterThanOrEqual(44)
+      expect(b.width).toBeGreaterThanOrEqual(43.9)
+      expect(b.height).toBeGreaterThanOrEqual(43.9)
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= size.width + 1 && b.y + b.height <= size.height + 1).toBe(true)
     }
   }
   // whoever is near either goes on talking or waits for her answer

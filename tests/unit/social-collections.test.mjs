@@ -73,6 +73,8 @@ test('a companion needs to be present, free and near, one reward per day',()=>{
  actor.w.event=true
  assert.ok(!nearby(actor,player))
  actor.w.event=false
+ actor.st={gift:true}
+ assert.ok(nearby(actor,player),'still pleased about a gift, and free to do more together')
  actor.obj.position.x=3
  assert.ok(!nearby(actor,player))
  const s=fresh()

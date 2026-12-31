@@ -17,11 +17,11 @@ ring are cream as well, by day and at night. Only the old world's ride card is s
 | [pocket.css](../src/ui/pocket/pocket.css) (`pk-`): panel, close, tabs, pills, loose items | Every menu |
 | [Pocket.jsx](../src/ui/pocket/Pocket.jsx), [pages.css](../src/ui/pocket/pages.css) (`pp-`) | Satchel, guide, recipes, journal |
 | [Frame.jsx](../src/making/Frame.jsx), [workshop.css](../src/making/workshop.css) (`mk-`) | Workbench and cookbook |
-| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, visiting a neighbour, cottage furniture, train timetable |
+| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, eating with, learning from or helping a neighbour, cottage furniture, train timetable |
 | [travel.css](../src/art/train/travel.css) (`rail-`) | The strip shown while riding the train. It floats above the hotbar and leaves the view free |
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 | [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
-| [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
+| [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note, the [talk box](characters/village-talk.md#the-box) |
 | [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [fish.css](../src/ui/fish/fish.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, catch card, photo mode, Grandma's note |
 
 Rules for a new menu:
