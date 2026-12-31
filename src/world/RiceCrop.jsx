@@ -138,9 +138,33 @@ function basketGeo(k) {
 // three bales side by side on the ground, one on top between two of them
 const stackFrames = [[-.07, 0], [0, 0], [.07, 0], [-.035, .059]].map(([x, lift]) =>
   yardFrame(YARD.stack.x + x, YARD.stack.z, .034 + lift).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2)))
-const sheafTurn = new THREE.Matrix4().makeRotationY(Math.PI / 2)
+// Planted positions and row headings stay fixed while the farmers work.
+// Keep the original double precision all the way to setMatrixAt.
+const up = V(0, 1, 0), leanAxis = V(1, 0, 0), bowAxis = V(0, 0, 1)
+const ripeLeaf = new THREE.Color('#e0bd5c'), ripeEar = new THREE.Color('#efcc6c')
+function plantedSpots(rows, lift) {
+  const turn = new THREE.Quaternion()
+  return rows.map(({n, spin, ...spot}) => ({
+    ...spot,
+    p: n.clone().multiplyScalar(R + height(n) + lift),
+    facing: new THREE.Quaternion().setFromUnitVectors(up, n).multiply(turn.setFromAxisAngle(up, spin)),
+  }))
+}
+function rackFrames() {
+  const turn = new THREE.Matrix4().makeRotationY(Math.PI / 2)
+  return Array.from({length:RACK_N}, (_, i) => {
+    const along = (Math.floor(i / 2) + .5) / (RACK_N / 2) - .5
+    return yardFrame(YARD.rack.x, YARD.rack.z + along * YARD.rack.len * .96, i % 2 ? .135 : .215).multiply(turn)
+  })
+}
 export function RiceCrop() {
-  const crop = useMemo(cropLayout, []), nursery = useMemo(nurseryLayout, [])
+  const crop = useMemo(() => plantedSpots(cropLayout(), .044), [])
+  const nursery = useMemo(() => plantedSpots(nurseryLayout(), .008), [])
+  const rack = useMemo(rackFrames, [])
+  const pose = useMemo(() => ({
+    m:new THREE.Matrix4(), q:new THREE.Quaternion(), s:new THREE.Vector3(), c:new THREE.Color(),
+    tilt:new THREE.Quaternion(), st:{},
+  }), [])
   const art = useMemo(() => {
     const leaves = new THREE.InstancedMesh(clumpGeo(), leafMat, crop.length + NURSERY_N), ears = new THREE.InstancedMesh(earGeo(), leafMat, crop.length)
     const sheaves = new THREE.InstancedMesh(hungSheafGeo(), propMat, RACK_N), bales = new THREE.InstancedMesh(baleGeo(), propMat, BALES)
@@ -159,37 +183,28 @@ export function RiceCrop() {
     if (clock.current < .35) return
     clock.current = 0
     const {day, u} = farmClock(rot.a), {leaves, ears, sheaves, bales, cart} = art
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color(), up = new THREE.Vector3(0, 1, 0), st = {}
-    const base = new THREE.Quaternion(), tilt = new THREE.Quaternion(), spin = new THREE.Quaternion()
+    const {m, q, s, c, tilt, st} = pose
     crop.forEach((o, i) => {
       plantState(o.k, o.s, o.f, day, u, LIVE, st)
-      p.copy(o.n).multiplyScalar(R + height(o.n) + .044)
-      base.setFromUnitVectors(up, o.n); spin.setFromAxisAngle(up, o.spin)
-      q.copy(base).multiply(spin).multiply(tilt.setFromAxisAngle(V(1, 0, 0), o.lean * st.h))
+      q.copy(o.facing).multiply(tilt.setFromAxisAngle(leanAxis, o.lean * st.h))
       const k = st.show ? o.size : 0
-      leaves.setMatrixAt(i, m.compose(p, q, s.set(k * (.55 + .45 * st.h), k * st.h, k * (.55 + .45 * st.h))))
+      leaves.setMatrixAt(i, m.compose(o.p, q, s.set(k * (.55 + .45 * st.h), k * st.h, k * (.55 + .45 * st.h))))
       if (st.stubble) c.set('#c8ab69')
-      else c.set(st.h < .45 ? '#b9d86f' : '#a6c45a').lerp(c.clone().set('#e0bd5c'), st.gold)
+      else c.set(st.h < .45 ? '#b9d86f' : '#a6c45a').lerp(ripeLeaf, st.gold)
       leaves.setColorAt(i, c)
       const e = st.show && !st.stubble ? st.ear * k * (.7 + .3 * st.h) : 0
-      q.multiply(tilt.setFromAxisAngle(V(0, 0, 1), -1.0 * st.bow))
-      ears.setMatrixAt(i, m.compose(p, q, s.set(e, e, e)))
-      ears.setColorAt(i, c.set('#9fbf58').lerp(c.clone().set('#efcc6c'), st.gold))
+      q.multiply(tilt.setFromAxisAngle(bowAxis, -1.0 * st.bow))
+      ears.setMatrixAt(i, m.compose(o.p, q, s.set(e, e, e)))
+      ears.setColorAt(i, c.set('#9fbf58').lerp(ripeEar, st.gold))
     })
     const yd = yardState(day, u, LIVE)
     nursery.forEach((o, j) => {
       const i = crop.length + j, k = j < Math.round(yd.nursery * NURSERY_N) ? o.size : 0
-      p.copy(o.n).multiplyScalar(R + height(o.n) + .008)
-      q.setFromUnitVectors(up, o.n).multiply(spin.setFromAxisAngle(up, o.spin))
-      leaves.setMatrixAt(i, m.compose(p, q, s.set(k * .7, k * .32, k * .7)))
+      leaves.setMatrixAt(i, m.compose(o.p, o.facing, s.set(k * .7, k * .32, k * .7)))
       leaves.setColorAt(i, c.set('#c3e07c'))
     })
     const hung = Math.round(yd.rack * RACK_N)
-    for (let i = 0; i < RACK_N; i++) {
-      const bar = i % 2, along = (Math.floor(i / 2) + .5) / (RACK_N / 2) - .5
-      const f = yardFrame(YARD.rack.x, YARD.rack.z + along * YARD.rack.len * .96, bar ? .135 : .215)
-      sheaves.setMatrixAt(i, i < hung ? f.multiply(sheafTurn) : m.makeScale(0, 0, 0))
-    }
+    rack.forEach((f, i) => sheaves.setMatrixAt(i, i < hung ? f : m.makeScale(0, 0, 0)))
     stackFrames.forEach((f, i) => bales.setMatrixAt(i, i < yd.bales ? f : m.makeScale(0, 0, 0)))
     for (const mesh of [leaves, ears, sheaves, bales]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true }
     const sachi = NPCS.find(o => o.key === 'farm wife')

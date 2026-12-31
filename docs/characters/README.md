@@ -6,6 +6,10 @@ For pets and wildlife, start with the [animal framework](../animals.md).
 
 Start with [shared player and villager movement](shared-motion.md) for the code map, physics and frame order.
 
+For cart grips, keep all four passes per arm. The direct shoulder and elbow chain
+can share the parent transform during one reach. Extra pivots require the full
+hierarchy update. Check [both arms under movement and scale](../../tests/unit/rig-updates.test.mjs).
+
 For villager movement follow the [eight villager animation phases](villager-animation.md) and the [cast profiles](../../src/characters/villagers/cast.js).
 Start with the [six-phase guide](six-phase-guide.md) for every player or villager change. Find the latest approved selection in the [design record](cozy-chibi-framework.md) before using older studies. A golden sheet describes the intended appearance. The latest approved fit governs details that changed during review.
 

@@ -135,25 +135,28 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         vec3 fromIn=n-uInlet, fromOut=n-uExit;
         bool entering=dot(fromIn,fromIn)<dot(fromOut,fromOut);
         vec3 delta=10.4*(entering?fromIn:fromOut);
-        vec3 downstream=entering?uInDir:uOutDir;
-        float along=dot(delta,downstream);
-        float intoLake=entering?along:-along;
-        float across=length(delta-along*downstream);
-        float width=.46+.33*smoothstep(-.12,.76,intoLake);
-        float edge=smoothstep(.22,width+.09,across+.027*ripple);
         float reach=1.-smoothstep(.56,1.16,length(delta));
         // Cover the complete pool cap, then let the turbulent tail settle downstream.
         float poolRadius=${((WATERFALL?.poolR || 0)*R).toFixed(5)};
         float fromLip=length(n-uImpact)*10.4;
         float boil=1.-smoothstep(poolRadius+.04,poolRadius+.48,fromLip);
         float overlap=max(reach,boil);
-        vec3 fresh=mix(middle,shoal,.18+.68*edge);
-        float current=sin(along*26.-uTime*2.7+3.*ripple+across*4.);
-        fresh+=vec3(.065,.078,.074)*smoothstep(.76,1.,current)*smoothstep(.29,.81,chop);
-        vec3 plunge=mix(middle,shoal,.28+.18*heave);
-        float wake=sin(29.*fromLip-3.*uTime+2.5*ripple);
-        plunge=mix(plunge,${waterInk.foam},.24*smoothstep(.66,.96,wake)*smoothstep(.43,.85,chop));
-        vec3 tone=mix(pigment,mix(fresh,plunge,boil),overlap);
+        vec3 tone=pigment;
+        if(overlap!=0.){
+          vec3 downstream=entering?uInDir:uOutDir;
+          float along=dot(delta,downstream);
+          float intoLake=entering?along:-along;
+          float across=length(delta-along*downstream);
+          float width=.46+.33*smoothstep(-.12,.76,intoLake);
+          float edge=smoothstep(.22,width+.09,across+.027*ripple);
+          vec3 fresh=mix(middle,shoal,.18+.68*edge);
+          float current=sin(along*26.-uTime*2.7+3.*ripple+across*4.);
+          fresh+=vec3(.065,.078,.074)*smoothstep(.76,1.,current)*smoothstep(.29,.81,chop);
+          vec3 plunge=mix(middle,shoal,.28+.18*heave);
+          float wake=sin(29.*fromLip-3.*uTime+2.5*ripple);
+          plunge=mix(plunge,${waterInk.foam},.24*smoothstep(.66,.96,wake)*smoothstep(.43,.85,chop));
+          tone=mix(pigment,mix(fresh,plunge,boil),overlap);
+        }
         // The enclosed lake has a quieter surface than the fast channel.
         float movement=mix(${lake?'.32':'.62'},.54,overlap);
         tone=mix(tone,sky,(.037+.26*grazing+.025*ripple)*movement);
@@ -336,26 +339,32 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
         c+=vec3(.18,.23,.23)*shine*smoothstep(.56,.98,sin(uTime*1.7+phase*83.));
         // The submerged causeway points east from the seal. Light follows its joints at night.
         vec2 trail=vP-uRelic+.009*wave;
-        vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
-        float stone=1.-smoothstep(.37,.49,max(abs(tile.x),abs(tile.y)));
         float span=smoothstep(.5,.9,trail.x)*(1.-smoothstep(1.75,2.1,trail.x));
-        // A chime sends three waves through the broken, submerged paving.
-        float slab=floor(trail.x/.28);
-        float broken=step(.13,h(vec2(slab,6.)));
-        float signal=0.;
-        for(int j=0;j<3;j++){
-          float lag=uEcho-1.45*float(j)-slab*.16;
-          signal+=1.-smoothstep(0.,.54,abs(lag));
+        if(span!=0.){
+          vec2 tile=vec2(fract(trail.x/.28)-.5,trail.y/.36);
+          float stone=1.-smoothstep(.37,.49,max(abs(tile.x),abs(tile.y)));
+          // A chime sends three waves through the broken, submerged paving.
+          float slab=floor(trail.x/.28);
+          float broken=step(.13,h(vec2(slab,6.)));
+          float signal=0.;
+          for(int j=0;j<3;j++){
+            float lag=uEcho-1.45*float(j)-slab*.16;
+            signal+=1.-smoothstep(0.,.54,abs(lag));
+          }
+          float shard=1.-smoothstep(.36,.51,max(abs(tile.x+.19*tile.y),abs(tile.y+.12*sin(slab))));
+          c+=vec3(.30,.44,.29)*shard*span*broken*(.12+.70*uN);
+          c+=vec3(.63,.45,.16)*stone*span*signal;
+          // A quiet pulse runs inwards on selected nights. Player echoes take priority.
+          if(uMoon!=0.){
+            float beat=mod(uTime,83.)-(7.-slab)*.47;
+            c+=vec3(.48,.79,.71)*span*shard*broken*uMoon*(1.-smoothstep(.0,.85,abs(beat-.92)));
+          }
         }
-        float shard=1.-smoothstep(.36,.51,max(abs(tile.x+.19*tile.y),abs(tile.y+.12*sin(slab))));
-        c+=vec3(.30,.44,.29)*shard*span*broken*(.12+.70*uN);
-        c+=vec3(.63,.45,.16)*stone*span*signal;
-        // A quiet pulse runs inwards on selected nights. Player echoes take priority.
-        float beat=mod(uTime,83.)-(7.-slab)*.47;
-        c+=vec3(.48,.79,.71)*span*shard*broken*uMoon*(1.-smoothstep(.0,.85,abs(beat-.92)));
-        float streak=sin(vP.y*27.+wave.x*1.7+uTime*.6)*.5+.5;
-        float lightBand=1.-smoothstep(0.,1.55,abs(vP.x+.52*vP.y+.17*wave.y));
-        c+=vec3(.62,.244,.058)*uSunset*lightBand*(.19+.46*streak+.26*shine);
+        if(uSunset!=0.){
+          float streak=sin(vP.y*27.+wave.x*1.7+uTime*.6)*.5+.5;
+          float lightBand=1.-smoothstep(0.,1.55,abs(vP.x+.52*vP.y+.17*wave.y));
+          c+=vec3(.62,.244,.058)*uSunset*lightBand*(.19+.46*streak+.26*shine);
+        }
         // Two shoals alternate banks. Escape fans away from the actual hull position.
         if(uShoal>.001){
           float a=uTime*.39, sideSign=uShoalSide;
@@ -393,35 +402,37 @@ export function shoreWater({ flow = false, centre = new THREE.Vector3(0, 1, 0) }
           float lateral=across/(.56+.46*fan);
           float mixZone=(1.-smoothstep(.99,1.56,abs(lateral)))*
             smoothstep(-1.24,-.46,down)*(1.-smoothstep(.32,1.46,down));
-          // Travel time grows faster in the widening pool. The banks lag
-          // behind the deeper centre without shearing the texture over time.
-          float t=uSwell.x;
-          float travel=down+.36*pow(max(0.,down+.1),2.)+.21*lateral*lateral;
-          float incoming=sin(crestPhase(mouthN));
-          vec2 drift=vec2(lateral,travel-.32*t);
-          float curl=noiseSea(drift*vec2(2.7,3.6)+vec2(.12*t,0.))-.5;
-          float shear=noiseSea(vec2(5.3*lateral,6.4*travel-1.47*t)+curl*1.34)-.5;
-          vec2 flowUV=drift+vec2(.11*curl,.064*shear+.024*incoming*fan);
-          float fold=noiseSea(flowUV*vec2(6.3,17.4))-.5;
-          float grain=noiseSea(flowUV*vec2(14.,31.)+vec2(.24*t,.91*t)+fold*.79)-.5;
-          // Slower side water blends into the main current. A second
-          // velocity avoids stretching the texture after a long session.
-          float bank=smoothstep(.42,1.14,abs(lateral));
-          float sideWave=noiseSea(vec2(across*19.+curl,down*23.-t*2.2+shear))-.5;
-          fold=mix(fold,sideWave,bank*.74);
-          float chop=clamp(uSwell.w*.4,.52,1.4);
-          float rippleHeight=(fold*.59+grain*.37+shear*.32)*chop;
-          float reach=smoothstep(-.61,1.18,down+.25*curl+.08*shear);
-          vec3 currentWater=mix(vec3(.039,.214,.217),vec3(.034,.339,.415),reach);
-          float shallows=smoothstep(.48,1.31,abs(lateral)+.16*curl);
-          currentWater=mix(currentWater,vec3(.17,.48,.423),shallows*.68);
-          // A soft, broken reflection beneath the timber eases into sky colour.
-          float cover=1.-smoothstep(.12,.54,abs(down+.30-.48*across+.08*shear));
-          currentWater*=1.-.26*cover;
-          currentWater+=vec3(.043,.083,.096)*(curl+.56*shear+1.35*rippleHeight);
-          float glints=smoothstep(.195,.43,rippleHeight+.065*incoming*fan);
-          currentWater+=vec3(.41,.49,.46)*glints*(.76-.47*cover)*(1.-.55*bank);
-          c=mix(c,currentWater,mixZone);
+          if(mixZone!=0.){
+            // Travel time grows faster in the widening pool. The banks lag
+            // behind the deeper centre without shearing the texture over time.
+            float t=uSwell.x;
+            float travel=down+.36*pow(max(0.,down+.1),2.)+.21*lateral*lateral;
+            float incoming=sin(crestPhase(mouthN));
+            vec2 drift=vec2(lateral,travel-.32*t);
+            float curl=noiseSea(drift*vec2(2.7,3.6)+vec2(.12*t,0.))-.5;
+            float shear=noiseSea(vec2(5.3*lateral,6.4*travel-1.47*t)+curl*1.34)-.5;
+            vec2 flowUV=drift+vec2(.11*curl,.064*shear+.024*incoming*fan);
+            float fold=noiseSea(flowUV*vec2(6.3,17.4))-.5;
+            float grain=noiseSea(flowUV*vec2(14.,31.)+vec2(.24*t,.91*t)+fold*.79)-.5;
+            // Slower side water blends into the main current. A second
+            // velocity avoids stretching the texture after a long session.
+            float bank=smoothstep(.42,1.14,abs(lateral));
+            float sideWave=noiseSea(vec2(across*19.+curl,down*23.-t*2.2+shear))-.5;
+            fold=mix(fold,sideWave,bank*.74);
+            float chop=clamp(uSwell.w*.4,.52,1.4);
+            float rippleHeight=(fold*.59+grain*.37+shear*.32)*chop;
+            float reach=smoothstep(-.61,1.18,down+.25*curl+.08*shear);
+            vec3 currentWater=mix(vec3(.039,.214,.217),vec3(.034,.339,.415),reach);
+            float shallows=smoothstep(.48,1.31,abs(lateral)+.16*curl);
+            currentWater=mix(currentWater,vec3(.17,.48,.423),shallows*.68);
+            // A soft, broken reflection beneath the timber eases into sky colour.
+            float cover=1.-smoothstep(.12,.54,abs(down+.30-.48*across+.08*shear));
+            currentWater*=1.-.26*cover;
+            currentWater+=vec3(.043,.083,.096)*(curl+.56*shear+1.35*rippleHeight);
+            float glints=smoothstep(.195,.43,rippleHeight+.065*incoming*fan);
+            currentWater+=vec3(.41,.49,.46)*glints*(.76-.47*cover)*(1.-.55*bank);
+            c=mix(c,currentWater,mixZone);
+          }
         }`:""}
         // tints are in linear space (the output is converted to sRGB below): dusk warms, night goes deep blue
         c = mix(c, c*vec3(1.,.72,.66)+vec3(.03,.01,.012), uD*.5); c = mix(c, vec3(.012,.022,.075) + vec3(.02,.03,.05)*(c.b-.3), uN*.85);

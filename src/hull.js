@@ -63,3 +63,40 @@ export function cullCharacterInk(h, px) {
   }
   if (hide) h.o.layers.disable(0)
 }
+
+// A layer that was already off belongs to another system. Leave our marker
+// in place across consecutive hidden passes instead of restoring and hiding
+// the same mesh again. A newly re-enabled mesh must still be hidden.
+export function setOccluded(o, owned, hidden) {
+  if (!hidden) {
+    if (owned.delete(o)) o.layers.enable(0)
+  } else if (o.layers.isEnabled(0)) {
+    owned.add(o)
+    o.layers.disable(0)
+  }
+}
+
+// Collect both lists in scene order. Only rigid meshes inside the planet
+// take part in the horizon test, whereas ink may also be outside that group.
+export function horizonLists() {
+  const meshes = [], ink = [], entries = new WeakMap()
+  function visit(o, planet, inside) {
+    if (inside && (o.isMesh || o.isPoints) && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry) meshes.push(o)
+    if (o.isMesh) {
+      const entry = inkFadeEntry(o)
+      if (entry) {
+        // Rebuilding while faded must not become the new full line weight.
+        const prior = entries.get(o)
+        if (!entry.shared && prior?.cur === entry.base) entry.base = prior.base
+        entries.set(o, entry)
+        ink.push(entry)
+      }
+    }
+    const children = o.children
+    for (let i = 0; i < children.length; i++) visit(children[i], planet, inside || o === planet)
+  }
+  return { meshes, ink, refresh(planet) {
+    meshes.length = ink.length = 0
+    visit(planet.parent.parent, planet, false)
+  } }
+}

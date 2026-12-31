@@ -41,7 +41,7 @@ import { placeSpots, toward } from './spotLayout.js'
 import { FORAGE, forageSpawns } from './forageTable.js'
 import { bakePropMeshes } from './propBake.js'
 import { notePickup } from './prompt/hints.js'
-import { pickTarget, promptWeight } from './prompt/logic.js'
+import { canApproachSeat, pickTarget, promptWeight } from './prompt/logic.js'
 import { atPlanet, facingCos } from './prompt/anchors.js'
 import { placePrompt } from './prompt/WorldPrompt.jsx'
 import { createFindCue } from '../collections/findCue.js'
@@ -414,9 +414,11 @@ export function GameWorld() {
     for (const sp of L.spots) {
       const g = refs.current[sp.id]; if (!g) continue
       const live = (legacyProps||sp.water||!!field.current) && (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (field.current&&!field.current.before || !!field.current?.seasonOverride || sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
-      const dc = camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld))
       if (anim.current?.sp === sp) continue
-      g.visible = live && !(sp.water && (G.ui.fish || P.rowing || P.sailing)) && (field.current && !field.current.before && sp.forage!==undefined ? _pp.distanceTo(sp.pos)<(TOUCH?3:4) : dc < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)) // forage props are small (and not instanced yet: ~14 calls each):
+      if (!live || (sp.water && (G.ui.fish || P.rowing || P.sailing))) { g.visible = false; continue }
+      g.visible = field.current && !field.current.before && sp.forage!==undefined
+        ? _pp.distanceTo(sp.pos)<(TOUCH?3:4)
+        : camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld)) < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
@@ -467,8 +469,8 @@ export function GameWorld() {
         at:atPlanet(posOf(court.center),.74),act:()=>court.touchStone(P)},dist,.61)
     }
     setPlayerStool(P.marketSeat ? teaSeats.findIndex(s => s.n.distanceToSquared(P.marketSeat.n) < 1e-12) : -1)
-    // Shizuka, for the tea stools: which way she faces decides between sitting down and talking to her
-    const host = NPCS.find(o => o.key === 'yukata lady'), hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
+    // Resolve Shizuka's facing priority once, and only for a usable tea stool.
+    let hostCos
     if(P.lakeLawn && (inside || P.move>.05 || P.target || P.marketSeat || P.n.distanceToSquared(lawn)>(.09/R)**2 || window.__act?.kind))riseFromBank(P)
     if(!OLD_WORLD && !inside && !P.marketSeat && !P.rowing && !P.moveTrolley && !window.__bike?.shown?.() && !window.__kiteMove && !window.__act?.kind){
       const d=P.n.distanceTo(lawn)*R
@@ -482,14 +484,18 @@ export function GameWorld() {
     }
     if (!inside && !P.rowing) for (const [i,seat] of marketSeats.entries()) {
       const seated = P.marketSeat?.n === seat.n
-      if(!seated && !OLD_WORLD && NPCS.some(o=>o.quayBench===seat.n))continue
-      const tea = seat.stool != null, at = atPlanet(seat.pos, tea ? .16 : .27)
+      const tea = seat.stool != null
       // a tea stool: close by and turned toward it (not just anywhere round the parasol), and not taken by a guest
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
       const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
-      if (!seated && (dist >= reach || window.__herRest || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      if (!seated && (!canApproachSeat(seat.n, dist, reach, OLD_WORLD ? null : NPCS) || window.__herRest || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      const at = atPlanet(seat.pos, tea ? .16 : .27)
       const cos = tea && !seated ? facingCos(at) : null
       if (tea && !seated && ((cos ?? 1) < TEA_FACING || !playerMaySit(seat.stool))) continue
+      if (tea && !seated && hostCos === undefined) {
+        const host = NPCS.find(o => o.key === 'yukata lady')
+        hostCos = host?.obj?.visible ? facingCos(out => host.obj.getWorldPosition(out)) : null
+      }
       if (seated) cands.length = 0
       // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
       const board = seated && tea && G.teaOnBoard?.() // the tea she named for Shizuka, once that story is over

@@ -8,6 +8,7 @@ import {useFrame} from '@react-three/fiber'
 import {T} from '../common.jsx'
 import {R,height,wind} from '../world.js'
 import {compose} from '../props/kit.js'
+import {composeShadowRanges} from './shadowRanges.js'
 import '../props/items/market.js'
 import '../props/items/marketBench.js'
 import {Frame} from '../zones.jsx'
@@ -16,12 +17,15 @@ import {sweepRate,beaconLevel,beaconPower} from './harbourWater.js'
 
 function grounds(){
  const racks=[]
- const model=compose(k=>{
+ const model=composeShadowRanges(compose,k=>{
   function put({n,fwd,s,id},h,opts={}){
    const side=n.clone().cross(fwd).normalize()
    const m=new THREE.Matrix4().makeBasis(side,n,fwd).scale(new THREE.Vector3(s,s,s)).setPosition(n.clone().multiplyScalar(R+h))
    if(id==='harbour-drying-rack')racks.push({inverse:m.clone().invert(),fwd})
+   const first=k.parts.length
    k.use(id,m,{shadow:false,lo:true,...opts})
+   // Keep the whole rack, including its wind-driven net, in the shadow draw.
+   if(id==='harbour-drying-rack')for(let j=first;j<k.parts.length;j++)k.parts[j].keepShadow=true
   }
   for(const item of verge){
    put(item,height(item.n)-.009,{flowers:item.flowers,pal:{f1:'#e9d795',f2:'#fff4de',f3:'#d8d9ab'}})

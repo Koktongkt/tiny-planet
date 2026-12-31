@@ -5,9 +5,42 @@ import {Vector3} from 'three'
 // Space is measured in world units, also when the stored positions are unit normals.
 export const bodyRadius = Object.freeze({player:.107,villager:.113,child:.092,...footprints})
 export function makeActorSpace(scale=1, sphere=false) {
-  const bodies=new Map(), inv=1/scale
+  const bodies=new Map(), byX=[], inv=1/scale
+  let maxRadius=0, nextOrder=0
   const delta=new Vector3(), rel=new Vector3(), normal=new Vector3(), side=new Vector3(), candidate=new Vector3()
   const up=new Vector3(0,1,0), point=new Vector3()
+  // One reference per live body, sorted by its last accepted x coordinate.
+  // Most steps cross no neighbours. Update immediately so the next walker
+  // and every availability check in this frame see the same positions.
+  function move(body,p){
+    body.at.copy(p)
+    let i=body.index
+    if(byX[i]!==body)return // removed by a validity callback
+    while(i>0 && byX[i-1].at.x>p.x){
+      byX[i]=byX[i-1]
+      byX[i].index=i
+      i--
+    }
+    while(i+1<byX.length && byX[i+1].at.x<p.x){
+      byX[i]=byX[i+1]
+      byX[i].index=i
+      i++
+    }
+    byX[i]=body
+    body.index=i
+  }
+  function remove(owner){
+    const body=bodies.get(owner)
+    if(!body)return false
+    byX.splice(body.index,1)
+    for(let i=body.index;i<byX.length;i++)byX[i].index=i
+    return bodies.delete(owner)
+  }
+  function clear(){
+    bodies.clear()
+    byX.length=0
+    maxRadius=nextOrder=0
+  }
   function intersects(a,b,other,limit){
     // Closest point on this entire step. Checking just the end lets runners
     // cross a small pet between frames, especially during catch-up steps.
@@ -17,30 +50,46 @@ export function makeActorSpace(scale=1, sphere=false) {
     const u=len ? Math.max(0,Math.min(1,rel.dot(delta)/len)) : 0
     return rel.addScaledVector(delta,-u).lengthSq()<limit*limit-1e-13
   }
-  function blocked(owner,a,b,r){
-    // Reject distant bodies before the segment test, without allocating pairs.
-    const travel=a.distanceTo(b)
-    for(const body of bodies.values()){
-      if(body.owner===owner)continue
+  function blocked(owner,a,b,r,travel=a.distanceTo(b)){
+    // Any hit must be in this x range, including a fast step past a pet.
+    // A radius that later shrinks or leaves the scene only widens the scan.
+    const reachSq=((r+maxRadius)*inv+travel)**2
+    let lo=0,hi=byX.length,hit=null
+    while(lo<hi){
+      const mid=(lo+hi)>>>1,dx=byX[mid].at.x-a.x
+      if(dx<0 && dx*dx>reachSq)lo=mid+1
+      else hi=mid
+    }
+    for(let i=lo;i<byX.length;i++){
+      const body=byX[i],dx=body.at.x-a.x
+      if(dx*dx>reachSq)break
+      // Contacts use Map insertion order, even when several lie on one step.
+      if(body.owner===owner || (hit && body.order>hit.order))continue
       const limit=(r+body.r)*inv
       if(a.distanceToSquared(body.at)>(limit+travel)**2)continue
-      if(intersects(a,b,body.at,limit))return body
+      if(intersects(a,b,body.at,limit))hit=body
     }
-    return null
+    return hit
   }
   function place(owner,p,r,valid,auto=true){
     let body=bodies.get(owner)
-    if(!body){body={owner,at:p.clone(),r};bodies.set(owner,body)}
+    if(!body){
+      body={owner,at:p.clone(),r,index:byX.length,order:nextOrder++}
+      bodies.set(owner,body)
+      byX.push(body)
+      move(body,p)
+    }
     body.r=r
+    maxRadius=Math.max(maxRadius,r)
     const prev=body.at
     const length=prev.distanceTo(p)
     // Large discontinuities are warps (doors, stage changes, debug placement).
     const warp=length>1.5*inv
-    const hit=blocked(owner,warp?p:prev,p,r)
+    const hit=blocked(owner,warp?p:prev,p,r,warp?0:length)
     body.touch=hit&&!warp?hit.owner:null
     if(!hit){
       if(body.passing && (bodies.get(body.passing.owner)!==body.passing || prev.distanceToSquared(body.passing.at)>((r+body.passing.r+.10)*inv)**2))body.passing=null
-      prev.copy(p);return false
+      move(body,p);return false
     }
     const radius=(r+hit.r+.001)*inv
     const overlap=warp||prev.distanceTo(hit.at)<(r+hit.r)*inv-1e-9
@@ -82,9 +131,9 @@ export function makeActorSpace(scale=1, sphere=false) {
       if(sphere)candidate.normalize()
       if(blocked(owner,overlap?candidate:prev,candidate,r)||valid&&!valid(candidate))continue
       if(auto && !overlap && i<2){body.passing=hit;body.sign=i?-sign:sign}
-      p.copy(candidate);prev.copy(p);return true
+      p.copy(candidate);move(body,p);return true
     }
-    if(warp)prev.copy(p)
+    if(warp)move(body,p)
     else p.copy(prev)
     return true
   }
@@ -94,7 +143,7 @@ export function makeActorSpace(scale=1, sphere=false) {
     owner.x=point.x;owner.z=point.z
     return changed
   }
-  return {place,floor,touched:owner=>bodies.get(owner)?.touch??null,remove:owner=>bodies.delete(owner),clear:()=>bodies.clear(),
-    available:(p,r,owner)=>!blocked(owner,p,p,r)}
+  return {place,floor,touched:owner=>bodies.get(owner)?.touch??null,remove,clear,
+    available:(p,r,owner)=>!blocked(owner,p,p,r,0)}
 }
 export const roomActors=makeActorSpace()

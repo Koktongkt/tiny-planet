@@ -1,5 +1,6 @@
 // Leaning one tree of an instanced set (TreeSet.jsx) about its foot: shaking a persimmon (beefarm/TreeShake.jsx), chopping a birch (BirchChop.jsx).
 import * as THREE from 'three'
+import { updateInstances } from './vegetationUpdates.js'
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3()
 /** every instance buffer that holds the tree at pos (the close tier shares its buffer with the far ones; the orbit twin has its own) */
@@ -17,6 +18,7 @@ export function leanTree(instances, axis, angle) {
   for (const hit of instances) {
     const { buf, rest } = hit, r = rest.elements
     for (let i = 0; !standsAt(buf.array, hit.i, r) && i < buf.count; i++) if (standsAt(buf.array, i, r)) hit.i = i
-    _m.makeRotationFromQuaternion(_q).multiply(rest).setPosition(_p.setFromMatrixPosition(rest)); _m.toArray(buf.array, hit.i * 16); buf.needsUpdate = true
+    _m.makeRotationFromQuaternion(_q).multiply(rest).setPosition(_p.setFromMatrixPosition(rest)); _m.toArray(buf.array, hit.i * 16)
+    updateInstances(buf, hit.i)
   }
 }

@@ -169,6 +169,31 @@ there is headroom, prepare previously released attributes ahead of a visit.
 Slow frames or pressure pause this optional work. Repeated trips can trade
 lower retained memory for additional uploads. Check frame pacing on hardware.
 
+### Travel and vegetation
+
+The [residency queue](../src/memory/residency.js) ranks previously released
+geometry by placement along the route and any tap destination. The next
+rail stop has priority among eligible regions. The lake stop maps to lakeside.
+Use movement between scans because the seated player's stride is zero.
+Ignore large jumps, long gaps and suspended motion. Keep visibility, alias
+checks and first draws independent of prediction. Each scan still offers
+at most one upload on touch or four on desktop. Reserve their combined size
+within the existing pressure threshold. Keep unscoped assets protected.
+
+The [forest pass](../src/world/forestVisibility.js) rejects a whole batch
+only when its padded bounds miss the camera. Retain individual tests for
+intersecting batches. Reuse results only for identical viewing transforms,
+core radius and compatible detail state. Rebuild shared medium draws every
+pass. The [instance writer](../src/world/vegetationUpdates.js) keeps one
+range of changed components, including pending swaps and tree leans.
+Every writer sharing an attribute must include its changed slots until
+Three consumes the range. Keep shadow casters, close ink and wind unchanged.
+
+Run `node --test tests/unit/{approach,residency,forest-reuse,forest-visibility,vegetation-updates}.test.mjs`.
+Check turns, travel, pressure, forest re-entry, leaning trees and
+[water rendering](water-interactions.md#water-rendering). Compare actual WebGL
+updates separately from queue selection when the policy pauses uploads.
+
 ## Startup sequence
 
 The [inline title](../src/title/boot.js) shows the [styled sky and real progress](../src/title/title.css)
@@ -243,6 +268,84 @@ the [driver and failure paths](../tests/smoke/title-loading.spec.js) and
    [outdoor frame check](../src/home/exitFrame.js) verifies model commits for visible
    villagers and waits for a freshly composed, culled frame and its GPU fence.
    A hidden villager across the planet cannot hold the door closed.
+
+## Mobile walking benchmark
+
+Serve each production build separately. Run the same [walking script](../tests/perf/walking.mjs)
+against both, with the same browser, frame count and host load. This optional diagnostic leaves
+the existing startup, render budgets, smoke coverage and memory limits unchanged.
+
+```sh
+node tests/perf/walking.mjs http://127.0.0.1:4173/ --out before.json
+node tests/perf/walking.mjs http://127.0.0.1:4174/ --out after.json
+```
+
+The touch profile waits for terrain, shore, the full villager queue and a live outdoor frame.
+It uses a disposable daytime session. Each leg starts at its review position, allows 12 frames
+for the camera, then drives normal forward and right inputs with collisions enabled. The five
+legs cover Home, Rice Terraces, Birch Grove, Camphor Forest and Harbour. Repositioning is
+outside the sample. Compare movement and draw counts as well as timing. Use `--frames 180`
+for 180 frames per leg (the default). A page error, lost context, missing frame, empty render
+or stationary leg invalidates the run.
+
+Add `--revisit` to both runs to append Forest, Grove and Forest again. The same
+settling period applies to every leg. During measured frames the script also
+records each synchronous `navRoute` call, including obstacle selection. Inspect
+`routing.slowest` and the matching raw `paths` alongside field work and frame
+times. These durations are already included in the frame. The hook records
+only the mover category, obstacle and waypoint counts and elapsed milliseconds.
+The router keeps at most 1 MiB of projection data per search and discards it
+when the search returns. Check [route parity](blocking-framework.md#route-calculations)
+before interpreting a speedup.
+
+- Compare the median, 95th and 99th percentiles, worst frame and counts over 50 ms.
+  `busyMs` measures the mobile world update and submission. `frameMs` covers intervals
+  between rendered animation callbacks. SwiftShader timings describe the test host only.
+- With `--cpu`, the browser suppresses WebGL draws and replays animation timestamps in
+  1/30 second steps during movement. Use this to isolate CPU changes on software GL.
+  It still runs the simulation and scene traversal. It cannot measure FPS or visual quality.
+- `peakHeapMiB` samples the page heap during movement. `beforeMiB` and `afterMiB`
+  are collected heap sizes outside the timed section. These exclude native and GPU memory.
+  Repeat runs, alternate the order, and inspect raw rows for rare pauses. Check full renders
+  separately and confirm frame pacing on Safari and the installed app before making device claims.
+
+The horizon pass rebuilds its rigid mesh list and scene-wide ink list together. Preserve the
+original list order, layer ownership, rebuild triggers and fading. A residency scan checks
+shared geometry attributes once per scan, while evaluating every placement before retiring
+anything. Its weak records do not own meshes. Recheck aliases after attribute and outfit changes.
+
+### Walking through gathering areas
+
+The [field pass](../src/collections/fieldPass.js) rejects distant spots before running
+calendar checks. The existing 4.6-unit display and 5.1-unit release distances still
+apply. In the margin, an approaching player can trigger idle preparation of an
+eligible item after the world and villagers are ready. The [model bank](../src/collections/fieldArt.js)
+prepares the item and base separately. If there is no idle time, borrowing completes
+the model immediately. Each placement has its own pose, animation and pickup state.
+The bank parks at most two unused templates with a combined geometry budget of
+1,152 KiB for up to 2.5 seconds of active play. Expiry, memory trimming and
+teardown release unused resources. The prop kit owns its original eight studies.
+Only an actual placement can create those studies. The bank counts only its
+own geometry in the spare budget and the number of bytes it releases.
+
+The walking report records field preparation and borrowing separately on frames
+with activity. A cold borrow builds at least one part during the game update.
+Preparation may run between frames, so also inspect rendered intervals and heap
+usage. Older builds do not emit these events. A missing field report is no evidence
+of zero builds. At Birch Grove check the lotus, reeds and fossil shell as they come
+into range. Run `node --test tests/unit/field-streaming.test.mjs tests/unit/walking.test.mjs`
+for buffer equivalence, loan cleanup and measurements.
+
+### Static scenery and shadows
+
+[Keeper’s Court](../src/world/keeperBatches.js) instances repeated opaque parts only
+while all source layers, geometry and lighting agree. The dressing owns the instance
+buffers, and the original meshes still own their geometry, materials and independent
+ink. [Rice plants](../src/world/RiceCrop.jsx) reuse fixed row transforms between
+growth updates. Compare the gate, lanterns, guardians and shrine from near and far,
+then check the terraces across a harvest. Verify [static shadow ranges](outdoor-lighting.md)
+from the walking camera and in overview. Run
+`node --test tests/unit/keeper-batches.test.mjs tests/unit/shadow-ranges.test.mjs`.
 
 ## Regression checks
 

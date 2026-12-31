@@ -40,3 +40,30 @@ Each vessel owns one `hullSpray` sampler. The rising wave face can throw a short
 - `printable` limits prints to the path and the square, off bridges. Villagers and Pip count within 4.5 units of her.
 
 Run `node --test tests/unit/footprints.test.mjs`. In the game, walk the path just after a shower. The first rain day in a new world is day 3, with the rain ending at 14:00.
+
+## Water rendering
+
+[Shore distances](../src/world/shore.js) use sparse rows. Skip empty slices and
+visit occupied cells in expanding shells, preserving the original order and
+the sign of the nearest bank. The [shore index test](../tests/unit/shore-index.test.mjs)
+checks both sides of the waterline against an exhaustive search.
+
+[Wake batches](../src/world/waterTrail.js) share the centre and age of each
+point between the two sides of one trail for one draw. Keep the complete
+vertex and colour updates. Upload changed index spans when a strip moves,
+including any pending span from a culled frame. Keep existing capacity,
+impact timing and registration. Run the [buffer tests](../tests/unit/water-trail-updates.test.mjs)
+with the contact checks above.
+
+In [lake and river water](../src/world/waterLook.js), skip a local contribution
+only where its existing mask or uniform is exactly zero. Keep the shared sky,
+rain and surface shading outside those branches. In [harbour water](../src/world/harbourWater.js)
+the added wake noise is nonnegative. The outer mask is already zero at a
+scaled radius of 0.51, so the shader can stop before sampling either noise
+field beyond that radius. Keep boat and lighthouse lighting active whenever
+the lantern uniform contributes.
+
+Compare identical camera, time and weather samples at the lake causeway,
+river mouth, harbour and open sea in daylight, rain, dusk and at night.
+Check both sides of each seam and the water close to the hulls. Never change
+the physical swell, wake lifetime or navigation to save fragment work.

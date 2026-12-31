@@ -32,6 +32,33 @@ Code: `src/world/blockers.js` (the list and the maths), registered in `src/App.j
 The daybook walkers (Sota and Ren, `docs/characters/daybook.md`) list every stop in `plan`, so the audits check them. Ren's
 easel is a moving actor while it stands, not a blocker.
 
+## Route calculations
+
+On a goal change, `walkingClearance` scans usable scenery once. A seat shared by the
+origin and destination stays usable. Remove an origin-only exemption as soon as
+the villager steps clear, including the first step after a conversation.
+
+The [router](../src/npc/route.js) projects each candidate corner onto each obstacle
+in double precision for one search. Above 1 MiB of projections it computes them on
+demand. Keep the original corner order, strict distance comparison, slab boundaries
+and clearance. Recalculate on the next search because nearby actors can move.
+Run `node --test tests/unit/{blockers,route-projection}.test.mjs` and the live audit below.
+
+## Moving contacts
+
+The [actor index](../src/physics/actorSpace.js) orders live positions along one
+axis. It updates on each accepted step and removal. A candidate must be within
+the full travel distance plus both radii. Keep the exact swept tests and first
+registered contact for ties, even when another candidate is closer.
+Check warps, repeated registration and body size changes with the
+[actor tests](../tests/unit/actor-index.test.mjs).
+
+While checking seats, test reach before reading reservations. Query the current
+occupants for every in-range seat and leave the stand-up action available.
+Shizuka's facing priority only matters when a tea stool can offer a seat.
+Run the [prompt tests](../tests/unit/seat-prompts.test.mjs) and the phone and
+desktop dialogue specs when changing interaction priority.
+
 ## Player movement at a solid edge
 
 [Player walking](../src/world/playerWalk.js) checks the requested step against nearby player blockers,
