@@ -87,31 +87,40 @@ export function createResidency(scene, memory, touch) {
     if (distance < (touch ? 9 : 12) || actorN.dot(eye) > .82 || actorN.dot(regions.look) > .74 || nearDestination(actorN, trainTo)) return prepare
     return cold
   }
-  // Scan current owners rather than retaining mesh or parent references after
-  // costume changes. Reuse the list and records, and clear it before returning.
+  // All placements of a geometry share the same index and attributes during
+  // this synchronous walk. Check those once, including for unmanaged geometry.
+  // Recheck on the next scan for replacements and newly registered owners.
+  function scanGeometry(geometry) {
+    let r = records.get(geometry)
+    if (!r) {
+      r = { epoch: 0, since: -1 }
+      records.set(geometry, r)
+    }
+    if (r.epoch !== stats.scans) {
+      r.epoch = stats.scans
+      const state = visualRecord(geometry)
+      checkAliases(geometry, state)
+      if (!state) return
+      r.geometry = geometry
+      r.state = state
+      r.priority = cold
+      r.actor = false
+      r.distant = false
+      live.push(r)
+      stats.trackedBytes += state.bytes
+      if (state.uploaded) stats.uploadedBytes += state.bytes
+    }
+    return r.state && r
+  }
+  // Visibility and retirement vetoes still depend on every placement.
   function visit(obj, region, actor, visible) {
     const data = obj.userData
     if (data.memoryRegion) region = data.memoryRegion
     if (data.memoryActor) actor = actorBand(obj)
     visible = visible && obj.visible
     const geometry = obj.geometry
-    const state = geometry && visualRecord(geometry)
-    if (geometry) checkAliases(geometry, state)
-    if (state) {
-      let r = records.get(geometry)
-      if (!r) {
-        r = { geometry, state, epoch: 0, since: -1 }
-        records.set(geometry, r)
-      }
-      if (r.epoch !== stats.scans) {
-        r.epoch = stats.scans
-        r.priority = cold
-        r.actor = false
-        r.distant = false
-        live.push(r)
-        stats.trackedBytes += state.bytes
-        if (state.uploaded) stats.uploadedBytes += state.bytes
-      }
+    const r = geometry && scanGeometry(geometry)
+    if (r) {
       // All owners must be hidden. A shadow caster on an active layer is
       // protected even if outside the camera frustum.
       if ((visible && obj.layers.test(camera.layers)) || obj.isInstancedMesh || (!region && actor == null)) {

@@ -244,6 +244,41 @@ the [driver and failure paths](../tests/smoke/title-loading.spec.js) and
    villagers and waits for a freshly composed, culled frame and its GPU fence.
    A hidden villager across the planet cannot hold the door closed.
 
+## Mobile walking benchmark
+
+Serve each production build separately. Run the same [walking script](../tests/perf/walking.mjs)
+against both, with the same browser, frame count and host load. This optional diagnostic leaves
+the existing startup, render budgets, smoke coverage and memory limits unchanged.
+
+```sh
+node tests/perf/walking.mjs http://127.0.0.1:4173/ --out before.json
+node tests/perf/walking.mjs http://127.0.0.1:4174/ --out after.json
+```
+
+The touch profile waits for terrain, shore, the full villager queue and a live outdoor frame.
+It uses a disposable daytime session. Each leg starts at its review position, allows 12 frames
+for the camera, then drives normal forward and right inputs with collisions enabled. The five
+legs cover Home, Rice Terraces, Birch Grove, Camphor Forest and Harbour. Repositioning is
+outside the sample. Compare movement and draw counts as well as timing. Use `--frames 180`
+for 180 frames per leg (the default). A page error, lost context, missing frame, empty render
+or stationary leg invalidates the run.
+
+- Compare the median, 95th and 99th percentiles, worst frame and counts over 50 ms.
+  `busyMs` measures the mobile world update and submission. `frameMs` covers intervals
+  between rendered animation callbacks. SwiftShader timings describe the test host only.
+- With `--cpu`, the browser suppresses WebGL draws and replays animation timestamps in
+  1/30 second steps during movement. Use this to isolate CPU changes on software GL.
+  It still runs the simulation and scene traversal. It cannot measure FPS or visual quality.
+- `peakHeapMiB` samples the page heap during movement. `beforeMiB` and `afterMiB`
+  are collected heap sizes outside the timed section. These exclude native and GPU memory.
+  Repeat runs, alternate the order, and inspect raw rows for rare pauses. Check full renders
+  separately and confirm frame pacing on Safari and the installed app before making device claims.
+
+The horizon pass rebuilds its rigid mesh list and scene-wide ink list together. Preserve the
+original list order, layer ownership, rebuild triggers and fading. A residency scan checks
+shared geometry attributes once per scan, while evaluating every placement before retiring
+anything. Its weak records do not own meshes. Recheck aliases after attribute and outfit changes.
+
 ## Regression checks
 
 The [memory runner](../tests/perf/memory-check.mjs) exercises the production
