@@ -53,6 +53,8 @@ export function things(s,npc,person,book,{canFish=false}={}){
     requests.length>0&&['favour','Favour',requests[0].wants[0].itemId,requests.some(r=>r.accepted&&r.ready)],
     canFish&&!fished&&['angler','fisherman'].includes(npc)&&['fish','Fish together','rod'],
     npc==='scholar'&&['museum','Museum','vase'],
+    npc==='masaru'&&s.stories?.gloves?.done!=null&&['wares','Shelf','shelf'],
+    npc==='miller girl'&&s.stories?.ribbons?.done!=null&&['tomorrow','Tomorrow?','nap'],
   ]
   return list.filter(Boolean).map(([id,label,art,ready=false])=>({id,label,art,ready}))
 }

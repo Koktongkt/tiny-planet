@@ -18,7 +18,8 @@ const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
 const Workshop=lazy(()=>import('../making/Workshop.jsx'))
 const loadBag = () => import('../ui/bag/BagSatchel.jsx')
 const BagSatchel = lazy(loadBag)
-import { QuestTracker, Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
+import { Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
+import { QuestGuide } from '../ui/glass/QuestGuide.jsx'
 import { armAudio } from '../audio/arm.js'
 import { bootStage, BootMark } from '../boot.js'
 import { rideShows } from '../ui/ridePlace.js'
@@ -35,6 +36,7 @@ idle(async () => {
   SBM.m = await import('../systems/live.js'); window.__sbReady = true; emit()
   SEM.m = await import('../systems/liveE.js'); window.__seReady = true; emit()
   SCM.m = await import('../systems/liveC.js'); window.__scReady = true; emit()
+  await import('../stories/live.js')
   if (!TOUCH) loadBag().catch(() => {}) // the first B or J opens at once; phones fetch it when it is opened
   bootStage('systems', 1)
 })
@@ -229,7 +231,7 @@ export function GameUI() {
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
-    {!TOUCH && <QuestTracker />}{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
+    <QuestGuide />{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}

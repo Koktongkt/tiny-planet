@@ -1,0 +1,11 @@
+/* Looking at the keepsake shelf (ShelfCard.jsx): the scene stays in view, with a round button over each thing. */
+.pk.ks{background:none}
+.ks .pc-head .pp-face{width:54px;height:54px;border-radius:50%}
+.ks .ks-end{font-size:17px;line-height:1.4;color:#75604f;text-wrap:pretty}
+.ks .ks-say{margin-top:10px;font-size:19px;line-height:1.4;text-wrap:pretty}
+.ks-spots{position:fixed;inset:0;z-index:76;pointer-events:none}
+.ks-spots button{visibility:visible;position:absolute;left:calc(var(--s)/-2);top:calc(var(--s)/-2);width:var(--s);height:var(--s);padding:0;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.ks-spots button::after{content:'';position:absolute;inset:5%;border-radius:50%;box-shadow:0 0 0 3px #fff3cf,0 0 14px 4px #ffe38fcc;opacity:0;transition:opacity .18s}
+.ks-spots button:hover::after{opacity:.55}
+.ks-spots button[aria-pressed=true]::after{opacity:1}
+.ks-spots button:focus-visible{outline:3px solid #a8641f;outline-offset:1px}

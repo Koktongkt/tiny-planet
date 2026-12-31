@@ -62,7 +62,8 @@ Full rules: `docs/blocking-framework.md`.
   the walker list. Shared trips and visits are booked, never started over somebody's plans
   (`docs/characters/village-diary.md`).
 - What a villager says is in their own file (`src/talk/chats/`). A line must be true when it is said, and talk never
-  changes anybody's day (`docs/characters/village-talk.md`). Small things that happen by chance play where a villager
+  changes anybody's day (`docs/characters/village-talk.md`). Their stories are quests told in the same box
+  (`src/stories/`, `docs/characters/village-stories.md`). Small things that happen by chance play where a villager
   already is and send nobody anywhere (`docs/characters/village-moments.md`).
 - After routine or layout changes, run `npm run audit:footprints` (with `npm run dev` running) and report the result.
 

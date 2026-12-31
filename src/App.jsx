@@ -1950,7 +1950,7 @@ function Traveller() {
     PST.groundSpeed = P.v
     PST.travelSpeed=P.footSpeed
     PST.footGround = free && !HOME.inside ? footGround : null
-    if (PST.footGround && P.stepK>.01) {
+    if (PST.footGround && (P.stepK>.01 || footGround.base===undefined)) { // set before her very first step, or the slope is NaN and stays so
       footGround.base=height(P.n)+P.h
       footSide.crossVectors(P.n,P.face)
     }

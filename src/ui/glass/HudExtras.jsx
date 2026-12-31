@@ -1,5 +1,4 @@
-// Glass HUD extras (desktop): the quest tracker under the identity bar and the hotbar along the bottom.
-// Phones keep Grandma's note in the Menu and the bag on the corner button, so these stay desktop-only for now.
+// The hotbar along the bottom (desktop). Phones have the bag on the corner button.
 import React, { useEffect, useState } from 'react'
 import { VIEW, subscribeView } from '../../common.jsx'
 import { G, emit, toast } from '../../game/store.js'
@@ -7,23 +6,10 @@ import { ITEMS } from '../../game/craft.js'
 import { TOOLS, DECOR } from '../../game/items.js'
 import { Icon } from '../../game/icons.jsx'
 import { startPlace } from '../../game/World.jsx'
-import { STEPS } from '../../systems/tutorial.js'
-import { PROFILES } from '../../talk/profiles.js'
-import { questFor } from './quest.js'
 import { GL } from './glyphs.js'
 
 const Svg = ({ html, className = '' }) => <span className={'g-svg ' + className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: html }} />
 const itemName = (id) => (ITEMS[id] || ITEMS[id.replace(/_perfect$/, '')] || { name: id }).name + (id.endsWith('_perfect') ? ' ✦' : '')
-const npcName = (id) => PROFILES[id]?.name || id
-
-export function QuestTracker() {
-  const q = questFor(G.s, { steps: STEPS, itemName, npcName })
-  if (!q) return null
-  return <div className="g-quest" role="status" aria-label={'Quest: ' + q.title}>
-    <h4><Svg className="g-scroll" html={GL.scroll} />{q.title}{q.progress && <em>{q.progress}</em>}</h4>
-    <ul>{q.lines.map((l, i) => <li key={i} className={l.state}><span>{l.text}</span>{l.count && <em>{l.count}</em>}</li>)}</ul>
-  </div>
-}
 
 // ---------- hotbar ----------
 export const HOT_N = 8

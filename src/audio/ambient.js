@@ -98,6 +98,7 @@ export function startAudio(opts = {}) {
   }
   window.__tpAudio = { boat:boats.play, position, activity:bank.play, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi, roofChirp: E.roofChirp }
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
+  window.__tpAudio.recall = S.dialogue.recall // a keepsake on her shelf
   S.warm()
   S.foley=foley(ctx,E.buses,R,()=>!SET.muted&&SET.volume>0&&SET.sfx>0&&!document.hidden&&ctx.state==='running')
   window.__tpAudio.foley=S.foley.play

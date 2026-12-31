@@ -118,7 +118,7 @@ coloured circles (B), and chose A (26 December 2026). They have the look of the 
 are used in the phone menu, the corner buttons, Grandma's note, settings, the action prompts and for the two insects.
 
 - The models are in [signArt.js](../studios/signArt.js). [bakeSigns.js](../studios/bakeSigns.js) bakes them in the order of
-  [signs.json](../src/ui/bag/signs.json) into `signs.webp`, 6 by 6 cells of 144 px. Bake it like the finds sheet.
+  [signs.json](../src/ui/bag/signs.json) into `signs.webp`, 6 by 6 cells of 144 px. Bake it like the finds sheet. The sheet is full: the next picture needs a 7th row.
 - Show one with `<Icon id>` or `<Art id>`. An id here may not repeat an item's id.
 - Each action has its own picture: Sit is an armchair, Rest is pillows, doors and gates are a door. Use an item's own
   picture when the action is about that item. Check a new one at 22 px, the smallest size a prompt uses.
@@ -147,6 +147,12 @@ only when there is a keyboard.
 - **Nearby actions**: one bubble over the thing, whatever she can do there. See below.
 - **Errands board**: one row per neighbour. What she can hand over comes first, then what she has taken, new requests, and
   what is done. It lists the same things as the journal's Quests page, so it is blue too.
+- **Quest guide** ([QuestGuide.jsx](../src/ui/glass/QuestGuide.jsx), `qg-`): one quest at a time under the clock, with who
+  asks, what to do now, and a pointer round their face. When it has to wait, it says when. On a phone it is one line that
+  opens with a tap. Text: [village stories](characters/village-stories.md#what-a-player-meets).
+- **Keepsake shelf** ([ShelfCard.jsx](../src/stories/ShelfCard.jsx), `ks-`): the view moves to the shelf and a side card
+  opens. A round button of at least 44 px lies over each real thing. There is no list and no second picture of them.
+- **A sheet of paper** ([Paper.jsx](../src/stories/Paper.jsx), `sp-`): letters she reads and the one she answers.
 - **Grandma's note** never blocks the game. It fits a phone screen, and its steps scroll only on a phone held sideways.
 - **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
 

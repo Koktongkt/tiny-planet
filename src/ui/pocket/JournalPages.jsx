@@ -4,6 +4,7 @@ import { PREFS, RETURN_GIFTS, familyLine } from '../../systems/friendship.js'
 import { firsts, giftShelves, newDots, people, quests } from '../../systems/journalPages.js'
 import { MAX } from '../../systems/photo.js'
 import { TOUCH } from '../../touch.jsx'
+import { G } from '../../game/store.js'
 import { Art, Face, Hero, Mark, Rows, Switch, Title, brief, firstName, turn } from './parts.jsx'
 
 const half = n => Math.round(n * 2) / 2
@@ -11,7 +12,7 @@ const half = n => Math.round(n * 2) / 2
 function Photo({ p }) {
   return p.src ? <img src={p.src} alt={'Photo from day ' + (p.day + 1)}/> : <i className="pp-faded">faded</i>
 }
-const names = { itemName: brief, npcName: id => PROFILES[id]?.name || id, touch: TOUCH }
+const names = { itemName: brief, npcName: id => PROFILES[id]?.name || id, touch: TOUCH, stories: () => G.storyPages?.(names) }
 const byHearts = folk => [...folk.rows].sort((a, b) => (b.metDay != null) - (a.metDay != null) || b.hearts - a.hearts)
 /** true while a new note waits on the village board */
 export const news = s => newDots(s).quests
@@ -52,16 +53,16 @@ export function JournalList(ctx) {
   </>
 }
 
-/** One favour: what it needs, what it earns, and whether the screen keeps track of it. */
+/** One favour or story: what it needs, what it earns, and whether the guide on the screen follows it. */
 export function QuestPage({ here: { id }, s, update }) {
   const q = quests(s, names).find(x => x.id === id)
   if (!q) return null
-  const r = q.reward || {}, live = q.kind === 'errand', tracked = s.errands?.track === id, ready = live && q.lines.slice(0, -1).every(x => x.ok)
+  const r = q.reward || {}, live = q.kind === 'errand' || q.kind === 'story' && q.state === 'active', tracked = s.errands?.track === id, ready = q.kind === 'errand' && q.lines.slice(0, -1).every(x => x.ok)
   return <><div className="pk-scroll pp-sheet">
     <Hero><QuestFace q={q}/></Hero><Title>{q.title}</Title>
     <p>{q.kind === 'tutorial' ? names.npcName('grandma') + ' wrote you a little list for your first days here.' : q.kind === 'board' ? 'Neighbours have pinned up notes in the village. Walk over and read them.'
-      : q.kind === 'notice' ? q.mention : q.kind === 'log' ? 'Finished on day ' + (q.day + 1) + '.' : ready ? 'You have everything. Take it to ' + names.npcName(q.npcId) + '.' : null}</p>
-    {q.lines && <ul className="pp-steps">{q.lines.map((x, i) => <li key={i} data-ok={q.kind === 'log' || x.ok || undefined}><i><Mark k="tick"/></i>{x.itemId && <Art id={x.itemId}/>}<span>{x.text}</span>{x.need != null && <b>{x.have} / {x.need}</b>}</li>)}</ul>}
+      : q.kind === 'notice' ? q.mention : q.kind === 'log' ? 'Finished on day ' + (q.day + 1) + '.' : q.kind === 'story' ? q.state === 'done' ? q.desc + '.' : q.wait : ready ? 'You have everything. Take it to ' + names.npcName(q.npcId) + '.' : null}</p>
+    {q.lines && <ul className="pp-steps">{q.lines.map((x, i) => <li key={i} data-ok={q.kind === 'log' || x.ok || undefined}><i><Mark k="tick"/></i>{x.itemId && <Art id={x.itemId}/>}<span>{x.text}</span>{(x.count || x.need != null) && <b>{x.count || `${x.have} / ${x.need}`}</b>}</li>)}</ul>}
     {q.reward && <Rows rows={[r.coins && ['Coins', r.coins], r.hearts && ['Hearts', '+' + r.hearts], r.itemId && ['Gift', brief(r.itemId)]]}/>}
   </div>{live && <div className="pp-acts"><button className={'pk-pill main ' + (tracked ? 'on' : '')} aria-pressed={tracked} onClick={() => { s.errands.track = tracked ? null : id; update() }}>{tracked ? 'Tracking' : 'Track'}</button></div>}</>
 }
