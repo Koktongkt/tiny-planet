@@ -2706,7 +2706,7 @@ function WorldMemory() {
     input.target = HOME.inside ? null : P.target
     input.trainTo = ride?.riding ? ride.to : null
     const rail = ride?.riding && window.__sc
-    input.trainNext = rail?.stations?.length ? rail.stations[(rail.service.leg + 1) % rail.stations.length]?.id : null
+    input.trainNext = rail?.service && rail.stations?.length ? rail.stations[(rail.service.leg + 1) % rail.stations.length]?.id : null
     input.sailing = P.sailing
     input.overview = VIEW.mode !== 'follow'
     input.lock = HOME.busy || HOME.iris || HOME.exitFrame || window.__sc?.PH?.on
