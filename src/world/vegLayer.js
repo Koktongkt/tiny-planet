@@ -190,5 +190,6 @@ export function buildVeg(env) {
   if (env.gladePlants) bed(env.gladePlants, 2713, PRESETS.forest)
   if (env.heathPlants) bed(env.heathPlants, 2714, PRESETS.forest)
   if (env.railPlants) bed(env.railPlants, 6589, PRESETS.verge, true)
+  if (env.transitionPlants) bed(env.transitionPlants, 311226, PRESETS.default, true)
   return [...sets.values()]
 }

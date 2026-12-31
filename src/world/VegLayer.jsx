@@ -1,4 +1,5 @@
 import { railVerge } from './railVerge.js'
+import { transitionPlants } from './transitionBeds.js'
 import { railTerrain, railOff } from './railway.js'
 
 import { floorPockets } from './forestPockets.js'
@@ -66,6 +67,7 @@ export default function VegLayer({ W }) {
   const doors = useMemo(()=>OLD_WORLD ? [] : [9,10].map(i=>W.onHouse(i,0,.52)),[])
   const sets = useMemo(() => buildVeg({
     railPlants: railTerrain ? railVerge() : null,
+    transitionPlants: OLD_WORLD ? null : transitionPlants(),
     keepWild: !OLD_WORLD && (n => outsideOutlet(n) && outsideGroveBeds(n) && outsideHeathBeds(n) && keepHarbourScatter(n)),
     harbourPlants: OLD_WORLD ? null : harbourBeds().plants,
     bankPlants: OLD_WORLD ? null : bankPockets().plants,

@@ -142,8 +142,33 @@ preserve their scale and turn. Check from both landings and from the train.
   Report stability warnings separately from hard limits. Use the same build
   for the live footprint audit, quick smoke suite and startup memory check.
 
+## Open ground between gathering sites
+
+Option B uses the authored sizes (100%) across seven walks. The 31 groups add 209 plants on
+both desktop and touch, compared with `5dd07d41`. On the walk from Birch Grove, the blue flowers
+carry past the last trunks and thin out before the lilac. Keep the sunny opening wide enough to
+see both heather beds and the route between them.
+
+In [transitionBeds.js](../src/world/transitionBeds.js), each row
+follows a bend on one side of the walk. Place the next bend at a different distance from the
+path. Shorter tips and a clear middle keep the view through to the next landmark.
+
+| Walk | What to look for |
+| --- | --- |
+| Birch Grove to Heather Rocks | Blue flowers fade to grass and lilac. The two shoulders frame the approach to the low rock. |
+| Rocks to rice terraces and the north rise | Dry tufts and pale yellow flowers repeat the paddy banks. Ferns return under the trees above the hut. |
+| Heather Rocks to the camphors | Let lilac and blue fade into fern around the firs. Leave the trail clear. |
+| Birch Grove to the southern woods | Blue flowers reappear past the road. Keep the tallest leaves beside the trees and the middle of the lawn clear. |
+| Orchard to bee farm | Cream and gold lead into taller grass beside the crossing. Leave breaks for Sota’s route and the sunflower approach. |
+| Harbour to Toadstool Glade | Let grass turn to fern on the inland side. Keep the sand, driftwood, west approach and opening into the ring clear. |
+| Woodland railway to meadow | Follow the two groups of trees inland of the railway. Keep plot A and the view to the sea open. |
+
+These plants share the existing vegetation batches. The layout runs only when the layer is built.
+The appearance seed comes after earlier beds, so older plants keep their transformations. Flowers
+are decorative. Keep the sprigs, berries, daily white heather and both climbing approaches distinct.
+
 ## Verification
 
-Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,meadow-planting,keeper-planting,river-planting,lake-planting,birch-planting,woodland-planting,outlet-planting,coast-planting,veg-layer}.test.mjs`
+Run `node --test tests/unit/{planting,market-planting,orchard-planting,bee-farm-planting,meadow-planting,keeper-planting,river-planting,lake-planting,birch-planting,woodland-planting,outlet-planting,coast-planting,transition-beds,veg-layer}.test.mjs`
 in Bash. Check the [shared CI steps](ci-architecture.md) and run `npm run audit:footprints` against the
 served game for layout changes. Record the exact review revision and any areas still awaiting device checks.
