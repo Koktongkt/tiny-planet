@@ -9,14 +9,14 @@ import { isRainDay } from '../../systems/weather.js'
 import { PROFILES } from '../../talk/profiles.js'
 import { teaGuestSeat, teaTable } from '../../world/teaHouse.js'
 import { R } from '../../world.js'
-import { complete, deed, spots } from '../live.js'
+import { complete, deed, doors, spots } from '../live.js'
 import { LOAF_ENERGY, loafToday, postToday } from './after.js'
-import { SITES } from './sites.js'
+import { DOORS, SITES } from './sites.js'
 import { HOLD } from './poses.js'
 import { busy, talkAt } from './scenes.js'
 import { WALK, setOff } from './walk.js'
 
-Object.assign(spots, SITES)
+Object.assign(spots, SITES); Object.assign(doors, DOORS)
 const later = (fn, s) => setTimeout(fn, s * 1000)
 const paper = o => { G.ui.paper = o; G.ui.panel = 'paper'; emit() }
 /** what it says afterwards: one line passes by, more than that is worth a card */
@@ -28,7 +28,7 @@ const watch = (shot, s) => { window.__camBehind?.(); window.__camShot = shot; la
 /** what is lifted now, and until when: Finds.jsx opens it */
 export const FOUND = { place: null, until: 0 }
 const lift = (place, s) => { FOUND.place = place; FOUND.until = performance.now() + s * 1000 }
-const LOW = { back: .5, side: .34, up: .46, ahead: .36, lookUp: .06, fov: 34 }, UP = { back: 1.05, side: .5, up: .42, ahead: .85, lookUp: 1.02, fov: 34 }, PORCH = { back: .62, side: -.3, up: .24, ahead: .5, lookUp: .12, fov: 36 }
+const LOW = { back: .5, side: .34, up: .46, ahead: .36, lookUp: .06, fov: 34 }, UP = { back: 1.05, side: .5, up: .42, ahead: .85, lookUp: 1.02, fov: 34 }, PORCH = { back: .62, side: -.3, up: .24, ahead: .5, lookUp: .12, fov: 36 }, DOOR = { back: 1.4, side: .45, up: .44, ahead: .3, lookUp: -.04, fov: 42 }
 const short = key => PROFILES[key].name.split(' ').at(-1)
 /** the tea goes into the cup, wrist and not arm */
 async function pour() {
@@ -61,7 +61,7 @@ const DO = {
   knock: { verb: 'Knock', name: 'on Ume’s door', icon: 'door', act(r, at) {
     if (busy()) return
     face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const s of [.42, .66, .9]) later(() => blip('place'), s)
-    talkAt(r, { 'old lady': { n: at.at, at: at.n }, 'big sister': { n: SITES.jar.back, at: at.n, act: 'wave' } }, { after: 1.4 })
+    talkAt(r, { 'old lady': { n: at.at, at: at.n }, 'big sister': { n: SITES.jar.back, at: at.n, act: 'wave' } }, { after: 1.4, shot: () => DOOR })
   } },
   gate: { verb: 'Mend', name: 'the gate', icon: 'wood', act(r) {
     startAct('craft', { sound: 'craft', spark: SITES.gate.pos, sparkCol: 'gold' }); later(() => blip('craft'), .7)

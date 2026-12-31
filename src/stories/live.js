@@ -15,6 +15,7 @@ import { answerStory, openStory } from './talk.js'
 import * as R from './rules.js'
 import { guide, pages } from './guide.js'
 import { PLACES } from '../minimap/places.js'
+import { R as PLANET } from '../world.js'
 
 export const defs = {}
 const HEART = .5, BESIDE = 2.6 // a finished chapter, in hearts; how near two people are to be together, in world units
@@ -23,8 +24,10 @@ const hearts = key => S().friends.list[key]?.hearts || 0
 const a = new THREE.Vector3(), b = new THREE.Vector3()
 const near = (npc, key) => { const o = talkActor(key); return !!(npc?.obj && o?.ready && o.obj?.visible) && npc.obj.getWorldPosition(a).distanceTo(o.obj.getWorldPosition(b)) < BESIDE }
 const indoors = o => !!(o?.inMuseum || o?.st && (o.st.millHidden || o.st.forestHidden || o.st.quayHidden)) // the walker's own marks (App.jsx)
+/** indoors for the night, or as good as: at their own door, with her standing in the way of it */
+const atHome = key => { const o = talkActor(key), door = doors[key]; return !!(o?.st?.forestHidden || o?.scene || door && o?.n && o.n.distanceTo(door) * PLANET < 1) }
 const comes = name => { const a = window.__rot?.a ?? .4, period = periodAt(a); return next(name, coastDay(period, a, S().day), period) }
-export const about = npc => ({ on: comes, home: key => { const o = talkActor(key); return !!(o?.st?.forestHidden || o?.scene) }, period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
+export const about = npc => ({ on: comes, home: atHome, period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
 
 /** the files of the stories that may begin or are under way */
 export function load(wanted = R.offered(S(), cards)) {
@@ -48,6 +51,7 @@ export const told = id => R.entryOf(S(), id)
 // ---------- where things are, for the quest guide ----------
 const placeOf = n => PLACES.reduce((best, p) => p.n.angleTo(n) < best.n.angleTo(n) ? p : best).name
 const USUAL = { masaru: 'village', mitsuki: 'beefarm', koharu: 'beefarm' } // these two farms and the shop only wake when she is near
+export const doors = {} // villager -> where they stand at their own door (./things)
 export const spots = {} // deed -> { n, place }, from the things themselves (./things)
 G.whereIs = ({ with: key, deed, at }) => {
   if (deed) return spots[deed] || null

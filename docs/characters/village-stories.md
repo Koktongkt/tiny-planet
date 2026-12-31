@@ -45,9 +45,12 @@ export default {
 | `with` | Whom she talks to. `say`, `replies`, `next`, `back` and cues work as in [village talk](village-talk.md#one-conversation) |
 | `@grandpa: ` before a line | Somebody who is there says that page. The box shows their face, and their own voice speaks |
 | `deed` | Instead of `with`: something she does at a place (`gate`, `letter`, `ribbon mill`). Places are in `things/sites.js`, what she does in `things/deeds.js` |
-| `any` | Several steps in any order |
+| `any` | Several steps in any order. `enough: 2` when some of them will do |
+| `by` | With `with`: the talk opens at a place, by what she does there (`knock`, `pour`, `cup`), not beside them |
+| `stays` | A guest on a stool stays seated until she has poured |
+| `walk` | On a deed: lines that are called after her on the way, one at a time, as far as she has come |
 | `needs`, `oneOf` | Items taken when the step is done. Starred ones never count. Then add `from` (a place) or `hint` (where to find them) |
-| `when` | `period`, `stage`, `weather`, `hours`, or `near`: somebody who has to be beside them. With `stage`, `place` says it in words |
+| `when` | `period`, `stage`, `weather`, `hours`, `near`: somebody who has to be beside them, `home`: people who have to be at home, indoors or at their own door, or `on`: an evening or a tea day in the village's own [calendar](../../src/stories/things/calendar.js), which the guide names ("in 3 days, in the evening"). With `stage`, `place` says it in words |
 | `tomorrow` | This step waits a night, in the middle of a chapter |
 | `set` | On a reply: a choice the village remembers |
 | `todo` | One line for the guide, up to 42 letters |
@@ -62,7 +65,9 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 - Leave a chapter a wide window. Look the hours up in the [village record](village-record.md): Masaru is away from his counter
   for half an hour just before sunset, so his last chapter may also be told on his bench, until he shuts.
 - Fuku's last chapter needs Ishi beside her. He is there every night.
-- A villager within .4 of her wins the E key over a place, as with every other prompt.
+- A story's own place wins the E key over an ordinary chat with whoever happens to stand there.
+- Where trees or a roof get in the way of the usual view, give the deed its own (`DOOR`, `LOW`, `PORCH`, `table` in
+  `things/deeds.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the talk box open.
 
 ## What stays when it is over
 | Story | In the village | From then on |
@@ -72,10 +77,19 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 | Tanabe, The one who fixed the gate | The gate shuts without its squeak | A letter every third day from somebody whose story is over, with a small gift |
 | Masaru, One glove | A candle in the shop from dusk to morning | A shelf with three things for coins, new each week (a round button) |
 | Fuku, The thing without a sleeve | A shawl over the red reading chair, with the stripe she chose | |
+| Daikichi, The missing taste | A sailor's hat on the stall's corner post, and the harbour bowl on a slate | The recipe for a harbour bowl. He hands her one when she comes by worn out (under 25 energy, once a day, 30 energy) |
+| Ishi, The bear’s half | A small bear in a coat by the great camphor, with both halves. Some days somebody has left him a nut or a biscuit | |
+| Shizuka, The marmalade | Her own cup on a hook by the door, and a jar on the table | The tea she named is on the board, and she can order it on a stool |
+| Hoshino, Ask about the duck | The oldest spoon on the planet, in its case over his desk in the museum, with the card she chose | |
+| Natsu, The dark bit | Seven jars of moss along the path between two doors, lit from dusk to dawn | |
+| Ume, Where moths go | Moths in rows under her bench, and her lamp left on until morning | Once a day, one thing a neighbour would love. It goes in the journal (a round button) |
 
 **The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It hangs on the
 bath's side wall in her cottage, eight across. She walks up to it, the view moves close, and touching a thing opens its
 neighbour's card and plays the line in their voice. The things on the card are the real ones on the shelf, so there is nothing drawn twice.
+
+Everyday talk moves on too: a chat can stop once a story has begun (`until`) or begin once it is over (`since`), see
+[village talk](village-talk.md#one-conversation).
 
 ## Chosen by KT, 31 December 2026
 | Question | Pick | Turned down |
@@ -84,12 +98,13 @@ neighbour's card and plays the line in their voice. The things on the card are t
 | Where the shelf hangs | Wide, on the bath's side wall, eight across | Tall, by the bath door |
 | The sign over a neighbour | A thought, and then: an exclamation for a new story, a thought for one under way | A note, a little bird |
 | Fuku's gift | The shawl over the red chair, once the quilt was out | |
+| The words of all the stories | Approved as written: the first five, the square and forest, then the rest | |
 
 ## Adding a story
 1. Write the words first and let KT read them. One small mystery, a turn she didn't expect, and something that stays.
 2. Add `src/stories/<name>.js`, a card in `index.js`, and its `thing` in `things/keepsakes.js`.
 3. New place: `things/sites.js`. New deed: `things/deeds.js`, with a pose and sounds the game already has.
-4. If an everyday chat no longer fits once the story has begun, give it [`until`](village-talk.md#one-conversation).
+4. If an everyday chat no longer fits once the story has begun, give it [`until`](village-talk.md#one-conversation), and write one or two for afterwards with `since`.
 5. Run the unit tests above. `story-text` checks the length, voices, items and people of every line, and plays each story to the end.
 6. Play it in the game following only the guide, on a computer and a phone. Anything you had to know beforehand is missing from `todo`.
 7. Run `npm run village:record`: nobody's days may change.

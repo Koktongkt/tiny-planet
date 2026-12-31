@@ -9,7 +9,7 @@ import { carry, carrying, letGo } from './poses.js'
 import { leave, stand } from './scenes.js'
 import { line } from '../../talk/chats/pick.js'
 
-const CARE = .42 // how fast she goes with it, against her usual walk
+const CARE = .36 // how fast she goes with it, against her usual walk
 export const WALK = { on: null }
 export function setOff(r) {
   if (WALK.on) return

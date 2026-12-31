@@ -1681,7 +1681,7 @@ function stepPlayer(dt) {
     const reverse = P.moveTrolley && Math.abs(gap)>Math.PI*.65
     turn = reverse ? gap-Math.sign(gap)*Math.PI : gap
     f = (reverse ? -1 : 1)*mi.mag*walkFactor(Math.abs(turn)) } } else MV.intent = null
-  const run = !P.moveTrolley && (KEYS.shift || (PAD.active && PAD.run))
+  const run = !P.moveTrolley && !P.careful && (KEYS.shift || (PAD.active && PAD.run))
   let go = f
   if (gameBlocksKeys() && G.ui.panel) go = 0
   if (actLocked() || G.ui.fish) { go = 0; turn = 0; P.target = null } // polish: she stands still during an action
