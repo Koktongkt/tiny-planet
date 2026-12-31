@@ -13,7 +13,7 @@ import { guide, pages } from './guide.js'
 import { PLACES } from '../minimap/places.js'
 
 export const defs = {}
-const HEART = .5, BESIDE = 1.4 // a finished chapter, in hearts; how near two people are to be together, in world units
+const HEART = .5, BESIDE = 2.6 // a finished chapter, in hearts; how near two people are to be together, in world units
 const S = () => G.s
 const hearts = key => S().friends.list[key]?.hearts || 0
 const a = new THREE.Vector3(), b = new THREE.Vector3()

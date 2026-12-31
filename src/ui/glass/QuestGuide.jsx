@@ -56,13 +56,14 @@ export function QuestGuide() {
   if (!quest || HOME.alt || TOUCH && (quest.kind === 'tutorial' || quest.kind === 'board' || view === 'orbit' || G.ui.panel)) return null
   const next = () => { const x = all[(at + 1) % all.length]; if (G.s.errands) G.s.errands.track = x.id; clearTimeout(fold.current); emit() }
   const spot = nearest(quest.goal), place = quest.wait || quest.hint || spot?.place, line = quest.lines.find(l => l.state === 'now') || quest.lines[0]
+  const parts = quest.lines.length > 1 && quest.lines.slice(1).every(l => l.count) // the first line asks, the others count
   const face = <span className="qg-who">{quest.who ? <Face id={quest.who} /> : <i className="g-svg g-scroll" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GL.scroll }} />}
     {!!quest.goal?.length && <i className="qg-way" ref={needle} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.500 19 13.500Q12 9.500 5 13.500Z" /></svg></i>}</span>
   return <div className={'g-quest is-' + quest.kind + (open ? '' : ' slip')} role="status" aria-label={'Quest: ' + quest.title}>
     <button type="button" className="qg-main" aria-expanded={open} tabIndex={TOUCH ? 0 : -1} onClick={() => { if (!TOUCH) return; clearTimeout(fold.current); setOpen(o => !o) }}>
       {face}<span className="qg-title">{open ? <><b>{quest.title}</b>{quest.progress && <em>{quest.progress}</em>}</> : <b>{line.text}</b>}</span></button>
-    {open && <ul>{quest.lines.map((l, i) => <li key={i} className={l.state}><span>{l.text}</span>{l.count && <em>{l.count}</em>}</li>)}</ul>}
-    {open && place && <p className={quest.wait ? 'qg-when' : 'qg-where'}><svg viewBox="0 0 24 24" aria-hidden="true">{quest.wait ? <><circle cx="12" cy="12" r="8.500" /><path d="M12 7v5l3.500 2" /></> : quest.hint ? <><path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 1 3.500 10.900q-.5.4-.5 1.100H9q0-.7-.5-1.100A6 6 0 0 1 12 3.500Z" /></> : <><path d="M12 21q-7-7-7-11a7 7 0 0 1 14 0q0 4-7 11Z" /><circle cx="12" cy="10" r="2.200" /></>}</svg>{place}</p>}
-    {open && all.length > 1 && <button type="button" className="qg-next" onClick={next} aria-label={`Show the next one, ${at + 1} of ${all.length}`}>{at + 1} of {all.length}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4" /></svg></button>}
+    {open && <ul>{quest.lines.map((l, i) => <li key={i} className={l.state + (parts && !l.count ? ' say' : '')}><span>{l.text}</span>{l.count && <em>{l.count}</em>}</li>)}</ul>}
+    {open && (place || all.length > 1) && <div className="qg-foot">{place && <p className={quest.wait ? 'qg-when' : 'qg-where'}><svg viewBox="0 0 24 24" aria-hidden="true">{quest.wait ? <><circle cx="12" cy="12" r="8.500" /><path d="M12 7v5l3.500 2" /></> : quest.hint ? <><path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 1 3.500 10.900q-.5.4-.5 1.100H9q0-.7-.5-1.100A6 6 0 0 1 12 3.500Z" /></> : <><path d="M12 21q-7-7-7-11a7 7 0 0 1 14 0q0 4-7 11Z" /><circle cx="12" cy="10" r="2.200" /></>}</svg>{place}</p>}
+      {all.length > 1 && <button type="button" className="qg-next" onClick={next} aria-label={`Show the next one, ${at + 1} of ${all.length}`}>{at + 1} of {all.length}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="m4 2 4 4-4 4" /></svg></button>}</div>}
   </div>
 }

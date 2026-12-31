@@ -1,0 +1,37 @@
+// What she does with her hands in a story: mend the gate, read and answer a letter, tie a ribbon up high. Each uses a pose and
+// sounds the game already has. The place offers it like any other prompt, only while a story asks for it.
+import { G, emit, toast } from '../../game/store.js'
+import { HOME } from '../../home/state.js'
+import { startAct, actLocked, blip } from '../../act.js'
+import { atPlanet } from '../../game/prompt/anchors.js'
+import { complete, deed, spots } from '../live.js'
+import { SITES } from './sites.js'
+
+Object.assign(spots, SITES)
+const later = (fn, s) => setTimeout(fn, s * 1000)
+const paper = o => { G.ui.paper = o; G.ui.panel = 'paper'; emit() }
+/** what it says afterwards: one line passes by, more than that is worth a card */
+const tell = (step, icon) => { if (Array.isArray(step.tell)) paper({ tell: step.tell }); else if (step.tell) toast(step.tell, icon, 4200) }
+
+const DO = {
+  gate: { verb: 'Mend', name: 'the gate', icon: 'wood', act(r) {
+    startAct('craft', { sound: 'craft', spark: SITES.gate.pos, sparkCol: 'gold' }); later(() => blip('craft'), .7)
+    later(() => { if (!complete(r)) return; if (HOME.gateOpen) { HOME.gateOpen = false; HOME.gatePassable = false } tell(r.step, 'wood') }, 1.4)
+  } },
+  letter: { verb: 'Read', name: 'the letter', icon: 'letter', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ r, letter: r.step.letter, tell: [r.step.tell] }), .45) } },
+  answer: { verb: 'Answer', name: 'the letter', icon: 'letter', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ r, replies: r.step.replies, tell: [r.step.tell] }), .45) } },
+  ribbon: { verb: 'Tie', name: 'a ribbon here', icon: 'ribbon', act(r, at) {
+    startAct('place', { sound: 'bag', spark: at.pos.clone().multiplyScalar(1 + .05), sparkDelay: 420, sparkCol: 'gold' }); later(() => { if (complete(r)) { blip('spark'); tell(r.step, 'ribbon') } }, .5)
+  } },
+}
+/** the deeds waiting now, as [name, chapter, place] */
+export const open = () => Object.entries(SITES).map(([name, at]) => [name, deed(name), at]).filter(x => x[1])
+
+HOME.near.push((consider, pp) => {
+  if (HOME.inside || HOME.busy || G.ui.lock || actLocked()) return
+  for (const [name, r, at] of open()) {
+    const d = pp.distanceTo(at.pos), lim = at.reach || .58, does = DO[name.split(' ')[0]]
+    // (a third of the way off, so it comes before the gate's own Open and Close)
+    if (d < lim) consider({ kind: 'ext', id: 'story:' + name, at: atPlanet(at.pos, at.up || .5), icon: does.icon, verb: does.verb, name: does.name, act: () => does.act(r, at) }, d / 3, lim)
+  }
+})
