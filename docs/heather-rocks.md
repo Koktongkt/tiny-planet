@@ -26,7 +26,8 @@ On the open lawn between the rice farm's hut and the birch grove, beside the for
 2. The farm lawn, 2.4 units further north, was too close to the farm hut.
 3. From three steps down the lawn KT picked "B: Two steps down". It has 1.8 units of open grass to the hut and 3.2 to the birches.
 
-Keep that grass open on both sides unless KT asks. `App.jsx` leaves out the wild trees within 2.3 units of the middle, so four small ones
+Keep the middle of both lawns open. The [transition planting](../src/world/transitionBeds.js) follows the sides
+of the walks to the birches and the rice hut. `App.jsx` leaves out the wild trees within 2.3 units of the middle, so four small ones
 made way. Keep the east side clear of the camphor roots.
 
 ## The climb
@@ -76,4 +77,4 @@ stone and the firs, where the heath meets the camphors.
 
 Check the first step and the grass in front of it for both climbs. Allow room around every sprig,
 cloudberry and possible daily white flower. Run
-`node --test tests/unit/birch-planting.test.mjs tests/unit/heather-rocks.test.mjs`.
+`node --test tests/unit/birch-planting.test.mjs tests/unit/heather-rocks.test.mjs tests/unit/transition-beds.test.mjs`.
