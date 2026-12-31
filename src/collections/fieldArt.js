@@ -70,7 +70,7 @@ export function artBank(onWork,nearby=false){
  }
  function park(item,m,warm){
   if(!nearby){retire(item,m);return}
-  m.bytes=bytes(m.find)+bytes(m.base)
+  m.bytes=(m.original?0:bytes(m.find))+bytes(m.base)
   if(m.bytes>MAX_SPARE){retire(item,m);return}
   m.prepared=warm
   if(warm)prepared++
@@ -114,6 +114,9 @@ export function artBank(onWork,nearby=false){
   park(item,model(item,true),true)
  }
  function needs(item){
+  // Shared studies stay with the world once made. Only a real placement
+  // should create one, since a wrong turn cannot retire its geometry.
+  if(studies[item])return false
   const m=models.get(item)
   return m?!m.base:prepared<2&&!attempted.has(item)
  }

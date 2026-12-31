@@ -109,6 +109,25 @@ test('revisit reuses only immutable data, trim and teardown protect active loans
   assert.equal(memory.trim('expired', 0), 0)
 })
 
+test('shared studies wait for a real placement and only bank-owned bytes are reclaimed', t => {
+  const { bank, work, idle } = field(t)
+  for (const id of ['mushroom','wood','berries','flower','rice','honey','shell','crystal']) {
+    assert.equal(bank.needs(id), false)
+    bank.approach(id)
+    idle()
+  }
+  assert.equal(work.length, 0)
+  const loan = bank.borrow('rice')
+  let bytes = 0
+  for (const { geometry: g } of loan.base.children) {
+    bytes += g.index?.array.byteLength || 0
+    for (const attr of Object.values(g.attributes)) bytes += attr.array.byteLength
+  }
+  assert.ok(bytes > 0)
+  bank.release('rice', loan)
+  assert.equal(memory.trim('expired', 0), bytes)
+})
+
 test('oversize, expired and competing speculative builds do not loop at a boundary', t => {
   const { bank, idle, work } = field(t)
   let now = 100

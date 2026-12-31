@@ -53,12 +53,12 @@ const paper=new THREE.Shape()
 paper.moveTo(-.008,0);paper.lineTo(.006,0);paper.lineTo(.003,-.014);paper.lineTo(.009,-.017);paper.lineTo(.001,-.032);paper.lineTo(-.008,-.028);paper.lineTo(-.003,-.017);paper.lineTo(-.009,-.012);paper.closePath()
 const streamer=new THREE.ExtrudeGeometry(paper,{depth:.0015,bevelEnabled:false})
 
-function useDressing() {
+function useDressing(variant) {
   const root = useRef(), batches = useRef()
   useLayoutEffect(() => {
     const current = batches.current = keeperBatches(root.current)
     return () => { current.dispose(); batches.current = null }
-  }, [])
+  }, [variant])
   // Mounted after HorizonCull. Leave automatic rendering enabled in the studio.
   useFrame(() => batches.current?.update())
   return root
@@ -152,7 +152,7 @@ function Mark({geo,at,scale,rot,color}){
 }
 export function KeeperGuardian({worn=0}){
   const st=LIME, light=LIME_LIGHT, Y0=.095, a=worn===0
-  return <group ref={useDressing()}>
+  return <group ref={useDressing(worn)}>
     {block(0,.025,0,.16,.05,.14,LIME_DARK)}
     {block(0,.0625,0,.13,.025,.11,LIME_SHADE)}
     {block(0,.085,0,.104,.02,.088,LIME)}

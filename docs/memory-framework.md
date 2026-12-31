@@ -290,6 +290,8 @@ the model immediately. Each placement has its own pose, animation and pickup sta
 The bank parks at most two unused templates with a combined geometry budget of
 1,152 KiB for up to 2.5 seconds of active play. Expiry, memory trimming and
 teardown release unused resources. The prop kit owns its original eight studies.
+Only an actual placement can create those studies. The bank counts only its
+own geometry in the spare budget and the number of bytes it releases.
 
 The walking report records field preparation and borrowing separately on frames
 with activity. A cold borrow builds at least one part during the game update.
