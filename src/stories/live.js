@@ -5,7 +5,9 @@ import { G, emit, toast, DAY_HOOKS } from '../game/store.js'
 import { SB } from '../systems/live.js'
 import { PROFILES } from '../talk/profiles.js'
 import { ITEMS } from '../game/items.js'
-import { TALK, periodAt, talkActor, weatherFor } from '../talk/state.js'
+import { TALK, dailySkyKind, periodAt, talkActor, weatherFor } from '../talk/state.js'
+import { isRainDay, rainWindow } from '../systems/weather.js'
+import { forecast } from './things/after.js'
 import { cards, files } from './index.js'
 import { answerStory, openStory } from './talk.js'
 import * as R from './rules.js'
@@ -32,6 +34,8 @@ export const cardOf = id => cards.find(c => c.id === id)
 export const waiting = npc => R.talkFor(S(), cards, defs, npc.key, about(npc))
 /** a deed she can do now (`gate`, `ribbon mill`), or null */
 export const deed = name => R.ready(S(), cards, defs, about()).find(r => r.step.deed === name) || null
+/** the things on her shelf: [{ id, who, thing, set, keep }]; `keep` comes with the story's own file */
+export const shelf = () => R.kept(S(), cards).map(c => ({ ...c, set: told(c.id).set, keep: defs[c.id]?.keep }))
 /** how far a story is, and what she chose in it */
 export const told = id => R.entryOf(S(), id)
 
@@ -61,6 +65,7 @@ function chapter(card, def) {
   SB.Fr.addHearts(S().friends, card.who, HEART, S().day)
   if (done.learn) for (const part of ['jam', 'top']) G.fieldBook?.progress(done.learn, 'story ' + part)
   toast(ch < def.chapters.length ? `${name} · ${card.title}, ${ch} of ${def.chapters.length}` : `${name} · ${card.title}. The end.`, 'heart', 3600)
+  if (ch === def.chapters.length) setTimeout(() => toast(`${def.keep.what}. It’s on the shelf at home.`, 'shelf', 4600), 1500)
 }
 
 TALK.stories = {
@@ -70,4 +75,6 @@ TALK.stories = {
 }
 load()
 DAY_HOOKS.push(() => { load(); emit() })
-window.__stories = { cards, defs, waiting, deed, complete, told, load, R }
+/** Suzu on tomorrow's sky. She tested it, so it is always right. */
+function tomorrow(key) { const day = S().day + 1, rain = isRainDay(day); window.__sbSay?.(key, { line: forecast(rain ? 'rain' : dailySkyKind(day), (6 + rainWindow(day)[0]) % 24) }) }
+window.__stories = { tomorrow, cards, defs, waiting, deed, complete, told, load, R }

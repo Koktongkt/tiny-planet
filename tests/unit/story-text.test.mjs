@@ -12,6 +12,7 @@ import { ITEMS } from '../../src/game/items.js'
 import '../../src/game/itemsB.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
 import { fresh } from '../../src/save/schema.js'
+import { things, SHAPE } from '../../src/stories/things/keepsakes.js'
 
 const list = x => x == null ? [] : Array.isArray(x) ? x : [x]
 const defs = Object.fromEntries(await Promise.all(Object.entries(files).map(async ([id, load]) => [id, (await load()).default])))
@@ -86,4 +87,17 @@ test('somebody else can say a page', () => {
   const step = defs.blanket.chapters[3].steps[0], L = openStory(PROFILES.grandma, { id: 'blanket', n: 0, step }, fresh())
   assert.deepEqual(L.who, [undefined, 'grandpa', undefined]); assert.equal(L.pages[1], 'That’s never my size.')
   assert.equal(openSteps(defs.blanket, entryOf(fresh(), 'blanket')).length, 1)
+})
+
+test('every story leaves its own thing on the shelf, with a line everybody has heard by then', () => {
+  assert.equal(new Set(cards.map(c => c.thing)).size, cards.length)
+  assert.ok(cards.length <= SHAPE.places)
+  for (const card of cards) {
+    const { keep, chapters } = defs[card.id], { feel, text } = line(keep.say)
+    assert.equal(typeof things[card.thing], 'function', card.thing)
+    assert.ok(keep.what.length <= 30 && keep.end.length <= 100 && /[.]$/.test(keep.end), keep.what)
+    assert.ok(feel === 'soft' || emotions.includes(feel), keep.say)
+    const heard = chapters.at(-1).steps.flatMap(s => [...list(s.say), ...list(s.next?.say)])
+    assert.ok(heard.some(t => t.includes(text)), `${card.id}: ${text}`)
+  }
 })

@@ -90,3 +90,6 @@ export function jot(s, card, def, ctx) {
   if (step.oneOf) needs.push([step.oneOf.find(id => has(s, id)) || step.oneOf[0], +step.oneOf.some(id => has(s, id)), 1])
   return { kind: 'do', text: step.todo, needs, ...step.any && { parts: step.any.map((one, n) => [one.todo, e.got.includes(n)]) } }
 }
+
+/** the shelf in her cottage: the cards of the finished stories, in the order she finished them */
+export const kept = (s, cards) => cards.filter(c => s.stories[c.id]?.done != null).sort((a, b) => s.stories[a.id].done - s.stories[b.id].done)

@@ -1,6 +1,7 @@
 // The box of lost gloves, and the one candle the shop is always short of. How a story is written: docs/characters/village-stories.md
 const shop = { stage: ['counter', 'ledger', 'stock', 'wrap', 'closing'], place: 'in the shop' }
 export default {
+  keep: { what: 'The end of a candle', end: 'Every glove went home. And one candle is always put by, for somebody who can’t come now.', say: 'soft: They weren’t lost. They were only early.' },
   chapters: [
     { title: 'The box', steps: [
       { with: 'masaru', when: shop, todo: 'Masaru has news at the shop.',

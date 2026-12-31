@@ -350,7 +350,7 @@ export function WindowLight() {
 // see her in there; they turn solid again when she walks out. They get their own material copies so nothing else fades.
 export const inBath = (hp) => hp.x > NOOK.x0 - 0.03 && hp.z < NOOK.z1 + 0.06
 // see-through when want() holds: a group's solid parts fade (own material copies), its outlines hide. Bath walls, alcove.
-function useSeeThrough(ref, want) {
+export function useSeeThrough(ref, want) {
   const st = useRef(0), mats = useRef(null)
   useFrame(({ camera }, dt) => { if (!HOME.inside) return; const g = ref.current; if (!g) return
     if (!mats.current) { const fill = [], outl = []; g.traverse(m => { if (!m.isMesh || !m.visible) return /* merged originals stay hidden */; if (m.userData.outline || m.material.isShaderMaterial) { outl.push(m); return } if (m.material.transparent) return

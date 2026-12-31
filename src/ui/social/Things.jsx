@@ -16,6 +16,8 @@ export default function Things({actor,person,turn,leave}){
   const go={
     gift:()=>turn(()=>window.__sb?.openGift(npc)),
     fish:()=>leave(()=>castTogether(actor)),
+    wares:()=>turn(()=>{G.ui.panel='wares';emit()}), // Masaru's shelf, and Suzu's forecast: stories/things/after.js
+    tomorrow:()=>window.__stories?.tomorrow(npc),
     museum:()=>leave(()=>{G.ui.donate={mode:'desk'};G.ui.panel='donate';emit()}),
   }
   if(!list.length)return null

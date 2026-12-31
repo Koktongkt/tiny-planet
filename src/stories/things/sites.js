@@ -18,6 +18,7 @@ export const SITES = {
   gate: { n: onHouse(0, ...yardGate().c), place: 'Your garden gate', up: .34 },
   letter: { n: LETTERBOX_SPOTS[0].n, place: 'Your letterbox', up: .42 },
   answer: { n: LETTERBOX_SPOTS[0].n, place: 'Your letterbox', up: .42 },
+  step: { n: onHouse(0, .19, .915), place: 'Your doorstep', up: .3 },
   'ribbon mill': { n: toward(MILL, MILL_BENCH.n, .58), place: 'Windmill Meadow', reach: .75 },
   'ribbon pier': { n: coastGarden.find(p => p.id === 'market-mooring').n, place: 'Harbour', reach: .55 },
   'ribbon rice': { n: hutPoint(-.47, .24), place: 'Rice farm', reach: .6 },
@@ -29,5 +30,6 @@ export const floorAt = n => R + height(n) + harbourLift(n) + keeperLift(n)
 for (const s of Object.values(SITES)) s.pos = s.n.clone().multiplyScalar(floorAt(s.n))
 /** uphill, which on this planet is one place */
 export const uphill = n => summit.clone().addScaledVector(n, -summit.dot(n)).normalize()
+SITES.step.along = onHouse(0, .5, .915).sub(SITES.step.n).projectOnPlane(SITES.step.n).normalize()
 /** a frame on the ground there: x along `along`, y up */
 export const frameAt = (s, along) => new THREE.Matrix4().makeBasis(along, s.n, along.clone().cross(s.n)).setPosition(s.pos)

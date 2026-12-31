@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { finish, jot, lacks, offered, openSteps, over, postpone, replies, RUNNING, talkFor } from '../../src/stories/rules.js'
+import { finish, jot, kept, lacks, offered, openSteps, over, postpone, replies, RUNNING, talkFor } from '../../src/stories/rules.js'
 import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
 
 const loaf = { chapters: [
@@ -154,4 +154,10 @@ test('a story she has not begun is told apart from one she is in the middle of',
   assert.equal(next().fresh, true)
   finish(t, 'a', two, 0); assert.equal(next().fresh, false, 'halfway through a chapter')
   finish(t, 'a', two, 0); t.day++; assert.equal(next().fresh, false, 'a later chapter is not a new story')
+})
+
+test('the shelf fills in the order she finished them, and only with finished ones', () => {
+  const s = save(), one = (done, ch = 1) => ({ ch, step: 0, got: [], day: 9, asked: -1, set: {}, ...done && { done } })
+  s.stories = { a: one(9), b: one(7), c: one() }
+  assert.deepEqual(kept(s, ['a', 'c', 'b', 'd'].map(id => ({ id }))).map(x => x.id), ['b', 'a'])
 })

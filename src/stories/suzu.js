@@ -1,5 +1,6 @@
 // Five ribbons, and who lends the wind. How a story is written: docs/characters/village-stories.md
 export default {
+  keep: { what: 'A bit of Suzu’s ribbon', end: 'The sea lends the wind. At the top of the Peak it turns round, and it goes home.', say: 'surprise: So it IS only borrowed. …Papa was right.' },
   chapters: [
     { title: 'A fair test', steps: [
       { with: 'miller girl', when: { hours: [5, 12.5] }, todo: 'Suzu is starting an experiment.',

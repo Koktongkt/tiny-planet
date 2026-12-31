@@ -1,5 +1,6 @@
 // The letter to the one who fixed the gate, and the one he never answered. How a story is written: docs/characters/village-stories.md
 export default {
+  keep: { what: 'The old peg from your gate', end: '“The kettle is on,” said his letter. Tanabe went, eleven years late.', say: 'happy: It still was, you know. On.' },
   chapters: [
     { title: 'Ten gates', steps: [
       { with: 'postman', todo: 'Tanabe has a letter to deliver.',

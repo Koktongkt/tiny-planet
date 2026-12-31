@@ -1,5 +1,6 @@
-// The blanket that won't say what it is. Every story she finishes adds a stripe. How a story is written: docs/characters/village-stories.md
+// The thing Fuku has knitted since spring: a shawl, for her, and for the reading chair when she is out. How a story is written: docs/characters/village-stories.md
 export default {
+  keep: { what: 'The end of the wool', end: 'It was never Ishi’s size. It was yours from the start.', say: 'soft: And here’s the end of the wool. Don’t throw it away. It’s how you know that a thing is finished.' },
   chapters: [
     { title: 'Arms out', steps: [
       { with: 'grandma', todo: 'Fuku wants to measure you.',
@@ -35,6 +36,6 @@ export default {
         replies: [
           { you: 'It’s for me?', back: ['If I’d said so, you’d have told me you were all right.'] },
           { act: 'Wrap it round you', back: ['happy: There. Now you look as if you live here.'] }],
-        next: { say: ['The quilt you’ve got came with the house. It’s warm enough. But it doesn’t know you from the lamp.', 'I’ve left one side open. When somebody here lets you in on something, bring me their colour.'] } }] },
+        next: { say: ['So it’s a shawl. All that time, and it only wanted asking. When you’re out, put it on your chair. It’ll keep the place warm.', 'soft: And here’s the end of the wool. Don’t throw it away. It’s how you know that a thing is finished.'] } }] },
   ],
 }

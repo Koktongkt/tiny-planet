@@ -1,7 +1,7 @@
 // What the stories put into the world (lazy, after stories/live.js): the signs over the neighbours who have a chapter for her.
 import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { NPCS, TALK } from '../talk/state.js'
 import { HOME } from '../home/state.js'
 import { VIEW } from '../common.jsx'
@@ -11,6 +11,10 @@ import { makeSign } from './things/notes.js'
 import { open } from './things/deeds.js'
 import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
+import Shelf from './Shelf.jsx'
+import Remains from './Remains.jsx'
+import { makeShawl } from './things/shawl.js'
+import { LAYOUT } from '../home/interior.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
 
 const MOST = 4, FAR = 9 // signs at once; world units
@@ -51,12 +55,12 @@ function Signs() {
 
 /** a drop that points at the gate, the letterbox or the place for a ribbon while a story asks for it */
 function Marks() {
-  const drops = useMemo(() => { const one = makeSign('here'); return Object.keys(SITES).slice(0, 4).map(() => { const o = one.clone(); o.visible = false; return o }) }, [])
+  const drops = useMemo(() => { const one = makeSign('here'); return Array.from({ length: 4 }).map(() => { const o = one.clone(); o.visible = false; return o }) }, [])
   useEffect(() => () => drops[0].traverse(o => o.geometry?.dispose()), [drops])
   const now = useRef([]), clock = useRef(0), next = useRef(0)
   useFrame((_, dt) => {
     const t = clock.current += dt, off = VIEW.mode !== 'follow' || HOME.inside || HOME.alt || G.ui.panel
-    if (t > next.current) { next.current = t + .5; now.current = open().map(x => x[2]).filter((s, i, all) => all.findIndex(o => o.n === s.n) === i) }
+    if (t > next.current) { next.current = t + .5; now.current = open().filter(x => x[0] !== 'loaf').map(x => x[2]).filter((s, i, all) => all.findIndex(o => o.n === s.n) === i) }
     drops.forEach((o, i) => { const s = now.current[i]; o.visible = !off && !!s; if (!o.visible) return
       o.position.copy(s.pos).addScaledVector(s.n, (s.up || .5) + .24 + Math.sin(t * 2.4 + i) * .022); o.quaternion.setFromUnitVectors(UP, s.n).multiply(turn.setFromAxisAngle(UP, t * 1.1)) })
   })
@@ -85,4 +89,19 @@ function Ribbons() {
   return list && list.split(',').map(name => <Ribbon key={name} name={name} colour={told('ribbons').set.colour || 'red'} />)
 }
 
-export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /></> }
+/** Fuku's shawl, over the reading chair once it is hers */
+const worn = () => { const e = told('blanket'); return e.done == null ? null : e.set.stripe || 'sunpetal' }
+function Shawl() {
+  const [stripe, set] = useState(worn), o = useMemo(() => stripe && makeShawl(stripe), [stripe]), { x, z, yaw } = LAYOUT.armchair
+  useEffect(() => subscribe(() => set(worn())), [])
+  useEffect(() => { o?.traverse(x => x.layers.enable(5)); return () => o?.traverse(x => x.geometry?.dispose()) }, [o])
+  return o && <primitive object={o} position={[x, 0, z]} rotation-y={yaw} name="story-shawl" />
+}
+/** what the stories bring into the cottage: it lives in the room's own group, like the furniture */
+function Indoors() {
+  const [room, set] = useState(HOME.roomObj)
+  useFrame(() => { if (HOME.roomObj !== room) set(HOME.roomObj) })
+  return room && createPortal(<><Shelf /><Shawl /></>, room)
+}
+
+export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Indoors /></> }
