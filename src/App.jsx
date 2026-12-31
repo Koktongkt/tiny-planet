@@ -1015,7 +1015,7 @@ function Walker({ w, i }) {
         if (pe!==L.farmPlan) { L.farmPlan=pe; L.stop=0; L.dwell=0 }
         const stopAt = k => w.teaVisit ? teaStop(npc.key, pe[k], L.cur) : pe[k]
         pl=stopAt(L.stop)
-        if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold && !(w.farm && st.hobby) && !(npc.familyCue && t-npc.familyCue.at<.3)) L.dwell+=dt
+        if (L.cur && L.cur.angleTo(pl.n)*R<.02 && !talking && !greetHold && !(w.farm && st.hobby) && !(npc.familyCue && t-npc.familyCue.at<.3) && !(npc.stays && pl.teaSeat)) L.dwell+=dt
         if (w.farmDay) { // the rice year: the work they do moves the crop on, the bales and the cart
           const f = Math.min(1, L.dwell / pl.dur), wk = pl.work
           if (wk && L.dwell > 0) { if (wk.kind === 'thresh') noteThresh(farmDay, wk.from + (wk.to - wk.from) * f); else if (['hoe', 'plant', 'cut'].includes(wk.kind)) noteWork(farmDay, wk.kind, wk.k, wk.s, f) }
@@ -1142,6 +1142,8 @@ function Walker({ w, i }) {
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
+    const scene = npc.scene // for one talk in a story: at their door, or in the guest's place (stories/things/scenes.js)
+    if (scene) { n = _wn.copy(scene.n); fwd = _wf.copy(scene.at).projectOnPlane(n).normalize(); act = scene.act; bench = scene.bench; mv = 0; st.forestHidden = false }
     if (L.reaction && brother.n && !L.fol) {
       act = 'look'
       L.face.copy(brother.n).projectOnPlane(n)
@@ -1428,7 +1430,7 @@ function Walker({ w, i }) {
       if(active && dockStop.stage==='train' && st.quayJob)fwd.copy(dockStop.at).projectOnPlane(n).normalize()
       if(st.quayJob==='lunch')act='eat'
     }
-    if(w.teaHost && travelled<.0001){
+    if(w.teaHost && !scene && travelled<.0001){
       const customer=NPCS.find(o=>o.st?.teaGuest)
       const near=P.n && P.n.angleTo(n)*R < .65 && !HOME.inside && !HOME.alt
       const seated=TEA.player>=0
@@ -2205,7 +2207,7 @@ function Rig() {
       if (HZ.k) goal.lerp(HZ.view.goal, HZ.k)
       if (goal.length() < R + 0.6) goal.setLength(R + 0.6)
       if ((window.__camShot === 'bench'||window.__camShot==='root'||window.__camShot==='lookout') && !P.marketSeat) window.__camShot = null // she got up from the mill bench
-      const shotOn = P.sailing && !cast?.view ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot]; if (shotOn) SKY.shot = shotOn
+      const shotOn = P.sailing && !cast?.view ? SHOTS.sail : window.__camShot === 'bench' && P.marketSeat?.n === peak.site?.lookoutSeat?.n ? SHOTS.lookout : SHOTS[window.__camShot] || window.__camShot?.up && window.__camShot; if (shotOn) SKY.shot = shotOn
       if (shotOn === SHOTS.lie || shotOn === SHOTS.sky) {
         // Ease the tilt from the reclining pose into the evening sky.
         SKY.tilt = shotOn === SHOTS.lie ? 0 : Math.min(1, SKY.tilt + dt * .54)

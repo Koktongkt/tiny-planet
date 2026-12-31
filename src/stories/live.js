@@ -7,6 +7,8 @@ import { PROFILES } from '../talk/profiles.js'
 import { ITEMS } from '../game/items.js'
 import { TALK, dailySkyKind, periodAt, talkActor, weatherFor } from '../talk/state.js'
 import { isRainDay, rainWindow } from '../systems/weather.js'
+import { coastDay } from '../npc/dayChoice.js'
+import { next } from './things/calendar.js'
 import { forecast } from './things/after.js'
 import { cards, files } from './index.js'
 import { answerStory, openStory } from './talk.js'
@@ -20,8 +22,9 @@ const S = () => G.s
 const hearts = key => S().friends.list[key]?.hearts || 0
 const a = new THREE.Vector3(), b = new THREE.Vector3()
 const near = (npc, key) => { const o = talkActor(key); return !!(npc?.obj && o?.ready && o.obj?.visible) && npc.obj.getWorldPosition(a).distanceTo(o.obj.getWorldPosition(b)) < BESIDE }
-const indoors = o => !!(o?.st && (o.st.millHidden || o.st.forestHidden || o.st.quayHidden)) // the walker's own marks (App.jsx)
-export const about = npc => ({ period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
+const indoors = o => !!(o?.inMuseum || o?.st && (o.st.millHidden || o.st.forestHidden || o.st.quayHidden)) // the walker's own marks (App.jsx)
+const comes = name => { const a = window.__rot?.a ?? .4, period = periodAt(a); return next(name, coastDay(period, a, S().day), period) }
+export const about = npc => ({ on: comes, home: key => { const o = talkActor(key); return !!(o?.st?.forestHidden || o?.scene) }, period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
 
 /** the files of the stories that may begin or are under way */
 export function load(wanted = R.offered(S(), cards)) {
@@ -33,8 +36,10 @@ export function load(wanted = R.offered(S(), cards)) {
 export const cardOf = id => cards.find(c => c.id === id)
 /** what this villager has for her this minute: the note over their head, and the first thing they say */
 export const waiting = npc => R.talkFor(S(), cards, defs, npc.key, about(npc))
-/** a deed she can do now (`gate`, `ribbon mill`), or null */
-export const deed = name => R.ready(S(), cards, defs, about()).find(r => r.step.deed === name) || null
+/** what she can do at a place now (`gate`, `ribbon mill`, a guest's cup), or null */
+export const deed = place => R.deedFor(S(), cards, defs, place, key => about(key && talkActor(key)))
+/** the guests who sit a little longer, because she is about to pour for them */
+export const staying = () => R.staying(S(), cards, defs, key => about(key && talkActor(key)))
 /** the things on her shelf: [{ id, who, thing, set, keep }]; `keep` comes with the story's own file */
 export const shelf = () => R.kept(S(), cards).map(c => ({ ...c, set: told(c.id).set, keep: defs[c.id]?.keep }))
 /** how far a story is, and what she chose in it */
@@ -69,8 +74,11 @@ function chapter(card, def) {
   if (ch === def.chapters.length) setTimeout(() => toast(`${def.keep.what}. It’s on the shelf at home.`, 'shelf', 4600), 1500)
 }
 
+let called = null
+/** a talk that begins at a place: `r` from deed() */
+export function begin(npc, r) { called = r; TALK.start?.(npc); called = null }
 TALK.stories = {
-  open(npc) { const r = waiting(npc); return r && openStory(PROFILES[npc.key], r, S()) },
+  open(npc) { const r = called || waiting(npc); return r && openStory(PROFILES[npc.key], r, S()) },
   answer(lines, i) { const next = answerStory(lines, i); if (next?.story.later) R.postpone(S(), next.story.id); return next },
   end({ story }) { if (story.later) return; const r = R.openSteps(defs[story.id], told(story.id)).find(x => x.n === story.n); if (r) complete({ ...r, id: story.id }, story.set, story.given) },
 }

@@ -3,12 +3,19 @@ import { entryOf, fits, jot, lacks, offered, openSteps } from './rules.js'
 
 const TIMES = { morning: 'In the morning', day: 'In the daytime', evening: 'In the evening', night: 'At night' }
 const list = x => Array.isArray(x) ? x : [x], first = name => name.split(' ').at(-1)
+const PARTS = Object.keys(TIMES), late = ({ when = {} }, ctx) => when.period && !list(when.period).includes(ctx.period) || when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])
+/** the part of the day it waits for, the soonest when there are several */
+const part = (when, ctx) => when.hours ? 'morning' : list(when.period).slice().sort((a, b) => ahead(a, ctx) - ahead(b, ctx))[0]
+const ahead = (period, ctx) => (PARTS.indexOf(period) - PARTS.indexOf(ctx.period) + 4) % 4
+/** how long it is until then, to say the soonest of several */
+const wait = (x, ctx) => { const { on, period } = x.when || {}, due = on && ctx.on?.(on); return due ? due.days * 4 + PARTS.indexOf(due.period) : period && late(x, ctx) ? ahead(part(x.when, ctx), ctx) : 0 }
 /** why it can't be done this minute, in a few words */
-function waits({ with: who, when = {} }, ctx, T) {
-  const late = when.period && !list(when.period).includes(ctx.period) || when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])
-  const time = late && (when.hours ? TIMES.morning : TIMES[list(when.period)[0]])
-  const there = ctx.away || time && ctx.indoors ? '' : ctx.indoors ? `when ${first(T.npcName(who))} is outside again` : when.near && !ctx.near(when.near) ? `when ${first(T.npcName(when.near))} is there`
-    : when.stage && !list(when.stage).includes(ctx.stage) ? `when ${first(T.npcName(who))} is ${when.place}` : ''
+function waits(x, ctx, T) {
+  const { with: who, when = {} } = x, due = when.on && ctx.on?.(when.on), name = key => first(T.npcName(key))
+  if (due && (due.days || due.period !== ctx.period)) return `${name(who)} is ${when.place} ${due.days ? `${due.days === 1 ? 'tomorrow' : `in ${due.days} days`}, ${TIMES[due.period].toLowerCase()}` : due.period === 'day' ? 'later today' : `this ${due.period}`}`
+  const time = late(x, ctx) && TIMES[part(when, ctx)], out = when.home && list(when.home).find(k => !ctx.home?.(k))
+  const there = out ? `when ${name(out)} is at home` : ctx.away || time && ctx.indoors ? '' : ctx.indoors && !when.home ? `when ${name(who)} is outside again` : when.near && !ctx.near(when.near) ? `when ${name(when.near)} is there`
+    : when.stage && !list(when.stage).includes(ctx.stage) ? `when ${name(who)} is ${when.place}` : ''
   const text = [time, there].filter(Boolean).join(', ')
   return text ? text[0].toUpperCase() + text.slice(1) : 'Later today'
 }
@@ -28,10 +35,10 @@ export function guide(s, cards, defs, about, T) {
       const open = openSteps(def, e).map(o => o.step), can = open.filter(x => !lacks(s, x).length), now = can.filter(x => fits(x, about(x.with)))
       const named = id => open[0].oneOf?.includes(id) ? open[0].oneOf.map(T.itemName).join(' or ').replace(' or ', ', ') : T.itemName(id)
       q.lines = row.parts ? row.parts.map(([text, done]) => ({ text, state: done ? 'done' : 'now' }))
-        : [{ text: row.text, state: 'now' }, ...row.needs.map(([id, has, n]) => ({ text: named(id), count: `${has}/${n}`, state: has >= n ? 'done' : 'now' }))]
-      q.ready = now.length > 0; q.goal = (now.length ? now : can).map(x => x.deed ? { deed: x.deed } : { with: x.with })
+        : [{ text: row.text, state: 'now', ...row.count && { count: row.count.join('/') } }, ...row.needs.map(([id, has, n]) => ({ text: named(id), count: `${has}/${n}`, state: has >= n ? 'done' : 'now' }))]
+      q.ready = now.length > 0; q.goal = (now.length ? now : can).map(x => x.deed || x.by ? { deed: x.deed || x.by } : { with: x.with })
       if (!can.length) { q.hint = open[0].hint; if (open[0].from) q.goal = [{ at: open[0].from }] }
-      if (can.length && !now.length) q.wait = waits(can[0], about(can[0].with), T)
+      if (can.length && !now.length) { const [soon] = can.map(x => [x, wait(x, about(x.with))]).sort((a, b) => a[1] - b[1])[0]; q.wait = waits(soon, about(soon.with), T) }
       q.who = (now[0] || open[0]).with || card.who
     }
     q.rank = row.kind === 'do' ? q.ready ? 0 : 1 : 2

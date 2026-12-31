@@ -88,7 +88,7 @@ function useTalk() { const [, f] = useState(0); useEffect(() => { const g = () =
 export function Talk({ P }) {
   const camera = useThree(s => s.camera), size = useThree(s => s.size), n = useRef(0)
   useEffect(() => {
-    TALK.dismiss=close
+    TALK.dismiss=close; TALK.start=open
     const key = (e) => {
       if (TALK.open) {
         // Keep keyboard access to the card without leaking Space to the game's jump handler.
@@ -118,7 +118,7 @@ export function Talk({ P }) {
       else if ((m = /^(?:New: |\+\d+ )(.+?)!?$/.exec(x))) noteActivity(/fish/i.test(m[1]) ? 'fish' : 'gather', m[1].toLowerCase())
       else if (/purrs|Mochi|opens one eye/.test(x)) noteActivity('cat')
       else if (/Pip|fetch|stick/i.test(x)) noteActivity('dog') } })
-    return () => { TALK.dismiss=null; removeEventListener('keydown', key, true); un() }
+    return () => { TALK.dismiss=TALK.start=null; removeEventListener('keydown', key, true); un() }
   }, [])
   useFrame(() => {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }

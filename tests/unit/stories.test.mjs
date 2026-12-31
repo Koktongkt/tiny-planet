@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { finish, jot, kept, lacks, offered, openSteps, over, postpone, replies, RUNNING, talkFor } from '../../src/stories/rules.js'
+import { deedFor, finish, jot, kept, lacks, offered, openSteps, over, postpone, replies, RUNNING, staying, talkFor } from '../../src/stories/rules.js'
 import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
 
 const loaf = { chapters: [
@@ -160,4 +160,33 @@ test('the shelf fills in the order she finished them, and only with finished one
   const s = save(), one = (done, ch = 1) => ({ ch, step: 0, got: [], day: 9, asked: -1, set: {}, ...done && { done } })
   s.stories = { a: one(9), b: one(7), c: one() }
   assert.deepEqual(kept(s, ['a', 'c', 'b', 'd'].map(id => ({ id }))).map(x => x.id), ['b', 'a'])
+})
+
+// ---- the square and forest stories: two of four, at a place, at home, calls and calendars ----
+const tea = { chapters: [
+  { title: 'Cups', steps: [{ enough: 2, todo: 'Pour for two guests.', any: ['scholar', 'grandpa', 'grandma'].map(w => ({ with: w, by: 'pour', stays: true, when: { stage: 'drinkTea', on: 'tea ' + w }, say: [w] })) }, { with: 'baker', todo: 'Back.', say: ['So?'] }] },
+  { title: 'Door', steps: [{ deed: 'jar', when: { period: 'night', home: ['ume', 'natsu'] }, todo: 'Carry it.' }, { with: 'ume', by: 'knock', when: { home: ['ume'] }, todo: 'Knock.', say: ['Well!'] }] },
+] }
+const teaCard = [{ id: 'tea', who: 'baker', title: 'Tea', from: {} }], at = (over = {}) => save({ stories: { tea: { ch: 0, step: 0, got: [], day: 0, asked: -1, set: {}, ...over } } })
+
+test('two of four is enough, and it counts them', () => {
+  const s = at({ got: [1] })
+  assert.deepEqual(jot(s, teaCard[0], tea, ctx()).count, [1, 2]); assert.equal(jot(s, teaCard[0], tea, ctx()).parts, undefined)
+  assert.deepEqual(finish(s, 'tea', tea, 0), { chapter: false, over: false })
+  assert.equal(s.stories.tea.step, 1, 'the third guest is not needed')
+})
+test('a talk that begins at a place is not found by talking to them', () => {
+  const s = at({ got: [1] }), c = ctx({ stage: 'drinkTea' })
+  assert.equal(talkFor(s, teaCard, { tea }, 'scholar', c), null)
+  assert.equal(deedFor(s, teaCard, { tea }, 'pour', key => ({ ...c, stage: key === 'grandma' ? 'drinkTea' : 'sell' })).step.with, 'grandma', 'the guest who is there')
+  assert.equal(deedFor(s, teaCard, { tea }, 'pour', () => ({ ...c, stage: 'sell' })), null)
+  assert.deepEqual(staying(s, teaCard, { tea }, () => c), ['scholar', 'grandma'])
+})
+test('a deed can wait for the night, and for people to be at home', () => {
+  const s = at({ ch: 1 }), c = (period, home) => () => ctx({ period, home: k => home.includes(k) })
+  assert.equal(deedFor(s, teaCard, { tea }, 'jar', c('day', ['ume', 'natsu'])), null)
+  assert.equal(deedFor(s, teaCard, { tea }, 'jar', c('night', ['ume'])), null)
+  assert.equal(deedFor(s, teaCard, { tea }, 'jar', c('night', ['ume', 'natsu'])).step.deed, 'jar')
+  s.stories.tea.step = 1
+  assert.equal(deedFor(s, teaCard, { tea }, 'knock', () => ctx({ indoors: true, home: () => true })).step.with, 'ume', 'she is indoors, and it is her door')
 })

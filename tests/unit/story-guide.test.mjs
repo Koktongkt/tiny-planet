@@ -78,3 +78,32 @@ test('the journal ticks off the chapters she has heard, and keeps finished stori
   assert.deepEqual(rows[0].lines.map(l => [l.text, l.ok]), [['One', true], ['Two', true], ['Bring two jars.', false], ['Berry Jam', false]])
   assert.equal(rows[1].lines.length, 4)
 })
+
+// ---- days that come round, doors, and two of four ----
+const days = { chapters: [
+  { title: 'Tree', steps: [{ with: 'grandpa', when: { stage: 'contemplate', place: 'by the great camphor', on: 'quiet' }, todo: 'Find Ishi.' }] },
+  { title: 'Cups', steps: [{ enough: 2, todo: 'Pour for two guests.', any: [['baker', 'tea a'], ['grandma', 'tea b']].map(([w, on]) => ({ with: w, by: 'pour', when: { period: 'day', stage: 'drinkTea', place: 'at the tea house', on } })) }] },
+  { title: 'Door', steps: [{ deed: 'jar', when: { period: 'night', home: ['grandma', 'old lady'] }, todo: 'Carry it.' }] },
+  { title: 'Duck', steps: [{ todo: 'Look.', any: ['morning', 'evening'].map(p => ({ deed: 'duck ' + p, when: { period: p }, todo: p })) }] },
+] }
+const day = (ch, c, e = {}) => guide(save({ ch, ...e }), [{ ...card, who: 'grandpa' }], { loaf: days }, about(c), T)[0]
+test('it says which day somebody comes, and in which part of it', () => {
+  const on = (days, period) => () => ({ days, period })
+  assert.equal(day(0, { on: on(3, 'evening'), got: [0] }, { got: [0] })?.wait, 'Ishi is by the great camphor in 3 days, in the evening')
+  assert.equal(day(0, { on: on(1, 'evening') }, { got: [0] }).wait, 'Ishi is by the great camphor tomorrow, in the evening')
+  assert.equal(day(0, { on: on(0, 'evening') }, { got: [0] }).wait, 'Ishi is by the great camphor this evening')
+  assert.equal(day(0, { on: on(0, 'evening'), period: 'evening' }, { got: [0] }).wait, 'When Ishi is by the great camphor')
+  assert.equal(day(0, { on: on(3, 'evening'), stage: 'contemplate' }, { got: [0] }).wait, undefined, 'he is there now, whatever the calendar says')
+})
+test('two guests are counted, and the next one to come is named', () => {
+  const on = name => ({ days: name === 'tea a' ? 2 : 1, period: 'day' }), q = day(1, { on })
+  assert.deepEqual(q.lines, [{ text: 'Pour for two guests.', count: '0/2', state: 'now' }])
+  assert.equal(q.wait, 'Fuku is at the tea house tomorrow, in the daytime')
+  assert.deepEqual(day(1, { on, stage: 'drinkTea' }).goal, [{ deed: 'pour' }, { deed: 'pour' }])
+})
+test('a door waits until they are home, and the sooner part of the day is named', () => {
+  assert.equal(day(2, { home: () => false }).wait, 'At night, when Fuku is at home')
+  assert.equal(day(2, { home: k => k === 'grandma', period: 'night' }).wait, 'When Ume is at home')
+  assert.equal(day(3, {}).wait, 'In the evening')
+  assert.equal(day(3, { period: 'night' }).wait, 'In the morning')
+})

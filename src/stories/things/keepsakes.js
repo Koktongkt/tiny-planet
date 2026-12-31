@@ -2,6 +2,7 @@
 // 0,0 standing on its board, at most .06 wide and .062 high, in room units. `set` is what she chose in that story.
 // She sees these very things when she looks at the shelf (ShelfCard.jsx). Guide: docs/characters/village-stories.md
 import * as THREE from 'three'
+import { at, duck, half, mossJar } from './models.js'
 
 const PI = Math.PI
 export const things = {
@@ -31,6 +32,30 @@ export const things = {
     for (const [r, x, z] of [[.0195, .5, 0], [.0215, -.4, .5], [.0205, 1.2, -.5]]) k.ring(r, .0024, [0, .0235, 0], '#fff3d6', { rot: [x, z, 0], out: false, scale: [r * 1.13, r * 1.13, r * 1.13] })
     k.stick([.0022, .026], [.022, .0025, .012], c, { rot: [0, .5, PI / 2], out: false })
   },
+  // a little dish of sea salt, from the harbour rocks
+  salt(k) {
+    k.pill([.025, .008], [0, .005, 0], '#4f7f9f', { taper: -.2, bevel: .35 }); k.ring(.0255, .0024, [0, .009, 0], '#f5efe0', { rot: [PI / 2, 0, 0], out: false }); k.ball([.018, .014, .018], [0, .0095, 0], '#fffdf6')
+    for (const [x, y, z, s, r] of [[-.006, .021, .008, .0075, .5], [.008, .0195, .006, .0065, 1.1], [.001, .0245, -.002, .007, .2], [-.012, .0155, -.002, .006, .8], [.011, .0145, -.007, .0055, 1.4]]) k.box([s, s, s], [x, y, z], '#ffffff', { r: .0008, rot: [r, r * 1.7, .4], out: false })
+  },
+  // a bit of day, in a jar that once had plums in it
+  mossjar(k) { k.within(at(0, 0, 0, .7), () => mossJar(k, false)) },
+  // a moth folded out of paper, with its wings shut like a shawl
+  moth(k) {
+    const wing = (s, w, c, r) => k.cone([w, .046], [s * .0105, .0255, 0], c, { n: 3, rot: [0, s * .5 + PI, s * r], scale: [w, .046, w * .16] })
+    for (const s of [-1, 1]) { wing(s, .021, '#f6ead0', -.3); k.ball([.0038, .0045, .0016], [s * .013, .019, .0042], '#c98d6a', { out: false, lo: [8, 6] }) }
+    k.stick([.0042, .034], [0, .028, .003], '#d9b98c'); for (const s of [-1, 1]) k.stick([.0011, .015], [s * .0045, .05, .003], '#8a6a50', { rot: [0, 0, -s * .5], out: false })
+  },
+  // the jar that never had any marmalade in it
+  buttons(k) {
+    k.pill([.0195, .036], [0, .019, 0], '#dfe9e4', { bevel: .28 })
+    const c = ['#e0675f', '#f4c64a', '#7fa8d6', '#fffaf0', '#8fb76a', '#b9a0dc', '#e9a35c']
+    for (let i = 0; i < 15; i++) { const a = i * 2.4, y = .009 + Math.floor(i / 5) * .0095; k.pill([.0062, .0028], [Math.cos(a) * .0178, y, Math.sin(a) * .0178], c[i % 7], { rot: [PI / 2, 0, PI / 2 - a], order: 'ZYX', out: false }) }
+    k.pill([.0185, .009], [0, .0415, 0], '#c79a4c', { bevel: .3 })
+  },
+  // Ishi's half. It doesn't fit the other one; somebody's had a bite
+  half(k) { k.within(at(0, .021, -.004, .56, 0, 1.2), () => half(k, false)) },
+  // a small tin duck, left foot forward
+  duck(k) { k.within(at(0, 0, -.004, .6, -.5), () => duck(k)) },
 }
 /** where its foot hangs on the bath's side wall, and where she stands to look at it: [x, z]. It faces the kitchen side of the room */
 export const AT = [.728, .4, -.64], TURN = -PI / 2, STAND = [.55, -.64]
