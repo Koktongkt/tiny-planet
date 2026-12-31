@@ -28,7 +28,7 @@ const watch = (shot, s) => { window.__camBehind?.(); window.__camShot = shot; la
 /** what is lifted now, and until when: Finds.jsx opens it */
 export const FOUND = { place: null, until: 0 }
 const lift = (place, s) => { FOUND.place = place; FOUND.until = performance.now() + s * 1000 }
-const UP = { back: 1.05, side: .5, up: .42, ahead: .85, lookUp: 1.02, fov: 34 }, PORCH = { back: .62, side: -.3, up: .24, ahead: .5, lookUp: .12, fov: 36 }
+const LOW = { back: .5, side: .34, up: .46, ahead: .36, lookUp: .06, fov: 34 }, UP = { back: 1.05, side: .5, up: .42, ahead: .85, lookUp: 1.02, fov: 34 }, PORCH = { back: .62, side: -.3, up: .24, ahead: .5, lookUp: .12, fov: 36 }
 const short = key => PROFILES[key].name.split(' ').at(-1)
 /** the tea goes into the cup, wrist and not arm */
 async function pour() {
@@ -36,21 +36,27 @@ async function pour() {
   await new Promise(r => later(r, 2.4)); HOLD.what = null
 }
 
+/** across the tea table, past her shoulder, at whoever is on the stool */
+const table = npc => {
+  const P = window.__player, left = P.n.clone().cross(P.fwd), side = npc.n.clone().sub(P.n).dot(left) < 0 ? 1.35 : -1.35
+  window.__camBehind?.(); return { back: -.22, side, up: .56, ahead: .08, lookUp: .27, fov: 40 }
+}
+
 const DO = {
   duck: { verb: 'Look at', name: 'the duck on the roof', icon: 'look', act(r, at) { face(at.at); startAct('storyUp', { dur: 3.1, ease: .5, sound: 'pick' }); watch(UP, 3.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 2) } },
   under: { verb: 'Look', name: r => ({ leaf: 'under the big leaf', bark: 'behind the loose bark', log: 'in the hollow log' })[r.step.deed.split(' ')[1]], icon: 'look', act(r, at) {
-    face(at.at); startAct('pick', { item: 'moss', dur: 1.9, sound: 'pick' }); lift(r.step.deed, 4.6); later(() => { if (complete(r)) tell(r.step, 'look') }, 1.3)
+    face(at.at); startAct('pick', { item: 'moss', dur: 1.9, sound: 'pick' }); lift(r.step.deed, 4.6); watch(LOW, 4.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 1.3)
   } },
-  half: { verb: 'Look', name: 'between the roots', icon: 'look', act(r, at) { face(at.at); startAct('pick', { item: 'moss', dur: 1.7, sound: 'pick' }); later(() => { if (complete(r)) { blip('spark'); tell(r.step) } }, 1.5) } },
+  half: { verb: 'Look', name: 'between the roots', icon: 'look', act(r, at) { face(at.at); watch(LOW, 1.6); startAct('pick', { item: 'moss', dur: 1.7, sound: 'pick' }); later(() => { if (complete(r)) { blip('spark'); tell(r.step) } }, 1.5) } },
   jar: { verb: 'Take', name: 'the jar of moss', icon: 'glowmoss', act(r) { blip('bag'); setOff(r) } },
   moth: { verb: 'Watch', name: 'the last moth', icon: 'look', act(r, at) {
     face(at.at); lift('moth', 5.4); startAct('pick', { item: 'moss', dur: 5.2, sound: false }); watch(PORCH, 6.4); later(() => { if (complete(r)) tell(r.step) }, 5)
   } },
-  pour: { verb: 'Pour', name: r => `tea for ${short(r.step.with)}`, icon: 'teacup', act(r) { if (!busy()) talkAt(r, {}, { before: pour }) } },
+  pour: { verb: 'Pour', name: r => `tea for ${short(r.step.with)}`, icon: 'teacup', act(r) { if (!busy()) talkAt(r, {}, { shot: npc => { face(teaTable); return table(npc) }, before: pour }) } },
   cup: { verb: 'Pour', name: 'a cup for Shizuka', icon: 'teacup', act(r, at) {
     if (busy()) return
     const { n, bench } = teaGuestSeat, P = window.__player
-    talkAt(r, { 'yukata lady': { n, at: teaTable, bench, act: 'sit' } }, { soft() { P.n.copy(at.stand); P.h = 0; face(teaTable); window.__camBehind?.() }, before: pour })
+    talkAt(r, { 'yukata lady': { n, at: teaTable, bench, act: 'sit' } }, { soft() { P.n.copy(at.stand); P.h = 0; face(teaTable) }, shot: () => table({ n }), before: pour })
   } },
   knock: { verb: 'Knock', name: 'on Ume’s door', icon: 'door', act(r, at) {
     if (busy()) return
@@ -93,7 +99,7 @@ HOME.near.push((consider, pp) => {
   for (const place in SITES) { // this runs every frame, so the stories are only asked once she stands at the place
     const at = SITES[place], d = pp.distanceTo(at.pos), lim = at.reach || .58, it = d < lim && wanted(place); if (!it) continue
     const [name, r, does] = it
-    // (a third of the way off, so it comes before the gate's own Open and Close)
-    consider({ kind: 'ext', id: 'story:' + name, at: atPlanet(at.pos, at.up || .5), icon: does.icon, verb: does.verb, name: does.name.call ? does.name(r) : does.name, act: () => does.act(r, at) }, d / 3, lim)
+    // (a third of the way off, so it comes before the gate's own Open and Close; and before a chat with whoever stands there)
+    consider({ kind: 'ext', id: 'story:' + name, seatPriority: true, at: atPlanet(at.pos, at.up || .5), icon: does.icon, verb: does.verb, name: does.name.call ? does.name(r) : does.name, act: () => does.act(r, at) }, d / 3, lim)
   }
 })

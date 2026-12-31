@@ -44,10 +44,10 @@ const covered = (thing, cover, open) => () => { const g = new THREE.Group(), lid
 const lid = place => (g, _, dt) => { const { lid, open } = g.userData; open(lid, ease(lid.userData, lifted(place) ? 1 : 0, dt)) }
 const { leaf, bark, log } = { leaf: SITES['under leaf'], bark: SITES['under bark'], log: SITES['under log'] }, trunk = timber[1]
 const LIST = [
-  { id: 'leaf', n: leaf.at, on: looked, matrix: groundAt(leaf.at, leaf.at.clone().sub(leaf.n), -.004), move: lid('under leaf'),
-    make: covered(k => k.within(at(0, 0, .15, 1, .6), () => snail(k)), bigLeaf, (o, k) => { o.rotation.x = -.95 * k }) },
+  { id: 'leaf', n: leaf.at, on: looked, matrix: groundAt(leaf.at, leaf.n.clone().sub(leaf.at), -.004), move: lid('under leaf'),
+    make: covered(k => k.within(at(0, 0, .15, 1, .6), () => snail(k)), bigLeaf, (o, k) => { o.rotation.x = -1.05 * k }) },
   { id: 'bark', n: bark.at, on: looked, matrix: groundAt(bark.at, bark.n.clone().sub(bark.at), .02), move: lid('under bark'),
-    make: covered(k => k.within(at(0, .028, .012, 1.25), () => beetle(k)), looseBark, (o, k) => { o.position.z = .034; o.rotation.x = -.16 + .86 * k }) },
+    make: covered(k => k.within(at(0, .028, .012, 1.25), () => beetle(k)), looseBark, (o, k) => { o.position.set(-.05 * k, 0, .034); o.rotation.set(-.16, 0, 1.15 * k) }) },
   { id: 'log', n: log.at, on: looked, matrix: groundAt(log.at, trunk.a.clone().sub(trunk.b), trunk.r * .62), make: () => compose(k => hollowLog(k, trunk.r)) },
   { id: 'half', n: SITES.half.at, on: () => { const e = told('bear'); return e.ch === 2 && e.step === 1 }, matrix: groundAt(SITES.half.at, SITES.half.n.clone().sub(SITES.half.at), .012).multiply(at(0, 0, 0, 1, .5)), make: () => compose(k => half(k)) },
   { id: 'moth', n: SITES.moth.lamp, on: () => !!deed('moth') || lifted('moth'), shade: false, matrix: groundAt(SITES.moth.lamp, SITES.moth.n.clone().sub(SITES.moth.lamp), .41), make: moth, move: fly },

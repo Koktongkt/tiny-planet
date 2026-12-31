@@ -180,14 +180,15 @@ export function product(id){
      each(id==='toast'?3:6,(_,t)=>fruit(18*sin(t),id==='cake'?48:id==='tart'?34:29,14*cos(t),id==='tart'?orange:red,7))
    }else if(id==='hp'){plate(wood);fruit(-10,23,3,orange,18);fruit(15,25,-7,red,15);o(-12,32,13,16,5,8,gold);d(-9,26,19,5,gold)}
    else{
-     const soup=is('soup veg hotpot carp porridge noodles')
-     const c=({soup:sea,veg:green,carp:rose,hotpot:dark,noodles:red,porridge:navy,pearice:green,chestbowl:wood,goldbowl:orange,ricepot:wood,mack:blue,bream:red,stir:mint})[id]
+     const soup=is('soup veg hotpot carp porridge noodles harbourbowl')
+     const c=({soup:sea,veg:green,carp:rose,hotpot:dark,noodles:red,porridge:navy,pearice:green,chestbowl:wood,goldbowl:orange,ricepot:wood,mack:blue,bream:red,stir:mint,harbourbowl:sea})[id]
      bowl(c,soup?(id==='porridge'?rice:id==='hotpot'?red:orange):milk,soup)
      if(is('mack bream carp hotpot porridge'))fillet(0,42,0,id==='mack'?navy:id==='bream'?rose:id==='hotpot'?dark:tan,id!=='porridge')
      if(id==='bream')flower(15,46,16,5,8,rose,pink)
      if(id==='carp')for(let i=-1;i<=1;i++)b(i*9,37,19,7,4,7,gold)
      if(id==='hotpot')sides(t=>wheel(t*39,23,0,8,3,dark))
      if(id==='noodles'){for(let j=0;j<4;j++)ring(0,34+j*2,0,24-j*3,2,rice);sides(t=>bar(0,35,28+t*4,72,2,wood))}
+     if(id==='harbourbowl'){for(let j=0;j<3;j++)ring(0,34+j*2,0,24-j*4,2,rice);fillet(-6,41,2,rose);o(14,38,-10,11,4,11,milk);o(14,41,-10,5,3,5,gold);b(16,41,14,15,22,2,'#25443d',-.2)}
      if(is('soup ricepot noodles')){shroom(-11,40,-2,id==='soup'?red:toast);shroom(9,38,8,orange)}
      if(is('pearice goldbowl chestbowl veg stir'))each(7,(j,t)=>{
        const x=20*sin(t),z=18*cos(t)
@@ -200,7 +201,7 @@ export function product(id){
  }
  const cups={cup:[mint,green],pine:[green,toast],springcup:[rice,lime],iced:[orange,tan],yuzucup:[gold,orange],berrycup:[plum,red],apricup:[orange,gold],gingercup:[toast,tan],skyjuice:[blue,lilac],matcha:[navy,green],catkintea:[milk,'#e9c766'],applecup:[red,'#f2b545'],heather_tea:[milk,'#d98fb4'],wildcup:[pink,gold],redcup:[rose,red]}
  if(cups[id])cup(...cups[id],is('iced berrycup apricup skyjuice redcup applecup'))
- else if(is('ball soup jam grill cookie hp skyjam veg bread toast bun tart loaf cake mochi ricepot pearice goldbowl chestbowl noodles dumpling stir fritter carp hotpot ayuplate charplate porridge mack bream smoked'))meal()
+ else if(is('ball soup jam grill cookie hp skyjam veg bread toast bun tart loaf cake mochi ricepot pearice goldbowl chestbowl noodles dumpling stir fritter carp hotpot ayuplate charplate porridge mack bream smoked harbourbowl'))meal()
  else if(is('flour riceflour pouch')){
    const c=id==='flour'?tan:id==='pouch'?green:rice
    o(0,23,0,28,24,22,c);a([0,42,0],[0,60,0],11,c,20);band(43,13,wood,3)

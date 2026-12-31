@@ -32,7 +32,7 @@ test('guide retains zero-based records and keeps catch counts out of inventory',
 })
 test('all illustrations have a plan and all plans have a checklist and unlock rule',()=>{
   const plans=book
-  assert.equal(plans.length,151)
+  assert.equal(plans.length,152)
   assert.equal(new Set(book.map(r=>r.id)).size,book.length)
   assert.equal(finds.length,124)
   assert.equal(name('bamboo_shoot'),'Spring field peas')
@@ -68,7 +68,7 @@ test('the illustrated sheets cover every inventory stack, plan, output and alter
     assert.ok(slot(r.icon),r.id)
     assert.equal(r.icon,r.id)
   }
-  assert.equal(new Set(book.map(r=>slot(r.icon))).size,150) // birch planks share the wooden plank picture
+  assert.equal(new Set(book.map(r=>slot(r.icon))).size,151) // birch planks share the wooden plank picture
   assert.equal(new Set(finds.map(slot)).size,124)
   assert.equal(slot('onigiri_perfect'),slot('ball'))
   assert.ok(relatedTo('onigiri').some(r=>r.id==='ball'))

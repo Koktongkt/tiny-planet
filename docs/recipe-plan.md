@@ -237,6 +237,7 @@ Added on 28 December 2026 (KT, "Medium: 6 recipes"). Sea holly, beach grass and 
 | 151 | Sand dollar mobile | Sand dollar + Driftwood + Reeds | Let the day's best find turn in the breeze | Open |
 | 152 | Sea holly wreath | Sea holly ×2 + Beach grass | Hang the blue of the dunes on a door | Open |
 | 153 | Sea glass lantern | Sea glass ×2 + Beeswax + Beach grass | Light a corner in the colours of the sea | Open |
+| 154 | Harbour bowl | common fish + Ribbon kelp + Sea salt | Warm somebody who’s come in from the sea | Quest · Daikichi / Find out what his soup is missing |
 
 ## Find index
 
@@ -324,7 +325,7 @@ Added on 28 December 2026 (KT, "Medium: 6 recipes"). Sea holly, beach grass and 
 | Pottery shard | Keeper ruins | 61, 96, 113 |
 | Pufferfish | Harbour and lighthouse | 107 |
 | Red sea bream | Harbour and lighthouse | 30 |
-| Ribbon kelp | Harbour and lighthouse | 46 |
+| Ribbon kelp | Harbour and lighthouse | 46, 154 |
 | Rice straw | Rice terraces | 60, 68, 111 |
 | Ripe persimmon | Bee farm | 6 |
 | River clay | Lake and river | 56, 59, 71, 73, 86, 87, 88, 90, 91, 112, 113, 116, 139 |
@@ -333,7 +334,7 @@ Added on 28 December 2026 (KT, "Medium: 6 recipes"). Sea holly, beach grass and 
 | Sand dollar | Sandy coast | 151 |
 | Sea glass | Harbour and lighthouse | 56, 67, 78, 79, 120, 141, 147, 153 |
 | Sea holly | Sandy coast | 152 |
-| Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49, 149 |
+| Sea salt | Harbour and lighthouse | 23, 26, 27, 29, 49, 149, 154 |
 | Seed packet | Cottage garden | 115 |
 | Shed feather | Golden Meadow | 65 |
 | Sheep fleece | Golden Meadow | 50, 84, 95 |

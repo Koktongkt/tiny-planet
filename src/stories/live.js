@@ -87,3 +87,4 @@ DAY_HOOKS.push(() => { load(); emit() })
 /** Suzu on tomorrow's sky. She tested it, so it is always right. */
 function tomorrow(key) { const day = S().day + 1, rain = isRainDay(day); window.__sbSay?.(key, { line: forecast(rain ? 'rain' : dailySkyKind(day), (6 + rainWindow(day)[0]) % 24) }) }
 window.__stories = { tomorrow, cards, defs, waiting, deed, complete, told, load, R, spots }
+emit() // the world side (World.jsx) waits for this file

@@ -33,9 +33,9 @@ export const SITES = {
   // the harbour's duck, on the ridge of the third cottage. Three readings, one place to stand.
   'duck morning': duck, 'duck day': duck, 'duck evening': duck,
   // in the forest: `at` is the thing itself, `n` is where she stands
-  'under leaf': { n: woodAt(-1.62, -1.9), at: woodAt(-1.5, -1.72), place: 'Camphor Forest', reach: .5, up: .3 },
+  'under leaf': { n: woodAt(-1.62, -1.9), at: woodAt(-1.4, -1.58), place: 'Camphor Forest', reach: .5, up: .3 },
   'under bark': { n: trunk(4.37, .84), at: trunk(4.37, .53), place: 'Camphor Forest', reach: .5, up: .4 },
-  'under log': { n: toward(hollow.a, hollow.b, -.34), at: toward(hollow.a, hollow.b, -.05), place: 'Camphor Forest', reach: .5, up: .3 },
+  'under log': { n: toward(hollow.a, hollow.b, -.4), at: toward(hollow.a, hollow.b, -.078), place: 'Camphor Forest', reach: .5, up: .3 },
   half: { n: trunk(6, .98), at: trunk(6, .76), place: 'Camphor Forest', reach: .5, up: .3 },
   // from Natsu's step to Granny Ume's door
   jar: { n: onHouse(9, .05, .98), back: onHouse(9, .21, .7), at: onHouse(9, .21, .7), place: 'Camphor Forest', reach: .6 },
