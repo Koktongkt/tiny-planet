@@ -60,7 +60,7 @@ function Marks() {
   const now = useRef([]), clock = useRef(0), next = useRef(0)
   useFrame((_, dt) => {
     const t = clock.current += dt, off = VIEW.mode !== 'follow' || HOME.inside || HOME.alt || G.ui.panel
-    if (t > next.current) { next.current = t + .5; now.current = open().filter(x => x[0] !== 'loaf').map(x => x[2]).filter((s, i, all) => all.findIndex(o => o.n === s.n) === i) }
+    if (t > next.current) { next.current = t + .5; now.current = open().filter(x => x[0] !== 'loaf').map(x => x[1]).filter((s, i, all) => all.findIndex(o => o.n === s.n) === i) }
     drops.forEach((o, i) => { const s = now.current[i]; o.visible = !off && !!s; if (!o.visible) return
       o.position.copy(s.pos).addScaledVector(s.n, (s.up || .5) + .24 + Math.sin(t * 2.4 + i) * .022); o.quaternion.setFromUnitVectors(UP, s.n).multiply(turn.setFromAxisAngle(UP, t * 1.1)) })
   })

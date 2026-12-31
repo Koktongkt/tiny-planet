@@ -5,7 +5,7 @@ the first five stories (Kiko, Fuku, Masaru, Tanabe, Suzu) and the next six the s
 are in the Claude Doc "Village stories: quests, talk and rewards". This file is what the game needs to hold them.
 
 ## What a player meets
-- A small note floats over a villager who has a chapter for her. Talking to them opens it in the usual talk box.
+- A sign floats over a villager who has a chapter for her: an exclamation bubble for a new story, a thought for one under way. Talking to them opens it in the usual talk box.
 - Every first chapter can be answered with "Not today". They ask again from the next morning, and nothing is lost.
 - One chapter a day from each villager, the next one from the following morning. Up to three stories run at once.
 - The journal's Quests page has a page for each running story: what has happened, what to do next, and where and when.
@@ -66,12 +66,14 @@ day the last chapter ended, the day she said not today, and her choices. A story
 | Rules: what is offered, open, missing, done | `src/stories/rules.js` | yes |
 | List and files | `src/stories/index.js`, one file for each story | yes |
 | The game's side: loads what is running, answers the talk box, the notes and the journal | `src/stories/live.js` | no |
-| Notes over heads | `src/stories/Notes.jsx` | no |
+| Signs over heads | `src/stories/World.jsx`, `things/notes.js` | no |
 | Deeds at places, and what stays | `src/stories/things/` | no |
 | Journal rows | `src/systems/journalPages.js` | yes |
 
 ## Taste, for KT to pick from pictures
-The note over a head, the stone loaf and its three marks, Fuku's blanket on the bed, the candle in Masaru's window, the ribbons.
+The sign over a head, the stone loaf and its three marks, Fuku's shawl, the candle in Masaru's shop, the ribbons, and what she
+collects as the stories end. KT asked for something other than the quilt on her bed and picked the keepsake shelf. What was picked
+and turned down: [village stories](../../characters/village-stories.md#chosen-by-kt-31-december-2026).
 
 ## Left out for now
 The other 24 stories, the notice board changes, Masaru's weekly shelf beyond the things already in the game, and the closing letter.

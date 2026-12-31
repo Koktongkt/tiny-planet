@@ -1,0 +1,95 @@
+# Village stories
+
+Each villager has a story she can be let in on: four or five short chapters, told in the talk box, done with her hands, and
+remembered by the village. KT picked this on 31 December 2026 over a better notice board and over one big story for the whole
+village. The design and the alternatives are in the [design](../superpowers/specs/2026-12-31-village-stories-design.md).
+
+| Part | File |
+|---|---|
+| Which stories there are, who tells them, when they may begin | [`src/stories/index.js`](../../src/stories/index.js) |
+| One story: its words and steps | `src/stories/<name>.js`, one file each, fetched when it may begin |
+| What is offered, open, missing and done | [`rules.js`](../../src/stories/rules.js) (pure) |
+| What the quest guide and the journal say | [`guide.js`](../../src/stories/guide.js) (pure), shown by [`QuestGuide.jsx`](../../src/ui/glass/QuestGuide.jsx) and the journal's Quests page |
+| The game's side: loads files, answers the talk box, finds people and places | [`live.js`](../../src/stories/live.js) |
+| Signs over heads, and what stands in the world | [`World.jsx`](../../src/stories/World.jsx), [`Remains.jsx`](../../src/stories/Remains.jsx), [`Shelf.jsx`](../../src/stories/Shelf.jsx) |
+| Deeds, places, shapes, letters and other thanks | [`src/stories/things/`](../../src/stories/things) |
+| Checks | `story-text`, `stories`, `story-guide`, `story-after` unit tests, [`tests/smoke/stories.spec.js`](../../tests/smoke/stories.spec.js) |
+
+## What a player meets
+- **A sign** over a neighbour who has something for her: an **exclamation bubble** for a story she has not begun, a **thought**
+  for one she is partway through. Talking to them opens the chapter in the usual [talk box](village-talk.md#the-box).
+- Every first chapter can be answered with "Not today". They ask again the next morning, and nothing is lost.
+- One chapter a day from each villager. Up to three stories run at once.
+- **The quest guide** says what to do now, in one line, with a pointer to the person or place. It shows the chapter she has just
+  begun by itself. On a phone it folds away after nine seconds and opens with a tap.
+- The voices, poses and sounds are the ones the game already has. A chapter's lines carry the same cues as everyday talk.
+
+No deadlines, streaks, points or wrong answers. A story never moves anybody: a chapter waits until its people are where it needs
+them, so nobody's day changes (`npm run village:record` must say so).
+
+## A story file
+```js
+const bakery = { period: ['day', 'morning', 'evening'], stage: ['knead', 'sell'], place: 'at the bakery' }
+export default {
+  keep: { what: 'A small stone loaf', end: 'Kiko’s gran made it grey on purpose. …', say: 'laugh: And if you ever find one on your step, …' },
+  chapters: [
+    { title: 'That one', steps: [
+      { with: 'baker', when: bakery, todo: 'Kiko has something to show you.', say: ['…'], replies: [{ you: 'I’ll ask her', back: ['…'] }, { you: 'Not today', later: true, back: ['…'] }] }] },
+    { title: 'Oops', hearts: 2, steps: [ … ] } ] }
+```
+
+| Field | Meaning |
+|---|---|
+| `keep` | What the shelf says once it is over: the thing, how it ended, and a line she hears again |
+| `title`, `hearts` | On a chapter. `hearts`: how close they must be first. Only a last chapter asks for it (2) |
+| `with` | Whom she talks to. `say`, `replies`, `next`, `back` and cues work as in [village talk](village-talk.md#one-conversation) |
+| `@grandpa: ` before a line | Somebody who is there says that page. The box shows their face, and their own voice speaks |
+| `deed` | Instead of `with`: something she does at a place (`gate`, `letter`, `ribbon mill`). Places are in `things/sites.js`, what she does in `things/deeds.js` |
+| `any` | Several steps in any order |
+| `needs`, `oneOf` | Items taken when the step is done. Starred ones never count. Then add `from` (a place) or `hint` (where to find them) |
+| `when` | `period`, `stage`, `weather`, `hours`, or `near`: somebody who has to be beside them. With `stage`, `place` says it in words |
+| `tomorrow` | This step waits a night, in the middle of a chapter |
+| `set` | On a reply: a choice the village remembers |
+| `todo` | One line for the guide, up to 42 letters |
+| `learn` | On a chapter: a recipe she has now been taught |
+
+Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, asked, set, done }`.
+
+## Making a step easy to find
+- `todo` names the person or the place, and starts with what to do.
+- From far off nobody can see what a villager is doing. The guide then goes by the time of day alone and points the way. Give a
+  `stage` a `period` as well, so it can say "In the daytime" at night. Somebody indoors is "outside again" later.
+- Leave a chapter a wide window. Look the hours up in the [village record](village-record.md): Masaru is away from his counter
+  for half an hour just before sunset, so his last chapter may also be told on his bench, until he shuts.
+- Fuku's last chapter needs Ishi beside her. He is there every night.
+- A villager within .4 of her wins the E key over a place, as with every other prompt.
+
+## What stays when it is over
+| Story | In the village | From then on |
+|---|---|---|
+| Kiko, Stone bread | The grey loaf with her mark, on the counter with a card | A loaf on her own step the morning after rain, or after a day that wore her out (30 energy) |
+| Suzu, Who lends the wind | Five ribbons in her colour, flying the way the wind goes | Suzu knows tomorrow's weather (a round button) |
+| Tanabe, The one who fixed the gate | The gate shuts without its squeak | A letter every third day from somebody whose story is over, with a small gift |
+| Masaru, One glove | A candle in the shop from dusk to morning | A shelf with three things for coins, new each week (a round button) |
+| Fuku, The thing without a sleeve | A shawl over the red reading chair, with the stripe she chose | |
+
+**The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It stands by the bath
+door in her cottage. She walks up to it, the view moves close, and touching a thing opens its neighbour's card and plays the
+line in their voice. The things on the card are the real ones on the shelf, so there is nothing drawn twice.
+
+## Chosen by KT, 31 December 2026
+| Question | Pick | Turned down |
+|---|---|---|
+| What she collects | The keepsake shelf | A stripe in the quilt on her bed ("I don't want it to be the bed's quilt"), and two other collections |
+| Where the shelf stands | Tall, by the bath door | The other places shown in the cottage |
+| The sign over a neighbour | A thought, and then: an exclamation for a new story, a thought for one under way | A note, a little bird |
+| Fuku's gift | The shawl over the red chair, once the quilt was out | |
+
+## Adding a story
+1. Write the words first and let KT read them. One small mystery, a turn she didn't expect, and something that stays.
+2. Add `src/stories/<name>.js`, a card in `index.js`, and its `thing` in `things/keepsakes.js`.
+3. New place: `things/sites.js`. New deed: `things/deeds.js`, with a pose and sounds the game already has.
+4. If an everyday chat no longer fits once the story has begun, give it [`until`](village-talk.md#one-conversation).
+5. Run the unit tests above. `story-text` checks the length, voices, items and people of every line, and plays each story to the end.
+6. Play it in the game following only the guide, on a computer and a phone. Anything you had to know beforehand is missing from `todo`.
+7. Run `npm run village:record`: nobody's days may change.

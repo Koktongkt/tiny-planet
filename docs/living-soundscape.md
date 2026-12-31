@@ -146,6 +146,8 @@ Use the existing dialogue keys, including `angler` for Jiro. The dialogue writer
 
 All 29 residents, including Momo and Koharu, have an approved mono bank in [reactionIndex.js](../src/audio/reactionIndex.js). Each has eight primary reactions and alternate greetings, replies, questions and laughs. Read offsets and durations in seconds. Rotate takes independently per speaker and emotion at the recorded speed and pitch. Keep only take flags across bank eviction. The session owns and releases the two decoded banks. Keep the nearby speaker warm while choosing a gift.
 
+The keepsake shelf in the cottage replays one take of a neighbour who isn't there: `recall(key, feeling)` in [dialogueVoice.js](../src/audio/dialogueVoice.js), at half the level of a talk, without direction or distance, one at a time. It reads a cue as a talk does, waits for the bank to load and stops when the shelf closes.
+
 [Conversation delivery](../src/audio/conversation.js) matches individual readings to complete lines, independent of page order. A rewrite falls back to text cues unless it provides a tag. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
 
 [buildLines](../src/talk/profiles.js) identifies the greeting and optional friendship page after assembling routines. For a response without a greeting use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`. Keep stage remarks, greetings, and friendship lines in their original order.

@@ -1,6 +1,6 @@
 // The little things on the keepsake shelf, one from each finished story: what they look like in the cottage. Each is drawn round
 // 0,0 standing on its board, at most .06 wide and .062 high, in room units. `set` is what she chose in that story.
-// Their pictures on the card are the icons `keep-…` in src/game/icons.jsx. Guide: docs/characters/village-stories.md
+// She sees these very things when she looks at the shelf (ShelfCard.jsx). Guide: docs/characters/village-stories.md
 import * as THREE from 'three'
 
 const PI = Math.PI

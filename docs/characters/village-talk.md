@@ -11,6 +11,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | The box, keys and touch | [`src/talk/Talk.jsx`](../../src/talk/Talk.jsx), `talk.css`, [`typing.js`](../../src/talk/typing.js) |
 | Where the box goes, and how she steps away and comes back | [`placement.js`](../../src/talk/placement.js), [`aside.js`](../../src/talk/aside.js) (pure) |
 | The round buttons, and the cards they open | `things()` in [`social.js`](../../src/systems/social.js), [`Things.jsx`](../../src/ui/social/Things.jsx), [`Together.jsx`](../../src/ui/social/Together.jsx) |
+| A chapter of a story, told in the same box | [Village stories](village-stories.md) |
 | Passing remarks, once they have talked twice in a day | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
 | The voice for each line | [`src/audio/conversation.js`](../../src/audio/conversation.js), [Living soundscape](../living-soundscape.md#conversation-voice-review) |
 | Checks | [`tests/unit/village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [`tests/smoke/talk.spec.js`](../../tests/smoke/talk.spec.js), [`talk.mobile.spec.js`](../../tests/smoke/talk.mobile.spec.js), `dialogue-placement` and `talk-aside` unit tests |
@@ -33,6 +34,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | `stage`, `period`, `weather`, `recent` | Only when this is so. `stage` is what they are doing (`knead`, `sell`), and `recent` is what she just did (`gather`, `craft`, `fish`, `cat`, `dog`, `indoors`) |
 | `doing` | Only while they do this [small thing](village-moments.md) (`tray`, `knit`). It goes ahead of everything else, and chats with a `stage` wait until it is over |
 | `hearts` | Only for a friend this close |
+| `until` | Everyday talk that a [story](village-stories.md) overtakes: `'gloves'` once that story has begun, `['gloves', 3]` once three of its chapters are done |
 | `after` | A callback, on a later day: the id it follows, or `[id, reply]` for one answer. It is said once each time that talk happened |
 
 ## Which one they start
@@ -40,6 +42,8 @@ Something true now comes first, then something new, then whatever has rested lon
 while something else fits. A callback goes ahead of the rest. A talk that asks is followed by one that doesn't, when
 there is a choice. The pick depends only on the villager, the day and what they remember, so walking away and coming back
 does not deal a new one. After two conversations in a day they have a passing remark about what they are doing.
+
+A chapter of a [story](village-stories.md) goes before all of this, while it is that villager's turn.
 
 Memory is `friend.chats` in the save (v12): `{ berry: [day, reply] }`. The first answer of a talk is the one kept. A talk
 left before her answer is not remembered and may start again.
@@ -69,6 +73,8 @@ green dot says she has everything for it now.
 | Favour | They have a note on the board today | That note |
 | Fish together | Jiro or Gonta, by open water, with her rod, once a day | A cast side by side |
 | Museum | Hoshino | The donation ledger |
+| Shelf | Masaru, once [his story](village-stories.md#what-stays-when-it-is-over) is over | Three things for coins, new each week |
+| Tomorrow? | Suzu, once her story is over | She says what the weather will be |
 
 A new thing to do is one more row in `things()` and one more card, never a tab or a button inside the box.
 

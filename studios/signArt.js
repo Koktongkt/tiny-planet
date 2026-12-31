@@ -129,6 +129,11 @@ const D = {
   look({ k }) { sides(t => { k.pill([14, 40], [t * 16, 30, 0], wood, { rot: [1.250, 0, 0], scale: [15, 42, 15] }); k.pill([16, 9], [t * 16, 36, 18], gold, { rot: [1.250, 0, 0], scale: [17, 9, 17] }); k.pill([12, 5], [t * 16, 37.500, 22], '#8fc1ee', { rot: [1.250, 0, 0], scale: [13, 5, 13], out: false }); k.ball([3, 4, 2], [t * 16 - 4, 43, 24], milk, { out: false }) }); k.box([12, 12, 16], [0, 33, 6], dark, {}) },
   craft({ k }) { k.stick([5, 66], [-4, 30, 0], tan, { rot: [0, 0, -.6] }); k.box([42, 21, 20], [15, 58, 0], '#8aa0b8', { rot: [0, 0, -.6], r: 5 }); k.box([10, 23, 22], [6, 64, 0], navy, { rot: [0, 0, -.6], r: 3 }) },
   sprout({ k }) { k.ball([30, 11, 18], [0, 8, 0], wood); k.stick([3, 34], [0, 27, 0], green); k.ball([18, 10, 5], [-16, 46, 2], lime, { rot: [0, 0, -.45] }); k.ball([20, 11, 5], [17, 51, 2], '#6fae45', { rot: [0, 0, .5] }) },
+  ribbon({ k }) { // one of Suzu's: a cane with a ribbon flying from it
+    k.stick([3.400, 80], [-27, 38, 0], tan); for (const y of [16, 40]) k.pill([5, 4], [-27, y, 0], toast, { out: false })
+    const s = new Shape(); s.moveTo(-24, 56); s.bezierCurveTo(-10, 48, 0, 48, 12, 55); s.bezierCurveTo(22, 61, 32, 61, 46, 53); s.lineTo(39, 66); s.lineTo(49, 77); s.bezierCurveTo(34, 85, 22, 84, 10, 78); s.bezierCurveTo(-2, 72, -12, 73, -24, 78); s.closePath()
+    cut(k, s, 4, 2.500, [0, 0, 4], red); k.ball([7, 9, 7], [-26, 67, 5], rose)
+  },
   sfx({ k }) { // a toy drum and its stick
     k.pill([27, 30], [-3, 19, 0], red); k.pill([29, 7], [-3, 6, 0], gold); k.pill([29, 7], [-3, 33, 0], gold); k.pill([25, 4], [-3, 37, 0], milk, { out: false })
     for (let i = -2; i <= 2; i++) k.stick([1.700, 24], [-3 + i * 9, 19, 27 - Math.abs(i) * 3.500], milk, { rot: [0, 0, i % 2 ? .4 : -.4], out: false })

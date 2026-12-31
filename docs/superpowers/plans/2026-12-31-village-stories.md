@@ -18,11 +18,11 @@
 4. An old save, and a save whose story file has since got shorter.
 5. Two stories want the same villager on the same day.
 
-- [ ] **1. Rules and save.** `rules.js`: `progress`, `offered`, `openSteps`, `lacks`, `talkFor`, `finish`, `postpone`. Save version 13. Unit tests for every line of the review focus.
-- [ ] **2. The five files.** Text from the doc, and a test for lengths, people, items, endings and reachable replies.
-- [ ] **3. In the talk box.** A chapter goes before a chat. `Not today`, choices, and pages said by somebody else (face, name and voice). Browser test: Kiko's first chapter.
-- [ ] **4. The note over a head.** Three looks for KT, then the picked one.
-- [ ] **5. The journal.** Rows and a page for each story. Unit test and a look at phone size.
-- [ ] **6. Deeds.** The gate's peg and squeak, the letterbox and letters, the five ribbons and the feather, the box of gloves.
-- [ ] **7. What stays.** Loaf and doorstep, blanket, candle and shelf, post, ribbons and Suzu's forecast. Pictures for KT.
+- [x] **1. Rules and save.** `rules.js`: `progress`, `offered`, `openSteps`, `lacks`, `talkFor`, `finish`, `postpone`. Save version 13. Unit tests for every line of the review focus.
+- [x] **2. The five files.** Text from the doc, and a test for lengths, people, items, endings and reachable replies.
+- [x] **3. In the talk box.** A chapter goes before a chat. `Not today`, choices, and pages said by somebody else (face, name and voice). Browser test: Kiko's first chapter.
+- [x] **4. The sign over a head.** Three looks for KT, then the picked one.
+- [x] **5. The journal.** Rows and a page for each story. Unit test and a look at phone size.
+- [x] **6. Deeds.** The gate's peg and squeak, the letterbox and letters, the five ribbons and the feather, the box of gloves.
+- [x] **7. What stays.** Loaf and doorstep, shawl, candle and shelf, the keepsake shelf, post, ribbons and Suzu's forecast. Pictures for KT.
 - [ ] **8. Docs and checks.** `docs/characters/village-stories.md`, `village-talk.md`, the framework index, AGENTS.md if a rule changes. The full checks and memory suites.
