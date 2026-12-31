@@ -30,6 +30,7 @@ html:has(.tk-talking) .mm-wrap:not(.mm-big){z-index:6}
 .tk-rest{opacity:0}
 .tk-read{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .tk-yours{width:fit-content;max-width:85%;margin:9px 0 0 auto;padding:4px 13px;border-radius:16px 16px 5px 16px;background:#e3efd8;font-size:15px;line-height:1.25;animation:tk-line .2s ease-out}
+.tk-box p.tk-saw{font-style:italic;color:var(--t2)}
 .tk-did{background:none;padding-right:2px;font-style:italic;color:var(--t2)}
 .tk-box button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:4px 12px;
   border:0;border-radius:22px;background:#ffefc4;font:600 14px/1.15 Fredoka,sans-serif;color:var(--t1)}

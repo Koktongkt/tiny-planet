@@ -3,6 +3,7 @@
 // She sees these very things when she looks at the shelf (ShelfCard.jsx). Guide: docs/characters/village-stories.md
 import * as THREE from 'three'
 import { at, duck, half, mossJar } from './models.js'
+import { crown, goro, jar, sealed, sock, starButton } from './children.js'
 
 const PI = Math.PI
 export const things = {
@@ -56,6 +57,18 @@ export const things = {
   half(k) { k.within(at(0, .021, -.004, .56, 0, 1.2), () => half(k, false)) },
   // a small tin duck, left foot forward
   duck(k) { k.within(at(0, 0, -.004, .6, -.5), () => duck(k)) },
+  // the crown that isn't one, leaning against the back, for when she isn't wearing it
+  crown(k) { k.within(at(0, .03, -.004, .4, 0, 1.18), () => crown(k)) },
+  // a smaller rock with a belt
+  goro(k) { k.within(at(0, 0, 0, .86, -.15), () => goro(k)) },
+  // the left one
+  sock(k) { k.within(at(0, 0, -.006, .8, -.6), () => sock(k)) },
+  // somebody's room, with the door open
+  jar(k) { k.within(at(0, 0, 0, .82), () => jar(k, { lid: false })) },
+  // from one queen or the other
+  seal(k) { k.within(at(0, .002, 0, 1.06, 0, -.16), () => sealed(k)) },
+  // a blue button with a star on it, standing up
+  star(k) { k.pill([.02, .006], [0, .004, 0], '#d8b07a', { bevel: .4 }); k.within(at(0, .0285, 0, 1, 0, -.12), () => starButton(k, .0205)) },
 }
 /** where its foot hangs on the bath's side wall, and where she stands to look at it: [x, z]. It faces the kitchen side of the room */
 export const AT = [.728, .4, -.64], TURN = -PI / 2, STAND = [.55, -.64]

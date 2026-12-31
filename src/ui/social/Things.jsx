@@ -18,6 +18,7 @@ export default function Things({actor,person,turn,leave}){
     fish:()=>leave(()=>castTogether(actor)),
     wares:()=>turn(()=>{G.ui.panel='wares';emit()}), // Masaru's shelf, and Suzu's forecast: stories/things/after.js
     gossip:()=>turn(()=>{G.ui.panel='gossip';emit()}), // Granny Ume pays in it: stories/things/after.js
+    race:()=>leave(()=>window.__stories?.race()), // Kenta, to the lamp and back: stories/things/race.js
     tomorrow:()=>window.__stories?.tomorrow(npc),
     museum:()=>leave(()=>{G.ui.donate={mode:'desk'};G.ui.panel='donate';emit()}),
   }

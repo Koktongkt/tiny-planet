@@ -5,7 +5,8 @@ import { ITEMS } from '../../src/game/items.js'
 import '../../src/game/itemsB.js'
 import '../../src/game/itemsC.js'
 import '../../src/game/itemsHoney.js'
-import { bowlToday, buy, forecast, gossip, gossipToday, loafToday, POST, postToday, shelf, spoonCard, talkedAbout, teaOnBoard, whisper } from '../../src/stories/things/after.js'
+import { addKin, bowlToday, buy, forCrown, forecast, goroTurned, gossip, gossipToday, inCrown, inJars, kin, kinToday, loafToday, PICKED, POST, postToday, queenToday, RULES, shelf, spoonCard, stepsTonight, talkedAbout, teaOnBoard, visitors, weaveIn, whisper } from '../../src/stories/things/after.js'
+import { STONES } from '../../src/stories/things/children.js'
 import { cards } from '../../src/stories/index.js'
 import { PREFS } from '../../src/systems/friendship.js'
 import { name } from '../../src/ui/bag/inventory.js'
@@ -84,4 +85,33 @@ test('Granny Ume tells one new thing a day about somebody she has met, and it go
   s.day++; assert.equal(gossipToday(s, PREFS), false)
   for (const [key, p] of Object.entries(PREFS)) for (const id of p.love) assert.ok(name(id) && name(id) !== id, `${key}: ${id}`)
   for (let day = 0; day < 5; day++) assert.ok(whisper({ day }, 'Mr. Tanabe', 'Honey persimmon').length <= 130)
+})
+test('Goro’s family takes one stone a day until the wall is full, and he is turned to the path when she has been away', () => {
+  const s = save({ stories: { goro: { ...done(['goro']).goro, set: { faces: { 2: [[[1, 2]]] } } } } }); s.inv.stone = 20
+  assert.deepEqual(kin(s), { faces: { 2: [[[1, 2]]] }, many: 3 })
+  const first = addKin(s); assert.equal(first.i, 3); assert.ok(/Grandpa Heavy/.test(first.said)); assert.equal(s.inv.stone, 19)
+  assert.equal(addKin(s), null, 'one a day')
+  let n = 4; while (n < 40) { s.day++; if (!addKin(s)) break; n++ }
+  assert.equal(kin(s).many, STONES.length); assert.equal(n, STONES.length)
+  s.taken.goro = s.day; assert.equal(goroTurned(s), false); s.day++; assert.equal(goroTurned(s), false); s.day++; assert.equal(goroTurned(s), true)
+  const pinned = save({ stories: done(['goro']) }); pinned.inv.stone = 1; pinned.satchel.favourites = ['stone', ...pinned.satchel.favourites.slice(1)]
+  assert.equal(kinToday(pinned), false, 'not one she keeps')
+})
+test('a new flower for Hana is in the crown by morning, five of them at the most, each once', () => {
+  const s = save({ stories: done(['crown']) })
+  for (const id of PICKED) { assert.equal(forCrown(s, id), true); weaveIn(s, id); assert.equal(forCrown(s, id), false); assert.ok(!inCrown(s).includes(id)); s.day++ }
+  assert.deepEqual(inCrown(s), PICKED.slice(-5)); assert.equal(forCrown(s, 'stone'), false)
+})
+test('the jars have visitors, and somebody always knows who', () => {
+  for (let day = 0; day < 60; day++) { const v = visitors(day), said = inJars(day); assert.ok(v.every(x => x.jar >= 0 && x.jar < 9 && said.includes(x.name)) && said.length <= 130, said); assert.equal(new Set(v.map(x => x.jar)).size, v.length) }
+})
+test('Aiko dances some evenings, once', () => {
+  const s = save({ stories: done(['button']) }), nights = [0, 1, 2, 3, 4, 5].filter(d => stepsTonight({ ...s, day: 30 + d }, 'evening'))
+  assert.equal(nights.length, 4); assert.equal(stepsTonight({ ...s, day: 30 + nights[0] }, 'morning'), false)
+  s.day = 30 + nights[0]; s.taken.steps = s.day; assert.equal(stepsTonight(s, 'evening'), false)
+})
+test('the queen has a letter every few days, each one once', () => {
+  const s = save({ stories: done(['queen']) }), seen = []
+  for (let i = 0; i < 80; i++) { s.day++; const post = queenToday(s); if (!post) continue; assert.ok(post.text.length <= 130 && post.replies.length === 3 && post.replies.every(r => r.length <= 45)); seen.push(post.i); s.taken.queen = s.taken['queen:' + post.i] = s.day }
+  assert.deepEqual(seen, [0, 1, 2, 3, 4]); assert.equal(Object.keys(RULES).length, 3)
 })

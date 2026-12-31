@@ -44,17 +44,22 @@ export default {
 | `title`, `hearts` | On a chapter. `hearts`: how close they must be first. Only a last chapter asks for it (2) |
 | `with` | Whom she talks to. `say`, `replies`, `next`, `back` and cues work as in [village talk](village-talk.md#one-conversation) |
 | `@grandpa: ` before a line | Somebody who is there says that page. The box shows their face, and their own voice speaks |
+| `*` before a line | Nobody says it: it tells what happens, in slanted letters, and no voice speaks |
 | `deed` | Instead of `with`: something she does at a place (`gate`, `letter`, `ribbon mill`). Places are in `things/sites.js`, what she does in `things/deeds.js` |
 | `any` | Several steps in any order. `enough: 2` when some of them will do |
 | `by` | With `with`: the talk opens at a place, by what she does there (`knock`, `pour`, `cup`), not beside them |
 | `stays` | A guest on a stool stays seated until she has poured |
+| `starts` | What follows at once when the talk closes, by the name of a place (`race`, `lids`, `away`), so she needn't press again |
+| `draw`, `sit`, `dance` | On a reply: what her hands do beside what it says (`hands` in `things/play.js`) |
+| `asks` | On a deed: a letter she writes a line at a time, `[{ lead, replies }]`. Every line she can choose is right |
 | `walk` | On a deed: lines that are called after her on the way, one at a time, as far as she has come |
 | `needs`, `oneOf` | Items taken when the step is done. Starred ones never count. Then add `from` (a place) or `hint` (where to find them) |
-| `when` | `period`, `stage`, `weather`, `hours`, `near`: somebody who has to be beside them, `home`: people who have to be at home, indoors or at their own door, or `on`: an evening or a tea day in the village's own [calendar](../../src/stories/things/calendar.js), which the guide names ("in 3 days, in the evening"). With `stage`, `place` says it in words |
+| `when` | `period`, `stage`, `weather`, `hours`, `near`: somebody who has to be beside them, `home`: people who have to be at home, indoors or at their own door, or `on`: an evening or a tea day in the village's own [calendar](../../src/stories/things/calendar.js), which the guide names ("in 3 days, in the evening"). With `stage`, `place` says it in words. `at`: the ground they must be standing on (`floors` in `live.js`), when one stage happens in several places |
 | `tomorrow` | This step waits a night, in the middle of a chapter |
 | `set` | On a reply: a choice the village remembers |
 | `todo` | One line for the guide, up to 42 letters |
 | `learn` | On a chapter: a recipe she has now been taught |
+| `after`, `wait` | On a chapter: it needs another story to have come so far (`['sock', 3]`), and what the guide says until then. In `index.js`, `from: { after }` does the same for a whole story, and `pair` lets it run beside its other half |
 
 Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, asked, set, done }`.
 
@@ -67,7 +72,10 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 - Fuku's last chapter needs Ishi beside her. He is there every night.
 - A story's own place wins the E key over an ordinary chat with whoever happens to stand there.
 - Where trees or a roof get in the way of the usual view, give the deed its own (`DOOR`, `LOW`, `PORCH`, `table` in
-  `things/deeds.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the talk box open.
+  `things/body.js`, or `JARS`, `WALL`, `BOX` in `things/play.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the
+  talk box open. When the thing itself has to be seen, let her stand beside it (`stand`) and look past it (`aim`), or her back hides it.
+- Before giving a scene a place, look up who stops there at that hour in `npc/villagers/`. Kenta's box is on the big pier because Mina
+  spends her evenings at the end of the small one.
 
 ## What stays when it is over
 | Story | In the village | From then on |
@@ -82,6 +90,12 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 | Shizuka, The marmalade | Her own cup on a hook by the door, and a jar on the table | The tea she named is on the board, and she can order it on a stool |
 | Hoshino, Ask about the duck | The oldest spoon on the planet, in its case over his desk in the museum, with the card she chose | |
 | Natsu, The dark bit | Seven jars of moss along the path between two doors, lit from dusk to dawn | |
+| Hana, The secret crown | | The crown to put on, by its place on the shelf. A flower she gives Hana is in it by the next morning, the last five |
+| Momo, Goro | A low wall by Momo's steps, where Goro and his family live | Once a day she can add a stone she has found to the family, up to ten, and draws its face or takes one of three |
+| Kenta, Number forty-two | His rocks on the rail of the small pier, with their numbers and names | He races her to the lamp again whenever he is on the big pier (a round button) |
+| Sota, The explorer club | Nine jars on a shelf by his wall, all without a lid | Most days somebody is visiting, somebody different each time. A beetle badge for her satchel, by its place on the shelf |
+| Koharu, A letter to the queen | A sign with the three rules at the bee farm. Rule three is the one she wrote | Now and then a letter to the queen in the little door, which she answers |
+| Aiko, The button | | The blue jacket with star buttons, in her wardrobe. Some evenings Aiko dances a few steps on her doorstep, and she can join in |
 | Ume, Where moths go | Moths in rows under her bench, and her lamp left on until morning | Once a day, one thing a neighbour would love. It goes in the journal (a round button) |
 
 **The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It hangs on the
@@ -103,7 +117,7 @@ Everyday talk moves on too: a chat can stop once a story has begun (`until`) or 
 ## Adding a story
 1. Write the words first and let KT read them. One small mystery, a turn she didn't expect, and something that stays.
 2. Add `src/stories/<name>.js`, a card in `index.js`, and its `thing` in `things/keepsakes.js`.
-3. New place: `things/sites.js`. New deed: `things/deeds.js`, with a pose and sounds the game already has.
+3. New place: `things/sites.js`. New deed: `things/deeds.js` or `things/play.js`, with a pose and sounds the game already has.
 4. If an everyday chat no longer fits once the story has begun, give it [`until`](village-talk.md#one-conversation), and write one or two for afterwards with `since`.
 5. Run the unit tests above. `story-text` checks the length, voices, items and people of every line, and plays each story to the end.
 6. Play it in the game following only the guide, on a computer and a phone. Anything you had to know beforehand is missing from `todo`.

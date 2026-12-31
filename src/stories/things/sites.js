@@ -2,15 +2,19 @@
 // tea table, and what there is to look under in the forest.
 // Whatever is new there stands against something solid that already has a blocker, or lies flat, so it needs none of its own.
 import * as THREE from 'three'
-import { R, height, zv, ZONES } from '../../world.js'
+import { R, around, height, zv, ZONES } from '../../world.js'
 import { onHouse } from '../../world/village.js'
 import { yardGate } from '../../home/yard.js'
 import { LETTERBOX_SPOTS } from '../../world/lane.js'
 import { MILL, MILL_BENCH } from '../../world/meadowLayout.js'
-import { harbourLift, coastGarden, cottages } from '../../world/harbourPlan.js'
+import { harbourLift, coastGarden, coastPosts, cottages, east, west } from '../../world/harbourPlan.js'
+import { scarecrowFacing, scarecrowSite } from '../../world/millLayout.js'
+import { SLOTS } from '../../world/square.js'
+import { ARCH, HIVES, pt } from '../../beefarm/layout.js'
 import { shelfPoint } from '../../world/forestStops.js'
 import { timber, woodAt } from '../../world/forestLayout.js'
 import { teaTable, teaService } from '../../world/teaHouse.js'
+import { lake } from '../../world/lakeRide.js'
 import { hutPoint } from '../../world/farmHut.js'
 import { summit } from '../../world/keeperTrail.js'
 import { keeperColliders, keeperLift } from '../../world/keeperFloor.js'
@@ -19,6 +23,8 @@ const toward = (a, b, u) => { const f = b.clone().addScaledVector(a, -a.dot(b)).
 const giant = zv(ZONES.giant).normalize()
 const lantern = keeperColliders().reduce((a, b) => b.r * R < .09 && b.n.angleTo(summit) < a.n.angleTo(summit) ? b : a)
 const roof = cottages[2], [, hollow] = timber, trunk = (bearing, d) => shelfPoint(Math.sin(bearing) * d, Math.cos(bearing) * d) // round the great camphor
+const lamp = coastPosts.find(p => p.lamp && p.n.angleTo(east.n) < p.n.angleTo(west.n)), hive = HIVES[1], bench = SLOTS.bench
+const patch = (n, at, place) => ({ n, at, place, reach: .5, up: .3 })
 const duck = { n: toward(roof.n, roof.n.clone().add(roof.fwd), 1.35), at: toward(roof.n, roof.n.clone().add(roof.fwd), .5), place: 'Harbour', reach: .85, up: .4 }
 export const SITES = {
   gate: { n: onHouse(0, ...yardGate().c), place: 'Your garden gate', up: .34 },
@@ -44,9 +50,32 @@ export const SITES = {
   // the tea table: she pours for a guest, and once for Shizuka
   pour: { n: teaTable, at: teaTable, stand: teaService, place: 'Tea house', reach: .75, up: .42 },
   cup: { n: teaTable, at: teaTable, stand: teaService, place: 'Tea house', reach: .75, up: .42 },
+  // Kenta: beside him, wherever he is on the big pier (deeds.js moves it), and his box, halfway along it (nobody stops there in the evening: Mina watches the sea from the small one)
+  race: { n: east.at(-.8, -.1).clone(), place: 'Harbour', reach: .8, up: .72 },
+  box: { n: east.at(.26, -.05), stand: east.at(.24, .15), aim: east.at(1, .15), at: east.at(.5, -.02), boy: east.at(.34, -.3), place: 'Harbour', reach: .6, up: .3 },
+  // Goro's wall, by Natsu and Momo's step
+  wall: { n: onHouse(9, -.3, 1.06), stand: onHouse(9, -.7, 1.1), aim: onHouse(9, -.48, .4), at: onHouse(9, -.36, .8), momo: onHouse(9, .06, .98), seat: onHouse(9, .16, .72), place: 'Camphor Forest', reach: .55, up: .34 },
+  // a patch of flowers in each of Hana's five places
+  'flower meadow': patch(toward(MILL, zv(ZONES.meadow), 1.5), toward(MILL, zv(ZONES.meadow), 1.78), 'Windmill Meadow'),
+  'flower forest': patch(woodAt(-.42, .24), woodAt(-.68, .06), 'Camphor Forest'),
+  'flower lake': patch(around(lake, .467, 3.1), around(lake, .44, 3.1), 'Lake'),
+  'flower rice': patch(hutPoint(.5, 1.25), hutPoint(.5, .96), 'Rice farm'),
+  'flower bees': patch(pt(-1.5, -.35), pt(-1.5, -.63), 'Bee farm'),
+  // Sota's Captains, who are on an expedition
+  'captain bark': { n: trunk(4.37, .84), at: trunk(4.37, .53), place: 'Camphor Forest', reach: .5, up: .4 },
+  'captain hat': { n: toward(scarecrowSite, scarecrowSite.clone().add(scarecrowFacing), .46), at: scarecrowSite, place: 'Rice farm', reach: .55, up: .62, high: true },
+  'captain lamp': { n: east.at(1.3, -.3), at: lamp.n, place: 'Harbour', reach: .5, up: .62, high: true },
+  'captain bench': { n: toward(bench.n, bench.n.clone().add(bench.fwd), .42), at: bench.n, place: 'Square', reach: .55, up: .34 },
+  // the shelf by Sota's wall
+  jars: { n: onHouse(1, .42, 1.12), at: onHouse(1, .42, .74), boy: onHouse(1, .12, .95), place: 'Your lane', reach: .6, up: .42 },
+  parcel: { n: onHouse(1, -.4, 1.1), at: onHouse(1, -.15, .86), boy: onHouse(1, .1, .92), place: 'Your lane', reach: .6 },
+  // the queen's little door, and the rules at the farm's arch
+  hive: { n: pt(hive.x + .42, hive.y + .42 * hive.turn), at: pt(hive.x, hive.y), place: 'Bee farm', reach: .55, up: .46 },
+  sign: { n: pt(ARCH.x + .5, ARCH.y + .06), at: pt(ARCH.x + .2, ARCH.y + .58), place: 'Bee farm', reach: .6, up: .4 },
 }
+SITES.lids = SITES.away = SITES.jars
 /** where somebody stands at their own door: near enough to being at home */
-export const DOORS = { 'big sister': SITES.jar.back, 'old lady': SITES.knock.at }
+export const DOORS = { 'big sister': SITES.jar.back, 'old lady': SITES.knock.at, mother: SITES.parcel.at }
 /** the seven jars along the dark bit, from Natsu's door to Ume's. Each stands at the foot of something that is already solid. */
 export const JARS = [[3.39, 1], [3.32, .08], [3.03, -.09], [3.18, -.73], [2.73, -.67], [2.48, -1.23], [1.95, -1.84]].map(p => ({ n: woodAt(...p) }))
 /** the ground she stands on there, from the planet's middle */

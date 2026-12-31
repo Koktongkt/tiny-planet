@@ -30,6 +30,7 @@ export function guide(s, cards, defs, about, T) {
     const row = jot(s, card, def, about(card.who)); if (row.kind === 'over') continue
     const q = { kind: 'story', id: card.id, who: card.who, title: card.title, progress: `${e.ch + 1}/${def.chapters.length}`, ready: false, goal: [] }
     if (row.kind === 'tomorrow') q.lines = [{ text: 'More of this story tomorrow.', state: 'todo' }]
+    else if (row.kind === 'other') { q.lines = [{ text: row.text, state: 'now' }]; q.goal = [{ with: cards.find(c => c.id === row.other).who }] }
     else if (row.kind === 'hearts') q.lines = [{ text: `Get to know ${first(T.npcName(card.who))} a little better. A gift helps.`, count: `${about(card.who).hearts(card.who)}/${def.chapters[e.ch].hearts} ♥`, state: 'now' }]
     else {
       const open = openSteps(def, e).map(o => o.step), can = open.filter(x => !lacks(s, x).length), now = can.filter(x => fits(x, about(x.with)))
@@ -41,7 +42,7 @@ export function guide(s, cards, defs, about, T) {
       if (can.length && !now.length) { const [soon] = can.map(x => [x, wait(x, about(x.with))]).sort((a, b) => a[1] - b[1])[0]; q.wait = waits(soon, about(soon.with), T) }
       q.who = (now[0] || open[0]).with || card.who
     }
-    q.rank = row.kind === 'do' ? q.ready ? 0 : 1 : 2
+    q.rank = row.kind === 'do' ? q.ready ? 0 : 1 : row.kind === 'other' ? 1 : 2
     out.push(q)
   }
   return out.sort((a, b) => a.rank - b.rank)

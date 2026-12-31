@@ -15,6 +15,7 @@ import { plan } from '../../src/collections/fieldPlus.js'
 import { turns } from '../../src/stories/things/calendar.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
 import { fresh } from '../../src/save/schema.js'
+import { outfits } from '../../src/home/personal.js'
 import { things, SHAPE } from '../../src/stories/things/keepsakes.js'
 
 const list = x => x == null ? [] : Array.isArray(x) ? x : [x]
@@ -36,9 +37,12 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
     const l = line(t); lines.push(l.text)
     assert.ok(l.text.length <= 130 && !/^@|^\w+: /.test(l.text) && !/[—"']/.test(l.text), t)
     if (l.feel) assert.ok(l.feel === 'soft' || emotions.includes(l.feel), t)
-    if (l.who) assert.ok(PROFILES[l.who], t)
+    if (l.who && l.who !== '*') assert.ok(PROFILES[l.who], t)
   } }
   assert.equal(def.chapters.at(-1).hearts, 2)
+  if (def.keep.wear) assert.ok(['head', 'bag'].includes(def.keep.wear[0]) && def.keep.wear[1])
+  if (def.keep.gives) assert.ok(outfits[def.keep.gives.key.replace('prize:', '')]?.prize && def.keep.gives.text)
+  for (const c of def.chapters) if (c.after) assert.ok(defs[c.after[0]].chapters.length >= c.after[1] && c.wait?.length <= 42 && /\.$/.test(c.wait), c.title)
   for (const c of def.chapters) { assert.ok(c.title && c.steps.length); for (const s of c.steps) assert.ok(/[.?]$/.test(s.todo), s.todo || c.title) }
   for (const s of steps(def)) {
     assert.ok(s.todo?.length <= 42 && !(s.hint?.length > 40), `short enough for the guide: ${s.todo}`)
@@ -47,6 +51,8 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
     for (const id of [...Object.keys(s.needs || {}), ...list(s.oneOf)]) assert.ok(ITEMS[id] || grown.has(id), id)
     if (s.when?.on) assert.ok(turns[s.when.on] && s.when.place, s.when.on)
     for (const k of list(s.when?.home)) assert.ok(PROFILES[k], k)
+    if (s.starts) assert.ok(['race', 'lids', 'away'].includes(s.starts), s.starts)
+    for (const a of list(s.asks)) { assert.ok(a.lead && a.replies.length >= 2); said(a.lead); for (const r of a.replies) assert.ok(r.act && r.set && r.act.length <= 45 && !/[—"']/.test(r.act), r.act) }
     if (s.deed) { said(s.tell); said(s.walk); for (const r of list(s.replies)) assert.ok(r.act && r.set) ; continue }
     assert.ok(people[s.with], s.with)
     for (let part = s; part; part = part.next) {
@@ -64,7 +70,7 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
 // She plays them all, each on the first day it lets her, and picks a different answer each time round.
 for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick})`, () => {
   const s = { ...fresh(), day: 0 }, ctx = { stage: '', weather: 'clear', hearts: () => 2, near: () => true }
-  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1 }
+  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1, stone: 3 }
   while (s.day < 40 && cards.some(c => s.stories[c.id]?.done == null)) {
     for (const period of ['morning', 'day', 'evening', 'night']) for (let n = 0; n < 60; n++) {
       const r = ready(s, cards, defs, { ...ctx, period })[0]; if (!r) break
@@ -80,7 +86,7 @@ for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick
   assert.ok(s.day <= 28, `it took ${s.day} days`)
   assert.deepEqual(cards.map(c => jot(s, c, defs[c.id], ctx).kind), cards.map(() => 'over'))
   assert.equal(s.inv.jam, 7); assert.equal(s.inv.wool, 6); assert.equal(s.inv.wood, 8)
-  for (const id of ['salt', 'glowmoss', 'apricot']) assert.equal(s.inv[id], undefined, id)
+  for (const id of ['salt', 'glowmoss', 'apricot', 'stone']) assert.equal(s.inv[id], undefined, id)
 })
 
 test('not today ends the talk without the rest of it', () => {

@@ -36,6 +36,31 @@ test('no more than three run at once, and those already running go on', () => {
   assert.deepEqual(offered(save({ stories: { s1: go, s3: go } }), many).map(c => c.id), ['s1', 's3', 's0', 's2', 's4'], 'running ones first')
 })
 
+test('five new signs at the most, and the other half of a story that is under way always has room', () => {
+  const many = Array.from({ length: 9 }, (_, i) => ({ id: 's' + i, who: 'w' + i, title: '', from: {} }))
+  assert.equal(offered(save(), many).length, 5)
+  const go = { ch: 2, step: 0, got: [], day: 0, asked: -1, set: {} }, pair = { id: 'half', who: 'x', title: '', from: { after: ['s8', 2] }, pair: true }
+  assert.deepEqual(offered(save({ stories: { s6: go, s7: go, s8: go } }), [...many, pair]).map(c => c.id), ['s6', 's7', 's8', 'half'])
+  assert.ok(!offered(save({ stories: { s6: go, s7: go, s8: { ...go, ch: 1 } } }), [...many, pair]).some(c => c.id === 'half'))
+})
+
+test('a chapter can wait for somebody else’s story', () => {
+  const rock = { chapters: [{ title: 'A', steps: [{ with: 'baker', say: ['A.'] }] }, { title: 'B', after: ['loaf', 2], wait: 'The loaf first.', steps: [{ with: 'baker', todo: 'Go.', say: ['B.'] }] }] }
+  const card = { id: 'rock', who: 'baker', title: 'Rock', from: {} }, e = { ch: 1, step: 0, got: [], day: 1, asked: -1, set: {} }
+  const s = save({ day: 5, stories: { rock: e, loaf: { ...e } } }), one = [card], here = { ...defs, rock }
+  assert.equal(talkFor(s, one, here, 'baker', ctx()), null)
+  assert.deepEqual([jot(s, card, rock, ctx()).kind, jot(s, card, rock, ctx()).text, jot(s, card, rock, ctx()).other], ['other', 'The loaf first.', 'loaf'])
+  s.stories.loaf.ch = 2
+  assert.equal(talkFor(s, one, here, 'baker', ctx()).step.say[0], 'B.')
+})
+
+test('somebody still on the way to where they do it is not asked yet', () => {
+  const run = { chapters: [{ title: 'Run', steps: [{ with: 'baker', when: { at: 'pier', place: 'on the pier' }, todo: 'Race.', say: ['Go!'] }] }] }, one = [{ id: 'run', who: 'baker', title: 'Run', from: {} }]
+  const sees = at => talkFor(save(), one, { run }, 'baker', ctx({ at }))
+  assert.equal(sees(() => false), null); assert.equal(sees(undefined), null)
+  assert.equal(sees(p => p === 'pier').step.say[0], 'Go!')
+})
+
 test('one chapter a day, the next from the following morning', () => {
   const s = save()
   assert.deepEqual(finish(s, 'loaf', loaf, 0), { chapter: true, over: false })

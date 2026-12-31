@@ -7,9 +7,11 @@ const REST = 7 // days before one may come back while something fresher fits
 const list = x => Array.isArray(x) ? x : [x]
 
 // 'laugh: Oh, you.' -> the words and the voice they are said in. No cue: the voice reads the line itself.
-// '@grandpa: That’s never my size.' is said by somebody else who is there (stories only).
+// '@grandpa: That’s never my size.' is said by somebody else who is there, and '*It’s small and round.' is what she sees
+// (stories only): nobody says it.
 const CUE = /^(?:@([^:]+): )?(?:(hello|chat|happy|laugh|curious|surprise|sad|soft): )?/
 export function line(text) {
+  if (text[0] === '*') return { text: text.slice(1), feel: undefined, who: '*' }
   const [cue, who, feel] = CUE.exec(text), said = { text: text.slice(cue.length), feel }
   return who ? { ...said, who } : said
 }

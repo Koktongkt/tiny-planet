@@ -15,6 +15,16 @@ POSES.storyPour = (B, mix, st) => { // wrist, not arm
 POSES.storyCarry = (B, mix) => { HOLD.B = B; HOLD.tip = 0; arm(mix, B, 'R', -.72, -.2, -.86); arm(mix, B, 'L', -.72, -.2, -.86); mix(B.head, 'x', .1) }
 POSES.storyKnock = (B, mix, st) => { const t = st.actT, tap = Math.abs(Math.sin((t - .3) * Math.PI / .24)) * sst(.28, .34, t) * (1 - sst(.98, 1.04, t)); arm(mix, B, 'R', -1.5, -.05, -.75 + .3 * tap); mix(B.head, 'x', -.06) }
 POSES.storyUp = (B, mix) => { mix(B.head, 'x', -.44); mix(B.chest, 'x', -.12); mix(B.root, 'x', -.04) } // looking up at a roof
+const both = (B, mix, x, z, f) => { arm(mix, B, 'R', x, z, f); arm(mix, B, 'L', x, z, f) }
+POSES.storyAsk = (B, mix, st) => { const t = st.actT, bow = sst(.12, .45, t) * (1 - sst(.95, 1.25, t)); both(B, mix, -.5, -.3, -1.35); mix(B.chest, 'x', .34 * bow); mix(B.head, 'x', .3 * bow); mix(B.root, 'x', .06 * bow) } // please
+POSES.storyCall = (B, mix, st) => { const t = st.actT, up = sst(0, .3, t) * (1 - sst(1.15, 1.45, t)); both(B, mix, -1.75 * up, -.42 * up, -1.5 * up); mix(B.head, 'x', -.12 * up); mix(B.chest, 'x', .08 * up) } // hands round her mouth
+const clap = (B, mix, t, slow = 1) => { const k = .5 + .5 * Math.cos(t * 2 * Math.PI / (.52 * slow)); both(B, mix, -1.05, -.2 + .42 * k, -.75); return k }
+POSES.storyClap = (B, mix, st) => { const k = clap(B, mix, st.actT); mix(B.chest, 'z', .05 * Math.sin(st.actT * Math.PI / .52)); mix(B.head, 'x', -.04 + .05 * k); st.actMood = 'laugh' }
+POSES.storyDance = (B, mix, st) => { // the same steps as Aiko, the other way round
+  const t = st.actT, k = t % 5.6, s = Math.sin(t * Math.PI / .52), out = sst(2.5, 2.9, k) * (1 - sst(4, 4.4, k))
+  mix(B.root, 'y', -2 * Math.PI * sst(2.7, 4.2, k) - .16 * s * (1 - out)); mix(B.chest, 'z', -.07 * s); mix(B.head, 'z', .08 * s)
+  arm(mix, B, 'L', -1.15 + .9 * out, .35 + .8 * out, -.9 + .6 * out); arm(mix, B, 'R', -.45 + .2 * out, .5 + .65 * out, -.7 + .4 * out); st.actMood = 'laugh'
+}
 
 /** she takes hold of something and walks with it, until `letGo` */
 export function carry(what) { HOLD.what = what; startAct('storyCarry', { dur: 1e6, lock: 0, ease: .35, sound: false }) }

@@ -168,6 +168,13 @@ export const villagePoses = {
       pose(B, S, { sock }, h) { const { t } = h, puzzled = 1 - smooth((t - 3.4) / 0.5)
         put(sock, 0.09, S.headC.y - 0.034, 0.135, 0, -0.2 + 1.1 * sin(t * 1.4) * puzzled, 0.06 + 0.12 * sin(t * 3)); chest(B, -0.05, 0.1); head(B, h, -0.04, 0.2, 0.17 * (puzzled * 2 - 1))
         hold(B, S, 'R', sock, 0, 0.046, 0, [-1.7, 0.3, -1.0, -0.2]); arm(B, 'L', 0.3, 0.55, -1.35, -1.0) } },
+    // one, and turn, and… the festival steps, at her own door (stories/aiko.js). Only a story asks for them.
+    steps: { face: h => loop(h.t, 5.6) > 2.6 ? { mood: 'laugh', shut: 1, blush: 1 } : { mood: 'excited', blush: 1 },
+      pose(B, S, _, h) { const { t } = h, k = loop(t, 5.6), beatAt = t * PI / 0.52, s = sin(beatAt), up = abs(s), turn = smooth((k - 2.7) / 1.5), out = between(k, 2.5, 4.4, 0.35)
+        B.root.rotation.y = 2 * PI * turn + 0.16 * s * (1 - out); B.root.position.y += 0.012 * up; B.root.position.x += 0.022 * s * (1 - out)
+        chest(B, -0.05, -0.14 * s * (1 - out), 0.07 * s); head(B, h, -0.06, 0.16 * s * (1 - out), -0.08 * s)
+        arm(B, 'R', lerp(-1.15, -0.25, out) - 0.25 * max(0, s), lerp(0.35, 1.2, out), lerp(-0.9, -0.25, out), -0.1); arm(B, 'L', lerp(-0.45, -0.25, out) - 0.35 * max(0, -s), lerp(0.55, 1.2, out), lerp(-0.7, -0.25, out), -0.1)
+        const l = max(0, s) * 0.6, r = max(0, -s) * 0.6; B.thL.rotation.x = -l; B.shLn.rotation.x = 0.9 * l; B.thR.rotation.x = -r; B.shRn.rotation.x = 0.9 * r } },
   },
   Tanabe: {
     // deals the letters one by one from the fan in his left hand onto the pile on his knee

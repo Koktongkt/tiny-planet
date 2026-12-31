@@ -1,11 +1,11 @@
 // Sota: Aiko's boy, bug catcher. All science, no indoors. Honest a moment after he has said the other thing.
 export default [
-  { id: 'club', say: ['Do you want to be in my explorer club? There’s a test.'], replies: [
+  { id: 'club', until: 'club', say: ['Do you want to be in my explorer club? There’s a test.'], replies: [
     { you: 'I’m ready', back: ['What’s got six legs and is your friend?'], replies: [
       { you: 'An ant', back: ['happy: Correct! It could’ve been a beetle too. Or a ladybird. It’s most friends, really.'] },
       { you: 'Three people', back: ['surprise: …That’s SIX LEGS. That’s not even wrong! You’re in!'] }] },
     { you: 'Is it hard?', back: ['It’s one question. I got it wrong the first time, and it’s my club.'] }] },
-  { id: 'club-rank', after: 'club', say: ['I’ve given you a rank in the club. You’re Vice Beetle. I’m Beetle.', 'Momo’s the treasurer. We haven’t got any treasure. She says that’s how you can tell she’s guarding it.'] },
+  { id: 'club-rank', after: 'club', say: ['I’ve given you a rank in the club. You’re Vice Beetle. I’m Beetle.', 'Momo’s the treasurer. We haven’t got any treasure. He says that’s how you can tell he’s guarding it.'] },
   { id: 'this-big', say: ['I found a beetle THIS big!', 'Well. This big. …You can’t see my hands getting closer, can you?'], replies: [
     { you: 'It’s still a good size', back: ['happy: It’s a GREAT size, for a beetle! He’d have to duck to get under a door. A small door.'] },
     { act: 'Hold your hands even wider', back: ['laugh: Nobody’s ever seen one THAT big! You win. You tell it next time.'] }] },
@@ -24,7 +24,7 @@ export default [
     { you: 'Where did you last see it?', back: ['In the sugar. It looked really happy.'] }],
     next: { say: ['I’m not worried. He knows where the door is. He came in by it.'] } },
   { id: 'slipper', after: 'nothing-out', say: ['happy: We found him! The one with the stripe! He was in Mum’s slipper. So was Mum.', 'She jumped, and he jumped. It’s the first thing they’ve ever agreed on.'] },
-  { id: 'names', say: ['I’ve run out of names. I’ve got four beetles called Captain, and when I shout it, none of them come.'], replies: [
+  { id: 'names', until: 'club', say: ['I’ve run out of names. I’ve got four beetles called Captain, and when I shout it, none of them come.'], replies: [
     { you: 'Give them numbers', back: ['Hana says numbers make them sad. I asked Seven, and he did look a bit sad.'] },
     { you: 'Name one after me', back: ['surprise: Can I? What are you good at? So I find the right sort.'], replies: [
       { you: 'Finding things', back: ['One with great big feelers, then. He’ll have found the jam before anybody’s up.'] },
@@ -64,4 +64,13 @@ export default [
   { id: 'lid', hearts: 3, say: ['The best bit isn’t catching them. Don’t tell anyone. It’s when you take the lid off.'], replies: [
     { you: 'What happens?', back: ['soft: They stop on the edge first. Only for a second. Like they’re checking they’ve got everything.'] },
     { you: 'Don’t you miss them?', back: ['A bit. But now the whole meadow’s full of bugs I know.'] }] },
+  // since the last test (stories/sota.js): her rank goes up from time to time, and nobody explains it
+  { id: 'nine-lids', since: ['club', 4], say: ['I’ve written it on the door. “Sota, nine lids, all on the same day.”', 'Mum read it, and then she went and looked in both her slippers.'] },
+  { id: 'rank-first', since: ['club', 4], say: ['I’ve had a meeting with myself, and you’ve gone up. You’re Vice Beetle, First Class.'], replies: [
+    { you: 'What does that mean?', back: ['It’s the one after Vice Beetle.'] },
+    { act: 'Salute', back: ['happy: Use both feelers. …That’s it! You’ve done this before!'] }] },
+  { id: 'rank-grass', since: ['club', 4], after: 'rank-first', say: ['You’ve gone up again. You’re Grand Vice Beetle of the Long Grass.', 'I can’t say what it’s for. If I said what it’s for, it’d only be a reason.'] },
+  { id: 'rank-admiral', since: ['club', 4], after: 'rank-grass', say: ['curious: You’re Admiral now. I’ve put it on the list, under Nobody Else.'], replies: [
+    { you: 'Admiral of what?', back: ['It doesn’t say. You’d have to ask the list.'] },
+    { you: 'Are you still Beetle?', back: ['happy: You can’t go up from Beetle. That’s the top. It’s round up there.'] }] },
 ]

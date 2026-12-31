@@ -80,7 +80,7 @@ export const prefsSeen = (npcId) => { const f = S().friends.list[npcId], o = {};
 export function giveGift(npcId, itemId) {
   if (!PROFILES[npcId]||!giftAllowed(itemId)||count(itemId)<1)return null
   const r = Fr.give(S().friends, npcId, FISH_IDS.includes(itemId)?'fish':itemId, Bf.has(S().buffs, 'cozy', now()) ? Bf.BUFFS.cozy.heartsMul : 1, S().day); if (!r) return null
-  take(itemId, 1)
+  take(itemId, 1); G.storyGift?.(npcId, Fr.plainGift(itemId))
   giftLesson(G.fieldBook,who(npcId),itemId,S().day)
   const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [Fr.plainGift(itemId)]: r.kind }
   for (const [k, n] of r.returns) setTimeout(() => { add(k, n, true); toast(`${who(npcId)} gives you ${n} ${nm(k)} in return!`, k, 3800) }, 2000)

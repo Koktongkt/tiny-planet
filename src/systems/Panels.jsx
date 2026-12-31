@@ -9,6 +9,7 @@ import { getLayers, setLayer, getOutput, setOutput, resetLayers } from '../audio
 import { SB } from './live.js'
 const Together=lazy(()=>import('../ui/social/Together.jsx'))
 const Paper = lazy(() => import('../stories/Paper.jsx'))
+const Draw = lazy(() => import('../stories/Draw.jsx'))
 const Wares = lazy(() => import('../stories/Wares.jsx'))
 const Gossip = lazy(() => import('../stories/Gossip.jsx'))
 const ShelfCard = lazy(() => import('../stories/ShelfCard.jsx'))
@@ -33,6 +34,7 @@ export function StageBPanels() {
     <Buffs /><Reaction />
     {p==='together'&&G.ui.visit&&<Together visit={G.ui.visit}/>}
     {p === 'paper' && G.ui.paper && <Paper sheet={G.ui.paper} />}
+    {p === 'draw' && G.ui.draw && <Draw sheet={G.ui.draw} />}
     {p === 'keepsakes' && <ShelfCard />}
     {p === 'wares' && <Wares close={close} />}
     {p === 'gossip' && <Gossip close={close} />}

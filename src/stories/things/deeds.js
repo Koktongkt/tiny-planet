@@ -3,32 +3,25 @@
 import { G, add, emit, toast } from '../../game/store.js'
 import { HOME } from '../../home/state.js'
 import { startAct, actLocked, blip } from '../../act.js'
-import { atPlanet } from '../../game/prompt/anchors.js'
+import { atPlanet, atRoom } from '../../game/prompt/anchors.js'
+import { LAYOUT } from '../../home/interior.jsx'
 import { ITEMS } from '../../game/items.js'
 import { isRainDay } from '../../systems/weather.js'
 import { PROFILES } from '../../talk/profiles.js'
 import { teaGuestSeat, teaTable } from '../../world/teaHouse.js'
 import { R } from '../../world.js'
-import { complete, deed, doors, spots } from '../live.js'
+import { complete, deed, doors, floors, spots } from '../live.js'
 import { LOAF_ENERGY, loafToday, postToday } from './after.js'
-import { DOORS, SITES } from './sites.js'
+import { DOORS, SITES, floorAt } from './sites.js'
+import { talkActor } from '../../talk/state.js'
 import { HOLD } from './poses.js'
+import { DOOR, LOW, PORCH, UP, face, later, lift, paper, tell, watch } from './body.js'
+import { AFTER, DO as PLAY, raceAgain } from './play.js'
+import { onIt } from './race.js'
 import { busy, talkAt } from './scenes.js'
 import { WALK, setOff } from './walk.js'
 
-Object.assign(spots, SITES); Object.assign(doors, DOORS)
-const later = (fn, s) => setTimeout(fn, s * 1000)
-const paper = o => { G.ui.paper = o; G.ui.panel = 'paper'; emit() }
-/** what it says afterwards: one line passes by, more than that is worth a card */
-const tell = (step, icon) => { if (Array.isArray(step.tell)) paper({ tell: step.tell }); else if (step.tell) toast(step.tell, icon, 4200) }
-
-/** she turns to it, and for a while the camera looks that way too */
-const face = n => { const P = window.__player; P.target = null; if (P.n.distanceTo(n) * R > .03) P.fwd.copy(n).addScaledVector(P.n, -n.dot(P.n)).normalize() }
-const watch = (shot, s) => { window.__camBehind?.(); window.__camShot = shot; later(() => { if (window.__camShot === shot) window.__camShot = null }, s) }
-/** what is lifted now, and until when: Finds.jsx opens it */
-export const FOUND = { place: null, until: 0 }
-const lift = (place, s) => { FOUND.place = place; FOUND.until = performance.now() + s * 1000 }
-const LOW = { back: .5, side: .34, up: .46, ahead: .36, lookUp: .06, fov: 34 }, UP = { back: 1.05, side: .5, up: .42, ahead: .85, lookUp: 1.02, fov: 34 }, PORCH = { back: .62, side: -.3, up: .24, ahead: .5, lookUp: .12, fov: 36 }, DOOR = { back: 1.4, side: .45, up: .44, ahead: .3, lookUp: -.04, fov: 42 }
+Object.assign(spots, SITES); Object.assign(doors, DOORS); floors.pier = onIt
 const short = key => PROFILES[key].name.split(' ').at(-1)
 /** the tea goes into the cup, wrist and not arm */
 async function pour() {
@@ -43,6 +36,7 @@ const table = npc => {
 }
 
 const DO = {
+  ...PLAY,
   duck: { verb: 'Look at', name: 'the duck on the roof', icon: 'look', act(r, at) { face(at.at); startAct('storyUp', { dur: 3.1, ease: .5, sound: 'pick' }); watch(UP, 3.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 2) } },
   under: { verb: 'Look', name: r => ({ leaf: 'under the big leaf', bark: 'behind the loose bark', log: 'in the hollow log' })[r.step.deed.split(' ')[1]], icon: 'look', act(r, at) {
     face(at.at); startAct('pick', { item: 'moss', dur: 1.9, sound: 'pick' }); lift(r.step.deed, 4.6); watch(LOW, 4.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 1.3)
@@ -87,19 +81,30 @@ const LOAF = { verb: 'Pick up', name: 'the grey loaf', icon: 'bread', act() {
 function wanted(place) {
   const r = place !== 'step' && !WALK.on && deed(place)
   if (r) return [place, r, DO[place.split(' ')[0]]]
+  if (AFTER[place]) return AFTER[place]() || null
   if (place === 'step') return loafToday(G.s, isRainDay) ? ['loaf', null, LOAF] : null
   const post = place === 'letter' && !deed('answer') && postToday(G.s)
   return post ? ['post', post, POST] : null
 }
+/** the race starts wherever Kenta is */
+function follow() { const o = talkActor('dock boy'); if (o?.n) { SITES.race.n.copy(o.n); SITES.race.pos.copy(o.n).multiplyScalar(floorAt(o.n)) } }
 /** what waits for her now, as [name, place] */
-export const open = () => WALK.on ? [['jar', SITES.knock]] : Object.keys(SITES).flatMap(place => { const it = wanted(place); return it ? [[it[0], SITES[place]]] : [] })
+export const open = () => WALK.on ? [['jar', SITES.knock]] : Object.keys(SITES).flatMap(place => { const it = wanted(place); return it && !it[2].quiet ? [[it[0], SITES[place]]] : [] })
 
 HOME.near.push((consider, pp) => {
   if (HOME.inside || HOME.busy || G.ui.lock || actLocked()) return
+  follow()
   for (const place in SITES) { // this runs every frame, so the stories are only asked once she stands at the place
     const at = SITES[place], d = pp.distanceTo(at.pos), lim = at.reach || .58, it = d < lim && wanted(place); if (!it) continue
-    const [name, r, does] = it
+    const [name, r, does] = it, word = x => x.call ? x(r) : x
     // (a third of the way off, so it comes before the gate's own Open and Close; and before a chat with whoever stands there)
-    consider({ kind: 'ext', id: 'story:' + name, seatPriority: true, at: atPlanet(at.pos, at.up || .5), icon: does.icon, verb: does.verb, name: does.name.call ? does.name(r) : does.name, act: () => does.act(r, at) }, d / 3, lim)
+    consider({ kind: 'ext', id: 'story:' + name, seatPriority: true, at: atPlanet(at.pos, at.up || .5), icon: does.icon, verb: word(does.verb), name: word(does.name), act: () => does.act(r, at) }, d / 3, lim)
   }
 })
+// her own desk, for a letter with the queen's name under it
+HOME.near.push(consider => {
+  if (!HOME.inside || HOME.busy || HOME.pose || G.ui.lock || actLocked()) return
+  const { stool, desk } = LAYOUT, d = Math.hypot(HOME.hp.x - stool.x, HOME.hp.z - stool.z), r = d < .42 && deed('desk')
+  if (r) consider({ kind: 'ext', inside: true, id: 'story:desk', at: atRoom(desk.x, desk.z, .55), icon: DO.desk.icon, verb: DO.desk.verb, name: DO.desk.name, act: () => DO.desk.act(r) }, d / 3, .42)
+})
+export { raceAgain }

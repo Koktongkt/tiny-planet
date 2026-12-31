@@ -16,7 +16,7 @@ export default [
     { you: 'Night', back: ['surprise: Then the moths would be your friends. Moths are soft. That’s a good pick.'] },
     { you: 'A weed', back: ['laugh: Weeds are just flowers nobody asked!'] }],
     next: { say: ['Kiko would be a big yellow one. Daikichi would be a cabbage. A nice one!'], replies: [ { you: 'Cabbages do flower', back: ['surprise: They DO? Wait till I tell him!'] }, { you: 'What about Ishi?', back: ['Dandelion. Because of the fluff on top. Don’t blow on him.'] }] } },
-  { id: 'rules', say: ['I’ve got three rules for picking. You can only have them if you’ll remember.'], replies: [
+  { id: 'rules', until: 'crown', say: ['I’ve got three rules for picking. You can only have them if you’ll remember.'], replies: [
     { you: 'I’ll remember', back: ['One. Say please. Two. Leave some for the bees. Three. Don’t run with them, they get dizzy.'] },
     { you: 'Can I guess one?', back: ['Is it “say please”? …You’re not allowed to look inside my head!'] },
     { act: 'Hold up three fingers', back: ['happy: Yes! That’s the sign! Now you’re in it.'] }],
@@ -30,7 +30,7 @@ export default [
     { you: 'You picked more', back: ['Oh. …I liked it better before you said that.'] },
     { act: 'Lift it and see', back: ['happy: See? See? It’s got a lot of pink in it. Pink’s heavy.'] }],
     next: { say: ['Yesterday I had so many I had to walk with my tummy out, like this.', 'laugh: Masaru said, “Good day, sir,” and I said, “Good day, how is business?”'] } },
-  { id: 'fuku', say: ['happy: These are for Grandma Fuku. Pink’s her favourite. She told me with her face.'], replies: [
+  { id: 'fuku', until: ['crown', 3], say: ['happy: These are for Grandma Fuku. Pink’s her favourite. She told me with her face.'], replies: [
     { you: 'She’ll love them', back: ['She always says “for me?” like she doesn’t know. She does know.'] },
     { you: 'What’s your favourite?', back: ['soft: The ones that grow in the wall. Nobody planted them. They just decided.'] }] },
   { id: 'butterfly', period: ['morning', 'day'], say: ['soft: Don’t move. There was a butterfly on your shoulder.', 'It’s gone. It chose you, though.'], replies: [
@@ -45,7 +45,7 @@ export default [
     { act: 'Catch a raindrop', back: ['surprise: You got one! Put it on a leaf, quick, it’ll want to go home.'] }],
     next: { say: ['Snails come out for it too. Sota gives them numbers. I give them hats. Out of petals.', 'They don’t say thank you, but they go a bit faster.'] } },
   { id: 'wind', weather: 'breezy', say: ['The dandelions all left this morning. They didn’t even pack.', 'I think they’ve gone to the other side of the planet. That’s why there’s flowers there too.'] },
-  { id: 'crown', hearts: 2, say: ['I’m making you something. You’re not allowed to know it’s a crown.'], replies: [
+  { id: 'crown', hearts: 2, until: 'crown', say: ['I’m making you something. You’re not allowed to know it’s a crown.'], replies: [
     { you: 'What is it?', back: ['surprise: A secret! …Is your head big or medium?'] },
     { you: 'I can’t imagine what', back: ['happy: Good. Keep not imagining it.'] }],
     next: { say: ['I made one for Momo and he ate it. I made one for Pip and he ate it too.'], replies: [ { you: 'I won’t eat mine', back: ['happy: Promise? Even if it smells nice? You have to really promise.'] }, { you: 'What did it taste of?', back: ['laugh: I had a bit too. Green.'] }] } },
@@ -57,6 +57,11 @@ export default [
   { id: 'bee-queue', say: ['I saw three bees waiting for the same flower. They made a queue!', 'The last one was the fattest, and it kept looking round the others to see how long.', 'laugh: Like Mr. Tanabe at the bakery.'] },
   { id: 'pressed', say: ['I put a flower in a big book to make it flat. Grandma Fuku showed me how.', 'You have to wait and wait, and you mustn’t look.', 'I looked. Nine times. It’s flat, but it’s got my thumb on it.'] },
   { id: 'daikichi-soup', hearts: 1, say: ['I gave Daikichi a flower for his soup. He said, “To look at, or to eat?”', 'I said, “It’s up to the flower.”', 'happy: So he asked it! He really asked it! And he put it in a cup by the stove, so it could watch.'] },
+  // since the crown (stories/hana.js)
+  { id: 'crown-swap', since: ['crown', 4], say: ['I changed two flowers in your crown last night. You didn’t see me. I was being the wind.'], replies: [
+    { you: 'I thought it looked fresh', back: ['happy: It’s never going to wilt. Not ever. I’ve got a list.'] },
+    { you: 'How did you get in?', back: ['laugh: Your cat was up. We didn’t talk. He’s really good at it.'] }] },
+  { id: 'pink-and-yellow', since: ['crown', 4], say: ['I gave Grandma Fuku one pink one and one yellow one. She looked at the yellow one first.', 'happy: And then she winked! She’s never winked before. It took both her eyes.'] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'chain', doing: 'chain', say: ['You make a little hole with your thumbnail, and then the next one holds its hand.', 'I’m not stopping till it’s as long as me. But I keep getting longer, so.', 'happy: Fourteen! That’s fourteen friends, all holding on!'] },
   { id: 'puff', doing: 'puff', say: ['surprise: Shh! I’m about to blow. You have to wish something.'], replies: [

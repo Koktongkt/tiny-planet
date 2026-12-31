@@ -8,7 +8,7 @@ import { VIEW } from '../common.jsx'
 import { G, subscribe } from '../game/store.js'
 import { staying, told, waiting } from './live.js'
 import { makeSign } from './things/notes.js'
-import { open } from './things/deeds.js'
+import { open, raceAgain } from './things/deeds.js'
 import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
 import Shelf from './Shelf.jsx'
@@ -17,6 +17,8 @@ import Remains from './Remains.jsx'
 import Finds from './Finds.jsx'
 import { tick as tickScene } from './things/scenes.js'
 import { tick as tickWalk } from './things/walk.js'
+import { tick as tickRace } from './things/race.js'
+import { tick as tickLids } from './things/lids.js'
 import { makeShawl } from './things/shawl.js'
 import { LAYOUT } from '../home/interior.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
@@ -115,11 +117,11 @@ function Hall() {
   return hall && createPortal(<Spoon />, hall)
 }
 
-/** the talk at a door, the walk with the jar, and the guests who sit a little longer because she is coming to pour */
+/** the talk at a door, the walk with the jar, the race, the jars' lids, and the guests who sit a little longer because she is coming to pour */
 function Scenes() {
   const clock = useRef(0), kept = useRef([])
   useFrame((_, dt) => {
-    tickScene(); tickWalk(Math.min(dt, .1))
+    tickScene(); tickWalk(Math.min(dt, .1)); tickRace(Math.min(dt, .1) || .016); tickLids()
     if ((clock.current += dt) < .5) return
     clock.current = 0
     for (const npc of kept.current) npc.stays = false
@@ -128,4 +130,5 @@ function Scenes() {
   return null
 }
 
+window.__stories.race = raceAgain
 export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Scenes /><Indoors /><Hall /></> }

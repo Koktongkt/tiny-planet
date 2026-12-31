@@ -2,6 +2,7 @@
 // own step, and the candle in Masaru's shop. Where and when: Remains.jsx. The rules: after.js.
 import { compose } from '../../props/kit.js'
 import { things } from './keepsakes.js'
+import { JARS as MANY, bug, doorNote, family, jar, jarAt, jarLid, jarShelf, rocksOnRail, rulesSign, stripy } from './children.js'
 import { at, bear, bowlSlate, half, hookCup, marmalade, mossJar, mothAtRest, sailorHat, teaSlate } from './models.js'
 
 /** a loaf and the card: "Stone bread. Our mistake." */
@@ -43,3 +44,20 @@ export const jars = (places, lit) => compose(k => { for (const m of places) k.wi
 export const folded = () => compose(k => { for (let r = 0; r < 2; r++) for (let i = 0; i < 7; i++) { const w = Math.sin(i * 5.1 + r * 2.3); k.within(at((i - 3) * .052 + r * .024 + w * .004, .196 - r * .052, 0, 1.3, 0, 0, w * .16), () => mothAtRest(k, ['#efe0c4', '#e2c79c', '#f6ead2'][(i * 2 + r) % 3], '#8a5c38')) } })
 /** she leaves it on until morning */
 export const lamp = () => compose(k => k.halo([0, 0, 0], .2, '#ffcf7d', { flicker: true }))
+
+/** Goro's wall: `v` is how many of them there are, then t when he has been turned to the path, or - while he is away */
+export const wall = (v, faces) => compose(k => family(k, { faces, many: parseInt(v), goroHome: !v.endsWith('-'), turned: v.endsWith('t') }))
+/** Kenta's rocks, out of the box: they stand along the pier, with a card each */
+export const named = () => compose(k => rocksOnRail(k, .62))
+const COLOURS = ['#d9655b', '#6fa8dc', '#f4c64a', '#8fb76a', '#d9655b', '#b9a0dc', '#e9a35c', '#6fa8dc', '#8fb76a'], BUGS = [['#4f7f6a', '#35584b'], ['#8a4b46', '#5e302d'], ['#5a6f9c', '#3c4c70']]
+/** nine jars on Sota's shelf. `v`: "open home", both as bits: which have no lid, and which have somebody in */
+export const jarsOnShelf = v => compose(k => {
+  const [open, home] = v.split(' ').map(Number); jarShelf(k)
+  for (let i = 0; i < MANY; i++) k.within(at(...jarAt(i), .98), () => {
+    jar(k, { lid: false }); if (!(open >> i & 1)) jarLid(k, .0615, COLOURS[i])
+    if (home >> i & 1) k.within(at(0, open >> i & 1 && i !== 2 ? .024 : .013, .004, .92, i * 1.3, -.2), () => i === 2 ? stripy(k) : bug(k, ...BUGS[i % 3]))
+  })
+  let n = 0; for (let i = 0; i < MANY; i++) if (open >> i & 1) k.within(at(-.16 + (n % 5) * .078, .0145, .085 + Math.floor(n++ / 5) * .05 - .02, 1), () => jarLid(k, 0, COLOURS[i])) // the lids, on the ground in front
+})
+export const sign = rule => compose(k => rulesSign(k, rule))
+export const note = () => compose(k => doorNote(k))

@@ -9,7 +9,7 @@ import { TALK, dailySkyKind, periodAt, talkActor, weatherFor } from '../talk/sta
 import { isRainDay, rainWindow } from '../systems/weather.js'
 import { coastDay } from '../npc/dayChoice.js'
 import { next } from './things/calendar.js'
-import { forecast, teaOnBoard } from './things/after.js'
+import { forCrown, forecast, inCrown, teaOnBoard, weaveIn } from './things/after.js'
 import { cards, files } from './index.js'
 import { answerStory, openStory } from './talk.js'
 import * as R from './rules.js'
@@ -27,7 +27,7 @@ const indoors = o => !!(o?.inMuseum || o?.st && (o.st.millHidden || o.st.forestH
 /** indoors for the night, or as good as: at their own door, with her standing in the way of it */
 const atHome = key => { const o = talkActor(key), door = doors[key]; return !!(o?.st?.forestHidden || o?.scene || door && o?.n && o.n.distanceTo(door) * PLANET < 1) }
 const comes = name => { const a = window.__rot?.a ?? .4, period = periodAt(a); return next(name, coastDay(period, a, S().day), period) }
-export const about = npc => ({ on: comes, home: atHome, period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
+export const about = npc => ({ at: place => !!npc?.n && !!floors[place]?.(npc.n), on: comes, home: atHome, period: periodAt(window.__rot?.a ?? .4), weather: weatherFor(S().day || 0), hour: SB.now() % 1440 / 60, stage: npc?.stage, away: !!npc?.away, indoors: indoors(npc), hearts, near: key => near(npc, key) })
 
 /** the files of the stories that may begin or are under way */
 export function load(wanted = R.offered(S(), cards)) {
@@ -52,7 +52,9 @@ export const told = id => R.entryOf(S(), id)
 const placeOf = n => PLACES.reduce((best, p) => p.n.angleTo(n) < best.n.angleTo(n) ? p : best).name
 const USUAL = { masaru: 'village', mitsuki: 'beefarm', koharu: 'beefarm' } // these two farms and the shop only wake when she is near
 export const doors = {} // villager -> where they stand at their own door (./things)
+export const floors = {} // a place somebody has to be on by now, not still on the way to it (./things): name -> (n) => boolean
 export const spots = {} // deed -> { n, place }, from the things themselves (./things)
+export const hands = {}, starts = {} // what a reply does beside what it says, and what follows a talk at once (things/play.js)
 G.whereIs = ({ with: key, deed, at }) => {
   if (deed) return spots[deed] || null
   const o = talkActor(key), p = PLACES.find(p => p.id === (at || USUAL[key]))
@@ -75,16 +77,32 @@ function chapter(card, def) {
   SB.Fr.addHearts(S().friends, card.who, HEART, S().day)
   if (done.learn) for (const part of ['jam', 'top']) G.fieldBook?.progress(done.learn, 'story ' + part)
   toast(ch < def.chapters.length ? `${name} · ${card.title}, ${ch} of ${def.chapters.length}` : `${name} · ${card.title}. The end.`, 'heart', 3600)
-  if (ch === def.chapters.length) setTimeout(() => toast(`${def.keep.what}. It’s on the shelf at home.`, 'shelf', 4600), 1500)
+  if (ch < def.chapters.length) return
+  const { what, wear, gives } = def.keep
+  if (wear) S().unlocked['wear:' + wear[0]] = wear[1]
+  if (gives) S().unlocked[gives.key] = true
+  setTimeout(() => toast(`${what}. It’s on the shelf at home.`, 'shelf', 4600), 1500)
+  if (gives) setTimeout(() => toast(gives.text, 'outfit', 4600), 3400)
 }
+/** a gift that goes into a story's own thing: a new flower for the crown */
+G.storyGift = (key, id) => { if (key === 'basket girl' && forCrown(S(), id)) weaveIn(S(), id) }
 
 let called = null
 /** a talk that begins at a place: `r` from deed() */
 export function begin(npc, r) { called = r; TALK.start?.(npc); called = null }
 TALK.stories = {
   open(npc) { const r = called || waiting(npc); return r && openStory(PROFILES[npc.key], r, S()) },
-  answer(lines, i) { const next = answerStory(lines, i); if (next?.story.later) R.postpone(S(), next.story.id); return next },
-  end({ story }) { if (story.later) return; const r = R.openSteps(defs[story.id], told(story.id)).find(x => x.n === story.n); if (r) complete({ ...r, id: story.id }, story.set, story.given) },
+  answer(lines, i) {
+    const next = answerStory(lines, i), reply = lines.replies?.[i]; if (!next) return null
+    if (next.story.later) R.postpone(S(), next.story.id)
+    for (const does in hands) if (reply[does]) hands[does](next)
+    return next
+  },
+  end({ story }) {
+    if (story.later) return
+    const r = R.openSteps(defs[story.id], told(story.id)).find(x => x.n === story.n)
+    if (r && complete({ ...r, id: story.id }, story.set, story.given)) starts[r.step.starts]?.()
+  },
 }
 load()
 DAY_HOOKS.push(() => { load(); emit() })
@@ -92,5 +110,7 @@ DAY_HOOKS.push(() => { load(); emit() })
 G.teaOnBoard = () => teaOnBoard(S())
 /** Suzu on tomorrow's sky. She tested it, so it is always right. */
 function tomorrow(key) { const day = S().day + 1, rain = isRainDay(day); window.__sbSay?.(key, { line: forecast(rain ? 'rain' : dailySkyKind(day), (6 + rainWindow(day)[0]) % 24) }) }
-window.__stories = { tomorrow, cards, defs, waiting, deed, complete, told, load, R, spots }
+/** the flowers in her crown beside the first five (Wear.jsx) */
+G.inCrown = () => inCrown(S())
+window.__stories = { tomorrow, cards, defs, waiting, deed, complete, told, load, R, spots, floors }
 emit() // the world side (World.jsx) waits for this file

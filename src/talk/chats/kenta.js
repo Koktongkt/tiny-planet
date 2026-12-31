@@ -7,11 +7,11 @@ export default [
   { id: 'rematch', after: 'race', say: ['I’ve been training. For our race. I ran up the steps with a crate on.'], replies: [
     { you: 'How did it go?', back: ['The crate won. But I was second!'] },
     { you: 'I’ve been training too', back: ['surprise: Really? What on? …Is it breakfast? It’s breakfast, isn’t it. That’s so clever.'] }] },
-  { id: 'rocks', say: ['I’ve got forty-one rocks in my secret collection.'], replies: [
+  { id: 'rocks', until: ['sock', 2], say: ['I’ve got forty-one rocks in my secret collection.'], replies: [
     { you: 'Which is the best one?', back: ['Number nine. It’s completely normal. It’s the MOST normal. You’d never pick it out.'] },
     { you: 'Is it still a secret?', back: ['surprise: …Forty-one of WHAT? I didn’t say anything. You didn’t hear anything.'] }],
     next: { say: ['Would you rather have one enormous rock, or a hundred tiny ones?'], replies: [ { you: 'One enormous one', back: ['happy: You could live on it! You could have a flag! And a password!'] }, { you: 'A hundred tiny ones', back: ['Same. If you drop one you’ve still got ninety-nine. That’s maths.'] }] } },
-  { id: 'rock-42', after: 'rocks', say: ['I found number forty-two! It’s got a line round it, all the way. That means it’s lucky.', 'Mina says it’s only a line. I said that’s what people say when they haven’t got one.'] },
+  { id: 'rock-42', after: 'rocks', until: ['sock', 2], say: ['I found number forty-two! It’s got a line round it, all the way. That means it’s lucky.', 'Mina says it’s only a line. I said that’s what people say when they haven’t got one.'] },
   { id: 'fast-shoes', say: ['My shoes used to be white. Guess what did it.'], replies: [
     { you: 'Mud?', back: ['That’s the left one. The right one’s soup. Don’t ask Daikichi about it. Or do. He laughs.'] },
     { you: 'Running too fast?', back: ['happy: YES! The white couldn’t keep up! I’m telling everybody that.'] }] },
@@ -44,9 +44,14 @@ export default [
       { you: 'Maybe hers do too', back: ['surprise: …You think she’s looking at SEAGULLS? All this time? That’s the best news I’ve ever had.'] },
       { you: 'Why like Mina?', back: ['soft: Because she never looks like she’s late for anything. I’m always late. Even when I’m early.'] }] },
     { act: 'Stand like that with him', back: ['happy: …Yeah. Like that. We look like we’re going somewhere.'] }] },
-  { id: 'number-nine', hearts: 3, say: ['I was going to show you number nine. My best rock. I’ve never shown it to anybody.'], replies: [
+  { id: 'number-nine', hearts: 3, until: ['sock', 2], say: ['I was going to show you number nine. My best rock. I’ve never shown it to anybody.'], replies: [
     { you: 'I’d be honoured', back: ['soft: It’s at home, in a sock, in a box, in a bigger sock. I just wanted you to know you’re allowed.'] },
     { you: 'Is it very normal?', back: ['happy: It’s SO normal. You’re going to love it.'] }] },
+  // since he was early with a sorry (stories/kenta.js)
+  { id: 'rock-names', since: ['sock', 4], say: ['I’ve asked all the rocks what they’re called. Nine wanted to stay Nine. He’s so normal.', 'Thirty won’t tell me. I’m not going to push him. I did once, and he rolled off.'] },
+  { id: 'early-again', since: ['sock', 4], say: ['happy: I was EARLY again! I got to the crates before there were any crates!'], replies: [
+    { you: 'What did you do?', back: ['I waited. It’s only standing there on purpose. Mina’s been doing it for YEARS.'] },
+    { you: 'How was it?', back: ['curious: Really quiet. There’s nobody there to tell. So I’m telling you.'] }] },
   // while a moment plays
   { id: 'crab', doing: 'crab', say: ['He waved first! Honest! His name’s Captain Pinch. Say hello. He likes it if you wave slowly.'], replies: [
     { act: 'Wave slowly', back: ['happy: He did it back! He doesn’t do that for everyone. He’s never done it for Gonta.'] },

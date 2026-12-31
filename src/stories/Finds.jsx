@@ -5,16 +5,21 @@ import * as THREE from 'three'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { subscribe } from '../game/store.js'
+import { TALK } from '../talk/state.js'
+import { harbourLift } from '../world/harbourPlan.js'
 import { R, height } from '../world.js'
 import { compose } from '../props/kit.js'
 import { timber } from '../world/forestLayout.js'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
 import { deed, told } from './live.js'
 import { SITES } from './things/sites.js'
-import { FOUND } from './things/deeds.js'
+import { FOUND } from './things/body.js'
+import { FLIGHT, LIDS } from './things/lids.js'
+import { FLOWERS, bug, jarAt, patch, rockBox, stripy } from './things/children.js'
 import { HOLD } from './things/poses.js'
-import { at, beetle, bigLeaf, half, hollowLog, looseBark, mossJar, snail, teapot } from './things/models.js'
+import { at, bigLeaf, half, hollowLog, looseBark, mossJar, snail, teapot } from './things/models.js'
 
+const PI = Math.PI
 /** a frame on the ground at `n`: z toward `to`, y up */
 export function groundAt(n, to, lift = 0) {
   const z = to.clone().addScaledVector(n, -n.dot(to)).normalize()
@@ -31,12 +36,12 @@ export function Near({ list, far = 10, name }) {
 }
 function One({ id, make, matrix, move, shade = true }) {
   const o = useMemo(make, [make]), t = useRef(0)
-  useEffect(() => { if (shade) enableOutdoorShadows(o); return () => o.traverse(x => x.geometry?.dispose()) }, [o, shade])
+  useEffect(() => { if (shade) enableOutdoorShadows(o); else o.updateWorldMatrix(true, true); return () => o.traverse(x => x.geometry?.dispose()) }, [o, shade])
   useFrame((_, dt) => { if (move) move(o, t.current += dt, dt) })
   return <group name={'story-' + id} matrixAutoUpdate={false} matrix={matrix}><primitive object={o} /></group>
 }
 
-const looked = () => told('moths').ch >= 1
+const looked = () => told('moths').ch >= 1, called = () => told('club').ch >= 1
 const lifted = place => FOUND.place === place && performance.now() < FOUND.until
 const ease = (o, to, dt) => { o.k = (o.k || 0) + (to - (o.k || 0)) * Math.min(1, dt * 5); return o.k }
 /** a thing and what hides it, which she lifts for a moment */
@@ -46,12 +51,28 @@ const { leaf, bark, log } = { leaf: SITES['under leaf'], bark: SITES['under bark
 const LIST = [
   { id: 'leaf', n: leaf.at, on: looked, matrix: groundAt(leaf.at, leaf.n.clone().sub(leaf.at), -.004), move: lid('under leaf'),
     make: covered(k => k.within(at(0, 0, .15, 1, .6), () => snail(k)), bigLeaf, (o, k) => { o.rotation.x = -1.05 * k }) },
-  { id: 'bark', n: bark.at, on: looked, matrix: groundAt(bark.at, bark.n.clone().sub(bark.at), .02), move: lid('under bark'),
-    make: covered(k => k.within(at(0, .028, .012, 1.25), () => beetle(k)), looseBark, (o, k) => { o.position.set(-.05 * k, 0, .034); o.rotation.set(-.16, 0, 1.15 * k) }) },
+  // behind it is the beetle from Granny Ume's story, who turns out to be one of Sota's Captains
+  { id: 'bark', n: bark.at, on: () => looked() || called(), matrix: groundAt(bark.at, bark.n.clone().sub(bark.at), .02),
+    move(g, t, dt) { const { lid, open, one } = g.userData; open(lid, ease(lid.userData, lifted('under bark') || lifted('captain bark') ? 1 : 0, dt)); back(one, 'captain bark', dt) },
+    make() { const g = covered(() => {}, looseBark, (o, k) => { o.position.set(-.05 * k, 0, .034); o.rotation.set(-.16, 0, 1.15 * k) })(), one = captain(); one.position.set(0, .075, .012); one.rotation.x = PI / 2; g.add(one); g.userData.one = one; return g } },
   { id: 'log', n: log.at, on: looked, matrix: groundAt(log.at, trunk.a.clone().sub(trunk.b), trunk.r * .62), make: () => compose(k => hollowLog(k, trunk.r)) },
   { id: 'half', n: SITES.half.at, on: () => { const e = told('bear'); return e.ch === 2 && e.step === 1 }, matrix: groundAt(SITES.half.at, SITES.half.n.clone().sub(SITES.half.at), .012).multiply(at(0, 0, 0, 1, .5)), make: () => compose(k => half(k)) },
+  ...FLOWERS.map(kind => ({ id: 'flowers-' + kind, n: SITES['flower ' + kind].at, on: () => told('crown').ch >= 1, shade: false, matrix: groundAt(SITES['flower ' + kind].at, SITES['flower ' + kind].n.clone().sub(SITES['flower ' + kind].at), -.004), make: () => compose(k => patch(k, kind)) })),
+  ...[['hat', .547, .01], ['lamp', 1.16, .05, PI / 2], ['bench', .004, .1]].map(([name, up, out, tilt = 0]) => { const s = SITES['captain ' + name], facing = s.n.clone().sub(s.at)
+    return { id: 'captain-' + name, n: s.at, on: called, shade: false, matrix: groundAt(s.at, facing, up).multiply(at(0, 0, out, 1, 0, tilt)), make: captain, move: (g, _, dt) => back(g, 'captain ' + name, dt) } }),
+  { id: 'box', n: SITES.box.at, on: () => { const e = told('sock'); return e.ch === 1 && !!(deed('box') || TALK.open?.key === 'dock boy') }, matrix: groundAt(SITES.box.at, SITES.box.n.clone().sub(SITES.box.at), harbourLift(SITES.box.at)), make: () => compose(k => rockBox(k)) },
+  { id: 'flight', n: SITES.jars.at, on: () => LIDS.away > 0, shade: false, matrix: groundAt(SITES.jars.at, SITES.jars.n.clone().sub(SITES.jars.at)), make: () => { const g = new THREE.Group(); for (let i = 0; i < 9; i++) g.add(compose(k => i === 2 ? stripy(k) : bug(k, ...[['#4f7f6a', '#35584b'], ['#8a4b46', '#5e302d'], ['#5a6f9c', '#3c4c70']][i % 3]))); return g }, move: goodbye },
   { id: 'moth', n: SITES.moth.lamp, on: () => !!deed('moth') || lifted('moth'), shade: false, matrix: groundAt(SITES.moth.lamp, SITES.moth.n.clone().sub(SITES.moth.lamp), .41), make: moth, move: fly },
 ]
+/** a Captain: called by his rank, he turns his back, very slowly */
+function captain() { const g = new THREE.Group(), o = compose(k => bug(k)); o.scale.setScalar(1.6); g.add(o); g.userData.bug = o; return g }
+function back(g, place, dt) { const o = g.userData.bug; o.k = (o.k || 0) + ((lifted(place) && FOUND.until - performance.now() < 4000 ? 1 : 0) - (o.k || 0)) * Math.min(1, dt * 1.7); o.rotation.y = PI * o.k + Math.sin(o.k * PI * 5) * .05 }
+/** nine of them, on the edges of their jars; then one after another they go up past the lantern */
+function goodbye(g) {
+  const t = (performance.now() - LIDS.away) / 1000
+  g.children.forEach((o, i) => { const [x, y, z] = jarAt(i), go = Math.max(0, t - 2.4 - (i * 5 % 9) * .28), u = go * go * .16 + go * .12, a = i * 2.1 + go * 1.4
+    o.position.set(x + Math.sin(a) * u * .34 - u * .3, y + .066 + u * 1.25, z + .02 + Math.cos(a) * u * .3 + u * .2); o.rotation.set(-Math.min(1, go) * .7, go ? a : i * .9, go ? Math.sin(go * 40) * .3 : 0); o.visible = t < FLIGHT && u < 2.4 })
+}
 /** two wings that beat, about .05 across */
 function moth() {
   const g = new THREE.Group(), wings = [-1, 1].map(s => { const w = new THREE.Group(); w.add(compose(k => k.within(at(0, 0, 0, 1.5, 0, 0, s * -.5), () => { k.ball([.0085, .002, .0125], [s * .009, 0, -.002], '#f1dfbd', { lo: [8, 6] }); k.ball([.0025, .001, .0028], [s * .011, .0018, -.001], '#a9835c', { out: false, lo: [8, 6] }) }))); return w })
