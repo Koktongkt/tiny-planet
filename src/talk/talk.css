@@ -6,16 +6,21 @@
 html:has(.tk-talking) .mm-wrap:not(.mm-big){z-index:6}
 .tk-bubble[data-tail="none"] .tp-bubble-in::after{display:none}
 
-/* The talk card, in the Cloud pocket look (docs/cloud-pocket.md). */
-.tk-box.g-glass{position:relative;box-sizing:border-box;width:378px;max-width:calc((100vw - 24px) / var(--tpts,1));
-  padding:16px 20px 12px;border-radius:32px;pointer-events:auto;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 24px #4a3a3533;
+/* The talk box, in the Cloud pocket look (docs/cloud-pocket.md): their face on its corner, only talk inside it, and the
+   things to do as round buttons outside. */
+.tk-dialogue{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.tk-box.g-glass{position:relative;box-sizing:border-box;display:flex;flex-direction:column;width:378px;max-width:calc((100vw - 24px) / var(--tpts,1));
+  max-height:calc((100dvh - 54px) / var(--tpts,1));padding:12px 20px;border-radius:32px;pointer-events:auto;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 24px #4a3a3533;
   font-family:Fredoka,sans-serif;font-weight:400;animation:tk-in .2s ease-out;isolation:isolate}
 .tk-box::after{content:'';position:absolute;pointer-events:none;z-index:-1;width:16px;height:16px;background:var(--g-fill);transform:rotate(45deg);border-radius:3px}
 .tk-dialogue[data-tail="down"] .tk-box::after{left:calc(var(--tail,50%) / var(--tpts,1));bottom:-8px;transform:translateX(-50%) rotate(45deg)}
 .tk-dialogue[data-tail="left"] .tk-box::after{left:-8px;top:calc(var(--tail,50%) / var(--tpts,1));transform:translateY(-50%) rotate(45deg)}
 .tk-dialogue[data-tail="right"] .tk-box::after{right:-8px;top:calc(var(--tail,50%) / var(--tpts,1));transform:translateY(-50%) rotate(45deg)}
 .tk-dialogue[data-tail="none"] .tk-box::after{display:none}
-.tk-head{display:flex;align-items:center;gap:6px}
+.tk-head{flex:none;display:flex;align-items:center;gap:6px;min-height:46px;padding-left:90px}
+.tk-box .pp-face{position:absolute;left:12px;top:-28px;box-sizing:border-box;width:84px;height:84px;display:grid;place-items:center;border-radius:50%;
+  background-color:#ffefc4;box-shadow:0 0 0 4px #fffaf0,0 6px 14px #4a3a3533;font-size:32px;font-weight:600}
+.tk-say{min-height:0;margin:0 -6px;padding:0 6px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tk-identity{flex:1;min-width:0}
 .tk-identity b{display:block;font-size:18px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}
 .tk-meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;margin-top:2px;font-size:13px;line-height:1.2;color:var(--t2)}
@@ -28,16 +33,15 @@ html:has(.tk-talking) .mm-wrap:not(.mm-big){z-index:6}
 .tk-did{background:none;padding-right:2px;font-style:italic;color:var(--t2)}
 .tk-box button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:4px 12px;
   border:0;border-radius:22px;background:#ffefc4;font:600 14px/1.15 Fredoka,sans-serif;color:var(--t1)}
-.tk-box button:hover{background:var(--g-on)}
+html:not(.tp-touch) .tk-box button:hover{background:var(--g-on)}
 .tk-box button:focus-visible{outline:3px solid #a8641f;outline-offset:2px}
-.tk-box .tk-gift{flex:none}
 .tk-box .tk-x{flex:none;padding:0;width:34px;background:none;font-size:22px;color:var(--t2)}
-.tk-replies{display:flex;flex-direction:column;gap:6px;margin:2px 0 10px;transition:opacity .15s}
+.tk-replies{display:flex;flex-direction:column;gap:6px;margin:2px 0 6px;transition:opacity .15s}
 .tk-wait{opacity:0;pointer-events:none}
 .tk-box .tk-reply{justify-content:flex-start;text-align:left;padding:6px 14px;font-size:15px;font-weight:500}
 .tk-box .tk-reply.on{background:var(--g-on);box-shadow:inset 0 0 0 2px #d9a24e}
 .tk-box .tk-act{font-style:italic;background:none;box-shadow:inset 0 0 0 1.5px #ecd9ae}
-.tk-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.tk-footer{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
 .tk-progress{display:flex;align-items:center;gap:5px}
 .tk-progress span{height:5px;width:5px;border-radius:999px;background:var(--g-track)}
 .tk-progress .done{background:#d9b98a}
@@ -45,12 +49,35 @@ html:has(.tk-talking) .mm-wrap:not(.mm-big){z-index:6}
 .tk-box .tk-more{color:#4c6b40;background:none;padding:2px 4px}
 .tk-key{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;font:600 13px/1 Fredoka,sans-serif;background:var(--g-on);color:var(--t1)}
 .tk-chevron{font-size:15px}
+
+/* Things to do together (ui/social/Things.jsx): the same white circle and yellow word as the buttons at the top right. */
+.tk-things{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:calc((100vw - 24px) / var(--tpts,1));zoom:var(--tpts,1);animation:tk-in .2s ease-out}
+.tk-thing{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:0;border:0;background:none;color:var(--t1);pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.tk-pic{position:relative;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#fffaf0;box-shadow:0 5px 14px #4a3a3533;transition:transform .15s,background .15s}
+.tk-word{position:relative;margin-top:-9px;padding:2px 9px 3px;border-radius:999px;background:#ffe38f;font:600 13px/1.2 Fredoka,sans-serif;white-space:nowrap}
+.tk-ready{position:absolute;right:1px;top:1px;width:13px;height:13px;border-radius:50%;background:#7dac4d;box-shadow:0 0 0 2.5px #fffaf0}
+html:not(.tp-touch) .tk-thing:hover .tk-pic{background:#ffe38f;transform:translateY(-2px)}
+.tk-thing:active .tk-pic{transform:scale(.95)}
+.tk-thing:focus-visible{outline:3px solid #a8641f;outline-offset:3px;border-radius:24px}
+/* With the box above them, its tail points down past the buttons, so they stand on top instead, clear of the face. */
+.tk-dialogue[data-tail="down"]{flex-direction:column-reverse}
+.tk-dialogue[data-tail="down"] .tk-things{max-width:270px}
 @keyframes tk-in{from{opacity:0;translate:0 4px}}
 @keyframes tk-line{from{opacity:0;translate:0 3px}}
-html.tp-touch .tk-box.g-glass{width:340px;padding:12px 14px 10px}
+/* On a phone the box lies along the bottom with the buttons above its right corner. On its side it takes the corner away
+   from the neighbour, with the buttons beside it. */
+.tk-dialogue[data-dock]{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);flex-direction:column-reverse;gap:8px;will-change:auto}
+.tk-dialogue[data-dock="low"]{right:0;margin:0 auto;width:min(calc(100vw - 24px),calc(460px * var(--tpts,1)))}
+.tk-dialogue[data-dock="low"] .tk-things{flex-wrap:wrap-reverse;max-width:calc(100% - 98px)}
+.tk-dialogue[data-dock="low"] .tk-box.g-glass{width:100%;max-width:none}
+.tk-dialogue[data-dock="left"]{left:calc(env(safe-area-inset-left,0px) + 12px);flex-direction:row}
+.tk-dialogue[data-dock="right"]{left:auto;right:calc(env(safe-area-inset-right,0px) + 12px);flex-direction:row-reverse}
+.tk-dialogue:is([data-dock="left"],[data-dock="right"]) .tk-things{display:grid;justify-items:center}
+.tk-dialogue:is([data-dock="left"],[data-dock="right"]) .tk-things:has(> :nth-child(4)){grid-template-columns:auto auto}
+html.tp-touch .tk-box.g-glass{width:360px;padding:10px 16px}
 html.tp-touch .tk-box p{font-size:16px;margin:7px 0 4px}
 html.tp-touch .tk-yours{margin-top:5px;font-size:14px}
 html.tp-touch .tk-box button{min-height:calc(44px / var(--tpts,1));min-width:calc(44px / var(--tpts,1))}
 html.tp-touch .tk-box .tk-x{width:calc(44px / var(--tpts,1))}
 html.tp-touch .tk-key{display:none}
-@media (prefers-reduced-motion:reduce){.tk-bubble,.tk-box.g-glass,.tk-yours{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.tk-bubble,.tk-box.g-glass,.tk-yours,.tk-things,.tk-pic{animation:none;transition:none}}

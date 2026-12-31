@@ -23,8 +23,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     live.source.stop(t+.025)
     live = null
   }
-  function play(speaker, {feeling, level}, place) {
-    const key=speaker.key
+  function sound(key, feeling) {
     const clip=recordings?.clip(key, feeling)
     const variant = take++ % 3
     const id = key+'/'+feeling+'/'+variant
@@ -36,8 +35,12 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       if (cache.size >= 16) cache.delete(cache.keys().next().value)
       cache.set(id,buffer)
     }
-    const source = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.()
+    const source = ctx.createBufferSource()
     source.buffer = buffer
+    return { source, clip }
+  }
+  function play(speaker, {feeling, level}, place) {
+    const { source, clip } = sound(speaker.key, feeling), g = ctx.createGain(), p = ctx.createStereoPanner?.()
     source.connect(g)
     if (p) { g.connect(p); p.connect(bus); p.pan.value = place.pan*.65 }
     else g.connect(bus)
@@ -53,6 +56,28 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     else source.start(last)
     previous = feeling
   }
+  // A keepsake on her shelf: the neighbour's own take, remembered. It is hers and in the room, so it needs nobody near.
+  let memory
+  function hush() { memory?.g?.gain.setTargetAtTime(0,ctx.currentTime,.02); memory?.source?.stop(ctx.currentTime+.08); memory = null }
+  function recall(key, feeling) {
+    hush()
+    if (!key || !enabled()) return
+    const mine = memory = { key }
+    const begin = () => {
+      if (memory !== mine || !enabled()) return
+      const said = delivery({ emotions: [feeling], greetingPage: -1 }, 0) // the same reading a talk gives it
+      const { source, clip } = sound(key, said.feeling), g = mine.g = ctx.createGain()
+      mine.source = source
+      g.gain.value = .5 * said.level
+      source.connect(g); g.connect(bus)
+      source.onended = () => { if (memory === mine) memory = null; source.disconnect(); g.disconnect() }
+      if (clip) source.start(ctx.currentTime,clip.offset,clip.duration)
+      else source.start(ctx.currentTime)
+    }
+    const loading = recordings?.warm(key)
+    if (loading?.then) loading.then(begin, begin)
+    else begin()
+  }
   function available(speaker,hall) {
     if (hall) return speaker.key === 'scholar' && speaker.inMuseum && speaker.hallModel?.visible
     return speaker.ready !== false && speaker.obj?.visible !== false && (speaker.n || speaker.obj?.position)
@@ -66,10 +91,12 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     const changed = who !== actor || lines !== T?.lines || page !== T?.page
     const starting = who && (who !== actor || lines !== T?.lines)
     if (starting) previous = undefined
-    const speaker = who || (closing ? actor : pending?.speaker || live?.actor)
+    const other = who && T.lines?.who?.[T.page] // in a story, somebody else who is there may say a page
+    const speaker = (other && T.find?.(other)) || who || (closing ? actor : pending?.speaker || live?.actor)
     const key = (who || closing || pending) ? speaker?.key : socialKey || T?.near?.key || T?.beside?.key
-    const loading = recordings?.warm(allowed ? key : null)
+    const loading = recordings?.warm(memory ? memory.key : allowed ? key : null)
     actor = who; page = T?.page; lines = T?.lines; bye = T?.farewell
+    if (starting && T.whole === page) { stop(); return } // she is back at a line she has already heard
     if ((!who && !closing && changed) || !speaker || !Object.hasOwn(voices,speaker.key) || !allowed) {
       stop()
       return
@@ -132,5 +159,5 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       loading.then(start)
     }
   }
-  return { tick, stop, dispose() { stop(); recordings?.dispose(); cache.clear() } }
+  return { tick, stop, recall, dispose() { hush(); stop(); recordings?.dispose(); cache.clear() } }
 }

@@ -17,11 +17,11 @@ ring are cream as well, by day and at night. Only the old world's ride card is s
 | [pocket.css](../src/ui/pocket/pocket.css) (`pk-`): panel, close, tabs, pills, loose items | Every menu |
 | [Pocket.jsx](../src/ui/pocket/Pocket.jsx), [pages.css](../src/ui/pocket/pages.css) (`pp-`) | Satchel, guide, recipes, journal |
 | [Frame.jsx](../src/making/Frame.jsx), [workshop.css](../src/making/workshop.css) (`mk-`) | Workbench and cookbook |
-| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, visiting a neighbour, cottage furniture, train timetable |
+| [Card.jsx](../src/ui/pocket/Card.jsx), [card.css](../src/ui/pocket/card.css) (`pc-`) | Settings, gifts, eating with, learning from or helping a neighbour, cottage furniture, train timetable |
 | [travel.css](../src/art/train/travel.css) (`rail-`) | The strip shown while riding the train. It floats above the hotbar and leaves the view free |
 | [museum.css](../src/ui/museum/museum.css) (`mu`) | Museum |
 | [glass.css](../src/ui/glass/glass.css) (`g-`) | Everything on the screen while she plays: clock, buttons, item bar, map ring, action prompts, small messages, placing. The `g-glass` class keeps its old name |
-| [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note |
+| [Face.jsx](../src/ui/pocket/Face.jsx) | A neighbour's portrait: journal, errands, Grandma's note, the [talk box](characters/village-talk.md#the-box) |
 | [cook.css](../src/game/cook/cook.css), [handline.css](../src/ui/fish/handline.css), [fish.css](../src/ui/fish/fish.css), [photo.css](../src/ui/photo/photo.css), [tutorial.css](../src/ui/tutorial/tutorial.css) | Stirring, fishing, catch card, photo mode, Grandma's note |
 
 Rules for a new menu:
@@ -118,7 +118,7 @@ coloured circles (B), and chose A (26 December 2026). They have the look of the 
 are used in the phone menu, the corner buttons, Grandma's note, settings, the action prompts and for the two insects.
 
 - The models are in [signArt.js](../studios/signArt.js). [bakeSigns.js](../studios/bakeSigns.js) bakes them in the order of
-  [signs.json](../src/ui/bag/signs.json) into `signs.webp`, 6 by 6 cells of 144 px. Bake it like the finds sheet.
+  [signs.json](../src/ui/bag/signs.json) into `signs.webp`, 6 by 6 cells of 144 px. Bake it like the finds sheet. The sheet is full: the next picture needs a 7th row.
 - Show one with `<Icon id>` or `<Art id>`. An id here may not repeat an item's id.
 - Each action has its own picture: Sit is an armchair, Rest is pillows, doors and gates are a door. Use an item's own
   picture when the action is about that item. Check a new one at 22 px, the smallest size a prompt uses.
@@ -147,6 +147,12 @@ only when there is a keyboard.
 - **Nearby actions**: one bubble over the thing, whatever she can do there. See below.
 - **Errands board**: one row per neighbour. What she can hand over comes first, then what she has taken, new requests, and
   what is done. It lists the same things as the journal's Quests page, so it is blue too.
+- **Quest guide** ([QuestGuide.jsx](../src/ui/glass/QuestGuide.jsx), `qg-`): one quest at a time under the clock, with who
+  asks, what to do now, and a pointer round their face. When it has to wait, it says when. On a phone it is one line that
+  opens with a tap. Text: [village stories](characters/village-stories.md#what-a-player-meets).
+- **Keepsake shelf** ([ShelfCard.jsx](../src/stories/ShelfCard.jsx), `ks-`): the view moves to the shelf and a side card
+  opens. A round button of at least 44 px lies over each real thing. There is no list and no second picture of them.
+- **A sheet of paper** ([Paper.jsx](../src/stories/Paper.jsx), `sp-`): letters she reads and the one she answers.
 - **Grandma's note** never blocks the game. It fits a phone screen, and its steps scroll only on a phone held sideways.
 - **Placing** and **fishing** are one row above the hotbar. On a phone, Turn and Cancel are icons, so she stays in view.
 

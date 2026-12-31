@@ -202,3 +202,40 @@ test('a desk cue requires the visible museum curator and expires on dismissal du
   await load.promise
   assert.deepEqual(plays,[])
 })
+
+test('coming back to a line she has heard is quiet, and the next page speaks',()=>{
+  const {T,who,plays,tick} = session()
+  tick(0);tick(.1)
+  const {lines} = T, said = plays.length
+  T.open=null;T.lines=null;tick(1)
+  Object.assign(T,{open:who,lines,page:0,whole:0});tick(3);tick(3.1);tick(3.5)
+  assert.equal(plays.length,said)
+  T.page=1;T.whole=-1;tick(5);tick(5.1)
+  assert.equal(plays.length,said+1)
+})
+
+test('a keepsake plays its neighbour’s take by itself, once their recording is there, and goes quiet with the shelf',async()=>{
+  const loaded=deferred(),s=session(loaded.promise)
+  s.T.open=null;s.L.inside=true
+  s.voice.recall('baker','laugh')
+  s.tick(0);s.tick(.1)
+  assert.deepEqual(s.plays,[])
+  assert.ok(s.warm.every(key=>key==='baker'),'nothing cancels the recording while it loads')
+  loaded.resolve();await loaded.promise;await null;await null
+  assert.deepEqual(s.plays,['baker/laugh'])
+  s.tick(.2);s.tick(.3)
+  assert.deepEqual(s.plays,['baker/laugh'],'one touch, one take')
+  s.voice.recall(null)
+  s.tick(.4)
+  assert.equal(s.warm.at(-1),null)
+})
+
+test('a keepsake is silent when the sound is off, and the last one touched is the one heard',async()=>{
+  const loaded=deferred(),s=session(loaded.promise)
+  s.T.open=null;s.L.inside=true
+  s.voice.recall('baker','laugh');s.voice.recall('grandma','soft')
+  loaded.resolve();await loaded.promise;await null;await null
+  assert.deepEqual(s.plays,['grandma/chat'],'a soft line has no take of its own: it is an ordinary one, said quietly, as in a talk')
+  s.L.muted=true;s.voice.recall('masaru','sad');await null;await null
+  assert.equal(s.plays.length,1)
+})

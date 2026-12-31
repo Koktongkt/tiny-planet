@@ -21,7 +21,7 @@ export function teaching(book,person){
       study:p.study?.[0],hint:p.quest?.[1]||p.study?.[1],count:book.count(p.id),total:goals[p.id]}))
 }
 export function nearby(actor,player){
-  if(!actor?.ready||!actor.w||actor.pendingModel||actor.w.busy||actor.w.event||actor.st?.gift||!player)return false
+  if(!actor?.ready||!actor.w||actor.pendingModel||actor.w.busy||actor.w.event||!player)return false
   if(typeof actor.distance==='function')return actor.distance(player)<.68
   if(!actor.obj?.visible||!player.wPos)return false
   return actor.obj.getWorldPosition(player.wPos.clone()).distanceTo(player.wPos)<.72
@@ -35,6 +35,28 @@ export function options(s,npc,person,book){
       .map(e=>({...e,ready:canDeliver(e,s.inv)&&e.wants.every(w=>open.includes(w.itemId))})),
     shared:s.taken['meal:'+npc]===s.day, fished:s.taken['cast:'+npc]===s.day
   }
+}
+/** what she can do about a lesson right now: 'study', 'give', or nothing yet (its hint says what to bring) */
+export function lessonStep(s,npc,r){
+  if(r.known)return null
+  if(r.study)return s.inv[r.study]>0||s.museum.donated[r.study]!=null?'study':null
+  return r.held&&!s.friends.list[npc]?.giftedToday&&giftAllowed(r.held)?'give':null
+}
+// The round buttons beside the talk box (docs/characters/village-talk.md), in order. One shows only when it leads
+// somewhere: `ready` marks the ones she has everything for. canFish: she stands by open water with her rod.
+export function things(s,npc,person,book,{canFish=false}={}){
+  const {lessons,meals,requests,shared,fished}=options(s,npc,person,book),left=lessons.filter(r=>!r.known)
+  const list=[
+    !s.friends.list[npc]?.giftedToday&&['gift','Gift','gift'],
+    !shared&&meals.length>0&&['meal','Eat together',meals[0]],
+    left.length>0&&['learn','Learn','recipes',left.some(r=>lessonStep(s,npc,r))],
+    requests.length>0&&['favour','Favour',requests[0].wants[0].itemId,requests.some(r=>r.accepted&&r.ready)],
+    canFish&&!fished&&['angler','fisherman'].includes(npc)&&['fish','Fish together','rod'],
+    npc==='scholar'&&['museum','Museum','vase'],
+    npc==='masaru'&&s.stories?.gloves?.done!=null&&['wares','Shelf','shelf'],
+    npc==='miller girl'&&s.stories?.ribbons?.done!=null&&['tomorrow','Tomorrow?','nap'],
+  ]
+  return list.filter(Boolean).map(([id,label,art,ready=false])=>({id,label,art,ready}))
 }
 export function shareMeal(s,npc,id,book){
   if(!menu.has(planKey(id))||s.taken['meal:'+npc]===s.day||!(s.inv[id]>0)||s.satchel.favourites.includes(id))return false

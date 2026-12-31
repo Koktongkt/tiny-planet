@@ -94,22 +94,6 @@ html.tp-touch .tp-ui .tp-placebar.g-glass button:not(.go){padding:0}
 @media (orientation:landscape) and (max-height:500px){.mm-touch .mm-map{width:86px;height:86px}}
 
 
-/* ---------- quest tracker (desktop) ---------- */
-.g-quest{position:absolute;left:16px;top:96px;width:max-content;max-width:300px;box-sizing:border-box;padding:12px 22px 12px 14px;border-radius:26px;font-family:Fredoka,sans-serif;color:var(--t1);
-  background:var(--g-fill);box-shadow:var(--g-shadow);pointer-events:none;animation:g-in .3s ease-out}
-@keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
-.g-quest h4{display:flex;align-items:center;gap:9px;margin:0 0 6px;font-size:18px;font-weight:600;opacity:1;text-transform:none;letter-spacing:0;color:var(--t1)}
-.g-quest h4 em{margin-left:2px;padding:1px 7px;border-radius:9px;background:var(--g-on);font-style:normal;font-size:14px;font-weight:600}
-.g-quest .g-scroll{width:30px;height:30px;flex:none}
-.g-quest ul{margin:0;padding:0}
-.g-quest li{list-style:none;display:flex;align-items:center;gap:10px;font-size:15px;line-height:1.25;padding:3px 0 3px 6px}
-.g-quest li::before{content:'';flex:none;width:9px;height:9px;border-radius:50%;background:var(--g-bar)}
-.g-quest li.todo{color:var(--t2)}.g-quest li.todo::before{background:#d9c3a3}
-.g-quest li.done{color:var(--t2)}.g-quest li.done::before{background:#4c6b40}
-.g-quest li.done span{text-decoration:line-through}
-.g-quest li span{flex:1}.g-quest li em{font-style:normal;font-weight:600;color:var(--t2)}
-html:has(.tpt-note) .g-quest{display:none} /* Grandma's note already lists the same steps */
-
 /* ---------- hotbar (desktop) ---------- */
 .g-hotbar{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:auto;font-family:Fredoka,sans-serif}
 .g-slot{position:relative;width:68px;height:68px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--g-fill);box-shadow:var(--g-shadow);transition:transform .1s}

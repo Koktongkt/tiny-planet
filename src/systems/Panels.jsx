@@ -8,6 +8,9 @@ import { thanks } from '../ui/gifts/thanks.js'
 import { getLayers, setLayer, getOutput, setOutput, resetLayers } from '../audio/layers.js'
 import { SB } from './live.js'
 const Together=lazy(()=>import('../ui/social/Together.jsx'))
+const Paper = lazy(() => import('../stories/Paper.jsx'))
+const Wares = lazy(() => import('../stories/Wares.jsx'))
+const ShelfCard = lazy(() => import('../stories/ShelfCard.jsx'))
 const SettingsPanel = lazy(() => import('../ui/settings/SettingsPanel.jsx'))
 const ErrandsBoard = lazy(() => import('../ui/errands/ErrandsBoard.jsx'))
 const GiftPicker = lazy(() => import('../ui/gifts/GiftPicker.jsx'))
@@ -28,6 +31,9 @@ export function StageBPanels() {
   return <Suspense fallback={null}>
     <Buffs /><Reaction />
     {p==='together'&&G.ui.visit&&<Together visit={G.ui.visit}/>}
+    {p === 'paper' && G.ui.paper && <Paper sheet={G.ui.paper} />}
+    {p === 'keepsakes' && <ShelfCard />}
+    {p === 'wares' && <Wares close={close} />}
     {p === 'settings' && <SettingsPanel value={G.s.settings} layers={getLayers()} output={getOutput()} onOutput={(k,v)=>{setOutput(k,v);emit()}} onReset={()=>{resetLayers();emit()}} onLayer={(k, v) => { setLayer(k, v); emit() }} onChange={(v) => SB.applySettings(v)} onClose={close} onTutorial={window.__sc ? () => { close(); window.__sc.tutorial(true) } : undefined} />}
     {p === 'errands' && <ErrandsBoard errands={G.s.errands.list} inventory={G.s.inv} day={G.s.day + 1} onAccept={SB.acceptErrand} onDeliver={SB.deliverErrand} onClose={close} />}
     {p === 'gift' && G.ui.gift && <GiftPicker items={SB.giftable()} npcName={PROFILES[G.ui.gift]?.name} hearts={SB.friend(G.ui.gift).hearts} prefs={SB.prefsSeen(G.ui.gift)} giftedToday={SB.friend(G.ui.gift).giftedToday}

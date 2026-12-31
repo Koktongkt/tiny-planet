@@ -258,7 +258,7 @@ function toggleGate() {
   if (HOME.gateOpen && (gateHasBody(HOME.P?.n, PLAYER_RADIUS) || gateHasBody(HOME.dogN, DOG_RADIUS))) {
     toast('Move clear of the gate before closing it.', 'leaf', 1800); return
   }
-  startAct('door')
+  startAct('door', { sound: G.s.stories?.['gate-letter']?.ch >= 2 ? 'place' : 'door' }) // it stops squeaking once she has mended it (stories/tanabe.js)
   HOME.gateOpen = !HOME.gateOpen
   if (!HOME.gateOpen) HOME.gatePassable = false
   emit()
