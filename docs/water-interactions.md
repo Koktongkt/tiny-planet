@@ -40,3 +40,18 @@ Each vessel owns one `hullSpray` sampler. The rising wave face can throw a short
 - `printable` limits prints to the path and the square, off bridges. Villagers and Pip count within 4.5 units of her.
 
 Run `node --test tests/unit/footprints.test.mjs`. In the game, walk the path just after a shower. The first rain day in a new world is day 3, with the rain ending at 14:00.
+
+## Water rendering
+
+In [lake and river water](../src/world/waterLook.js), skip a local contribution
+only where its existing mask or uniform is exactly zero. Keep the shared sky,
+rain and surface shading outside those branches. In [harbour water](../src/world/harbourWater.js)
+the added wake noise is nonnegative. The outer mask is already zero at a
+scaled radius of 0.51, so the shader can stop before sampling either noise
+field beyond that radius. Keep boat and lighthouse lighting active whenever
+the lantern uniform contributes.
+
+Compare identical camera, time and weather samples at the lake causeway,
+river mouth, harbour and open sea in daylight, rain, dusk and at night.
+Check both sides of each seam and the water close to the hulls. Never change
+the physical swell, wake lifetime or navigation to save fragment work.

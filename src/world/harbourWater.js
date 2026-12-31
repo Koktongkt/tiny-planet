@@ -63,7 +63,11 @@ export const seaVars=`
  }
  float wake(vec3 b,vec3 bow,vec3 p,float clock){
    vec2 v=quay(b,bow,p-b*10.4);
-   float r=length(v*vec2(1.35,.73))+.031*noiseSea(11.*v+clock*.43);
+   // Noise can only increase the radius. The outer mask is exactly
+   // zero at .51 and above, even before adding the noise.
+   float radius=length(v*vec2(1.35,.73));
+   if(radius>=.51)return 0.;
+   float r=radius+.031*noiseSea(11.*v+clock*.43);
    return (.67+.33*cos(clock))*smoothstep(.24,.69,noiseSea(v*6.-uSwell.x*.39))*(1.-smoothstep(.27,.51,r))*smoothstep(.19,.25,r)*pow(.5+.5*cos(r*64.-clock*2.8),5.);
  }`
 export const seaColour=`
@@ -161,12 +165,14 @@ export const seaLight=`
    float bloom=smoothstep(48.,52.,tideBeat)*(1.-smoothstep(56.,61.,tideBeat));
    c+=vec3(.04,.66,1.)*bloom*smoothstep(.86,1.,uN)*clearWater*smoothstep(.57,.83,small)*(surf+.55*wakes);
  }
- vec2 cabin=quay(uBoatB,uBowB,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
- float amber=1.-smoothstep(.04,.31,length(cabin*vec2(1.,1.42)));
- c+=vec3(1.,.51,.14)*amber*(.082+.051*ripple+.16*sparkle)*uLantern;
- float a=uTime*${sweepRate};
- float along=dot(p,vec2(sin(a),cos(a)));
- float off=dot(p,vec2(cos(a),-sin(a)))+.062*ripple;
- float shaft=1.-smoothstep(.02,.10+.112*max(along,0.),abs(off));
- c+=vec3(1.,.67,.26)*shaft*smoothstep(.5,1.45,along)*(1.-smoothstep(3.4,6.7,along))*
-   uLantern*(.12+.06*ripple+.16*glint+.19*sparkle)*blend;`
+ if(uLantern!=0.){
+   vec2 cabin=quay(uBoatB,uBowB,loc-10.4*uBoatB-.46*offsetEye)+.08*wave;
+   float amber=1.-smoothstep(.04,.31,length(cabin*vec2(1.,1.42)));
+   c+=vec3(1.,.51,.14)*amber*(.082+.051*ripple+.16*sparkle)*uLantern;
+   float a=uTime*${sweepRate};
+   float along=dot(p,vec2(sin(a),cos(a)));
+   float off=dot(p,vec2(cos(a),-sin(a)))+.062*ripple;
+   float shaft=1.-smoothstep(.02,.10+.112*max(along,0.),abs(off));
+   c+=vec3(1.,.67,.26)*shaft*smoothstep(.5,1.45,along)*(1.-smoothstep(3.4,6.7,along))*
+     uLantern*(.12+.06*ripple+.16*glint+.19*sparkle)*blend;
+ }`

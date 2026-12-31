@@ -4,6 +4,38 @@ import { createRegions, nearDestination } from './regions.js'
 import { createPressure } from './pressure.js'
 
 const cold = 0, keep = 1, prepare = 2, protect = 3
+const district = id => id === 'lake' ? 'lakeside' : id
+
+// Estimate the next second of travel in planet space. On the train the
+// walker is stationary relative to the carriage, so its stride is zero.
+// Navigation and the normal visibility/retirement gates never use this aim.
+function approach() {
+  const last = new Vector3(), delta = new Vector3(), aim = new Vector3(), goal = new Vector3()
+  let at = -Infinity, hasGoal, next
+  return {
+    update(now, input, fallback, reset) {
+      const { position, target } = input
+      const seconds = (now - at) / 1000
+      delta.subVectors(position, last)
+      const step = delta.lengthSq()
+      if (!reset && seconds > 0 && seconds < 2 && step > 1e-6 && step < .36) {
+        delta.projectOnPlane(position).multiplyScalar(1 / seconds).clampLength(0, .78)
+        aim.copy(position).add(delta).normalize()
+      } else aim.copy(fallback)
+      last.copy(position)
+      at = now
+      hasGoal = target?.isVector3 && target.lengthSq() > 0
+      if (hasGoal) goal.copy(target).normalize()
+      next = district(input.trainNext || input.trainTo)
+    },
+    score(point, region) {
+      const alignment = point.dot(aim)
+      if (next && next === region) return 3 + alignment
+      return hasGoal ? Math.max(alignment, point.dot(goal)) : alignment
+    },
+  }
+}
+
 // A stock Three render uploads attributes during projection before testing
 // material.visible. These proxies submit no draws. Index buffers are bound
 // on the real draw. If warm-up is skipped, the ordinary draw still uploads
@@ -55,7 +87,7 @@ export function createResidency(scene, memory, touch) {
   const regions = createRegions(), pressure = createPressure(touch)
   const slots = warmSlots(scene, touch ? 1 : 4)
   const inverse = new Matrix4(), cameraN = new Vector3(), actorN = new Vector3(), point = new Vector3()
-  const live = [], records = new WeakMap()
+  const live = [], candidates = [], records = new WeakMap(), route = approach()
   const stats = { scans: 0, tracked: 0, trackedBytes: 0, uploadedBytes: 0, trims: 0, trimmedBytes: 0,
     releases: 0, releasedBytes: 0, actorReleases: 0, queued: 0, warmups: 0 }
   let scanAt = 0, lastTrim = -Infinity, camera, eye, trainTo, lastInput, hidden = false
@@ -104,6 +136,7 @@ export function createResidency(scene, memory, touch) {
       r.geometry = geometry
       r.state = state
       r.priority = cold
+      r.score = -Infinity
       r.actor = false
       r.distant = false
       live.push(r)
@@ -123,15 +156,26 @@ export function createResidency(scene, memory, touch) {
     if (r) {
       // All owners must be hidden. A shadow caster on an active layer is
       // protected even if outside the camera frustum.
+      let placement
       if ((visible && obj.layers.test(camera.layers)) || obj.isInstancedMesh || (!region && actor == null)) {
-        r.priority = protect
+        placement = protect
       } else if (actor != null) {
         r.actor = true
-        r.priority = Math.max(r.priority, actor)
+        placement = actor
       } else {
         const band = regions.bands[region]
         if (band === 'distant') r.distant = true
-        if (band !== 'dormant' && band !== 'distant') r.priority = Math.max(r.priority, band ? prepare : protect)
+        placement = band === 'dormant' || band === 'distant' ? cold : band ? prepare : protect
+      }
+      r.priority = Math.max(r.priority, placement)
+      // Score eligible placements, not just the first owner of a shared
+      // geometry. Reuse existing bounds; never build new ones on a scan.
+      if (placement === prepare && r.priority === prepare && !r.state.uploaded && r.state.releases && !r.state.borrowed) {
+        const center = geometry.boundingSphere?.center
+        if (center) point.copy(center).applyMatrix4(obj.matrixWorld)
+        else point.setFromMatrixPosition(obj.matrixWorld)
+        point.applyMatrix4(inverse).normalize()
+        r.score = Math.max(r.score, route.score(point, region))
       }
     }
     const children = obj.children
@@ -145,12 +189,13 @@ export function createResidency(scene, memory, touch) {
     scanAt = now + interval
     camera = input.camera
     eye = input.position
-    trainTo = input.trainTo
+    trainTo = district(input.trainTo)
     inverse.copy(input.planet.matrixWorld).invert()
     cameraN.copy(camera.position).applyMatrix4(inverse).normalize()
     regions.update(eye, input.heading, input.speed, input.target, cameraN, trainTo, input.sailing, input.overview)
     // Avoid interrupting the iris, an active photo, or the orbit detail swap.
     if (input.lock || input.overview) { worstFrame = 0; resetTimers = true; return }
+    route.update(now, input, regions.look, resetTimers)
     stats.scans++
     stats.trackedBytes = stats.uploadedBytes = 0
     visit(scene, null, null, true)
@@ -165,8 +210,7 @@ export function createResidency(scene, memory, touch) {
       if (state.borrowed) continue
       if (r.priority !== cold) {
         r.since = -1
-        if (r.priority === prepare && !state.uploaded && state.releases &&
-            slots.offer(geometry, policy.warm)) stats.queued++
+        if (policy.warm && r.priority === prepare && !state.uploaded && state.releases) candidates.push(r)
       } else if (state.uploaded) {
         if (r.since < 0) r.since = now
         if (now - r.since < policy.retain * (r.distant ? 2 : 1) || retired >= policy.retire) continue
@@ -182,6 +226,20 @@ export function createResidency(scene, memory, touch) {
         if (r.actor) stats.actorReleases++
       }
     }
+    // Only after every visibility and ownership veto has been seen. A
+    // bounded selection keeps ties in scene order without sorting the world.
+    let remaining = pressure.high - stats.uploadedBytes
+    for (let i = 0; i < policy.warm && candidates.length; i++) {
+      let best = null
+      for (const r of candidates) {
+        if (r.score > (best?.score ?? -Infinity) && r.state.bytes <= remaining) best = r
+      }
+      if (!best || !slots.offer(best.geometry, policy.warm)) break
+      best.score = -Infinity
+      remaining -= best.state.bytes
+      stats.queued++
+    }
+    candidates.length = 0
     resetTimers = false
     live.length = 0
   }

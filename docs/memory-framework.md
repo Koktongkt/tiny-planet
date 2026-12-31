@@ -169,6 +169,31 @@ there is headroom, prepare previously released attributes ahead of a visit.
 Slow frames or pressure pause this optional work. Repeated trips can trade
 lower retained memory for additional uploads. Check frame pacing on hardware.
 
+### Travel and vegetation
+
+The [residency queue](../src/memory/residency.js) ranks previously released
+geometry by placement along the route and any tap destination. The next
+rail stop has priority among eligible regions. The lake stop maps to lakeside.
+Use movement between scans because the seated player's stride is zero.
+Ignore large jumps, long gaps and suspended motion. Keep visibility, alias
+checks and first draws independent of prediction. Each scan still offers
+at most one upload on touch or four on desktop. Reserve their combined size
+within the existing pressure threshold. Keep unscoped assets protected.
+
+The [forest pass](../src/world/forestVisibility.js) rejects a whole batch
+only when its padded bounds miss the camera. Retain individual tests for
+intersecting batches. Reuse results only for identical viewing transforms,
+core radius and compatible detail state. Rebuild shared medium draws every
+pass. The [instance writer](../src/world/vegetationUpdates.js) keeps one
+range of changed components, including pending swaps and tree leans.
+Every writer sharing an attribute must include its changed slots until
+Three consumes the range. Keep shadow casters, close ink and wind unchanged.
+
+Run `node --test tests/unit/{approach,residency,forest-reuse,forest-visibility,vegetation-updates}.test.mjs`.
+Check turns, travel, pressure, forest re-entry, leaning trees and
+[water rendering](water-interactions.md#water-rendering). Compare actual WebGL
+updates separately from queue selection when the policy pauses uploads.
+
 ## Startup sequence
 
 The [inline title](../src/title/boot.js) shows the [styled sky and real progress](../src/title/title.css)

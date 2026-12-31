@@ -26,5 +26,5 @@ export function createPressure(touch) {
     policy.retire = policy.constrained ? (touch ? 12 : 18) : (touch ? 8 : 14)
     return policy
   }
-  return { policy, sample }
+  return { policy, sample, high }
 }
