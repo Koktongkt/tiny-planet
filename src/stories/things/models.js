@@ -81,7 +81,7 @@ export function hookCup(k) {
 }
 /** a jar of marmalade. She tells everybody exactly what it is. */
 export function marmalade(k) {
-  k.pill([.02, .036], [0, .019, 0], '#f0953a', { bevel: .28 }); k.pill([.0205, .008], [0, .034, 0], '#f7e3c0', { out: false, bevel: .4 }); k.puff([.046, .011, .046], [0, .042, 0], '#fff3df', { bulge: .4 })
+  k.pill([.02, .036], [0, .019, 0], '#f0953a', { bevel: .28 }); k.pill([.0205, .008], [0, .034, 0], '#f7e3c0', { out: false, bevel: .4 }); k.pill([.0245, .009], [0, .0425, 0], '#fff3df', { bevel: .45, taper: .16 })
   k.ring(.0185, .0024, [0, .0375, 0], '#d9655b', { rot: [PI / 2, 0, 0], out: false }); k.box([.024, .015, .002], [0, .018, .0205], '#fffaf0', { r: .001, out: false }); k.box([.015, .0018, .001], [0, .02, .022], '#7a5a48', { r: .0004, out: false }); k.box([.01, .0018, .001], [0, .016, .022], '#7a5a48', { r: .0004, out: false })
 }
 /** the tea she named, chalked on a slate: a sun in a doorway, a letter, or snow at a window */

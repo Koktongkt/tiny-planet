@@ -26,7 +26,7 @@ export const candle = () => compose(k => {
 /** Daikichi's cart, in its own units: the hat on its corner post, and the new bowl on a slate at the end of the counter */
 export const onStall = () => compose(k => {
   k.stick([.006, .04], [-.304, .585, .245], '#8a5f3f', { rot: [Math.PI / 2, 0, 0], out: false })
-  k.within(at(-.304, .578, .262, 1.05, .1, .62, .3), () => sailorHat(k)); k.within(at(-.29, .339, .345, .84, .22, -.14), () => bowlSlate(k))
+  k.within(at(-.304, .592, .262, 1.2, .35, .3, .16), () => sailorHat(k)); k.within(at(-.29, .339, .345, .84, .22, -.14), () => bowlSlate(k))
 })
 /** Shizuka's front, in its own units: her cup on its hook, the tea she named, and a jar of marmalade on the table */
 export const onTea = tea => compose(k => {

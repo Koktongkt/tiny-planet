@@ -2,3 +2,4 @@
 .pk.visit{--pk-page:#e4f3fb;--pk-on:#bfe2f3;--pc-w:460px;--pc-soft:#fff}
 .visit .pp-face{flex:none;width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background-color:#cfe6f2;color:#4b7d97;font-size:24px;font-weight:600}
 .visit .pc-row{min-height:66px}
+.pk.visit .pc-row>.pp-face{flex:none;width:52px;height:52px}
