@@ -1,5 +1,4 @@
-/* Time together: lessons, shared meals and requests, on a small Cloud pocket card */
-.pk.visit{--pk-page:#e4f3fb;--pk-on:#bfe2f3;--pc-w:520px;--pc-soft:#fff}
+/* Eating together, a lesson or a favour: a small Cloud pocket card, opened from the round buttons beside the talk box */
+.pk.visit{--pk-page:#e4f3fb;--pk-on:#bfe2f3;--pc-w:460px;--pc-soft:#fff}
 .visit .pp-face{flex:none;width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background-color:#cfe6f2;color:#4b7d97;font-size:24px;font-weight:600}
-.visit .pc-body{min-height:300px}
 .visit .pc-row{min-height:66px}

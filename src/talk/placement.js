@@ -1,29 +1,34 @@
-// Place the conversation in screen-space above the same anchor as the action prompt.
-// If the card would cover the speaker's head, try beside them, then a quiet undocked
-// position. The bottom fallback reserves room for the hotbar or touch action pad.
+// Where the talk box goes (docs/characters/village-talk.md, "The box"). Pure: screen pixels in, screen pixels out.
 import { placeBubble } from '../game/prompt/logic.js'
 
-export function placeDialogue(pt, size, box, { touch = false } = {}) {
+const MARGIN = 12, GAP = 12
+const FACE = 24 // the face stands this far above the box
+const HOTBAR = 100 // and the item bar takes this much at the bottom
+const HEAD = 96 // from the box's top to the height of their head
+const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b))
+
+/** On a computer: beside the two people and over neither. `pt` is the neighbour's head and `her` the player's (x, y in
+ *  pixels, `behind` the camera), `clear` how much room to leave beside a head, `side` where the box stood a moment ago.
+ *  -> { left, top, tail, side }: the side its tail is on ('none' when it would point at nobody). */
+export function placeDialogue(pt, size, box, { her, clear = 48, side } = {}) {
   const { w, h } = size, { bw, bh } = box
-  const margin = 12, gap = 12
-  const top = touch ? Math.min(64, Math.max(margin, h - bh - margin)) : margin
-  const bottom = Math.max(top, h - bh - margin)
-  const clamp = (v, a, b) => Math.min(Math.max(v, a), Math.max(a, b))
-  const onScreen = !pt.behind && pt.x >= 0 && pt.x <= w && pt.y >= 0 && pt.y <= h
-  if (onScreen && pt.y - bh - gap >= top) {
-    const p = placeBubble({ ...pt, y: pt.y - gap }, size, box, margin)
-    return { ...p, side: 'down' }
+  const top = MARGIN + FACE, floor = h - HOTBAR - bh < top ? h - MARGIN - bh : h - HOTBAR - bh
+  const seen = p => p && !p.behind && p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h
+  if (seen(pt)) {
+    const both = seen(her) ? [pt, her] : [pt], xs = both.map(p => p.x)
+    const right = Math.max(...xs) + clear, left = Math.min(...xs) - clear - bw
+    const room = { left: right + bw <= w - MARGIN, right: left >= MARGIN } // by the side the tail would be on
+    const near = seen(her) && her.x > pt.x ? 'right' : 'left', other = near === 'left' ? 'right' : 'left'
+    const on = [side, near, other].find(s => room[s])
+    if (on) {
+      const y = clamp(pt.y - HEAD, top, floor)
+      return { left: on === 'left' ? right : left, top: y, tail: clamp(pt.y - y, 16, bh - 16), side: on }
+    }
+    const head = Math.min(...both.map(p => p.y))
+    if (head - GAP - bh >= top) return { ...placeBubble({ ...pt, y: head - GAP }, size, box, MARGIN), side: 'down' }
   }
-  if (onScreen) {
-    const y = clamp(pt.y - bh / 2, top, bottom)
-    // Leave space around the head, even if the camera points towards the edge.
-    const clearance = 32
-    const right = pt.x + clearance, left = pt.x - clearance - bw
-    const tail = clamp(pt.y - y, 16, bh - 16)
-    if (right + bw <= w - margin) return { left: right, top: y, tail, side: 'left' }
-    if (left >= margin) return { left, top: y, tail, side: 'right' }
-  }
-  const reserve = touch ? (h < 500 ? 175 : 205) : 100
-  const dockTop = clamp(h - reserve - bh, top, bottom)
-  return { left: clamp(w / 2 - bw / 2, margin, w - margin - bw), top: dockTop, tail: bw / 2, side: 'none' }
+  return { left: clamp(w / 2 - bw / 2, MARGIN, w - MARGIN - bw), top: Math.max(top, floor), tail: bw / 2, side: 'none' }
 }
+
+/** On touch the box lies along the bottom (talk.css): across an upright screen, or in the corner away from the neighbour. */
+export const dockDialogue = (pt, { w, h }) => h >= 500 || h > w ? 'low' : !pt.behind && pt.x > w / 2 ? 'left' : 'right'

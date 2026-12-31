@@ -150,9 +150,9 @@ export function TouchPad() {
   const [mode, setMode] = useState(padMode)
   useEffect(() => { const paint = () => setMode(padMode()); paint(); const a = subscribeView(paint), b = subscribeStick(paint); return () => { a(); b() } }, [])
   if (!TOUCH) return null
-  const walk = mode.startsWith('follow'), talk = mode.endsWith(':talk')
+  const walk = mode === 'follow' // not while she talks either
   return <div className={'tp-pad' + (idle ? ' tp-idle' : '')}>
-    {walk && !talk && <Stick />}
+    {walk && <Stick />}
     <div className="tp-acts">
       {walk && <Btn cls="tp-jump" label="Jump" icon={<Glyph id="jump" />} onPress={() => tapKey(' ', 'Space')} />}
       {walk && <ActBtn cls="tp-act" label="Action" aria="Gather, talk or use" icon={<Glyph id="hand" />} onPress={() => tapKey('e', 'KeyE')} />}

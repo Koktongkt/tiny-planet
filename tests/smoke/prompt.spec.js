@@ -133,7 +133,7 @@ test('villagers: Talk to and Give a gift share one bubble, one bubble at a time'
   await expect(dialog).toHaveClass(/g-glass/)
   await expect(dialog.locator('.tk-progress')).toHaveAttribute('aria-label', /^Page 1 of /)
   await expect(dialog.locator('.tk-identity b')).toHaveText(name)
-  await expect(dialog.getByRole('button', { name: 'Give a gift' })).toBeVisible()
+  await expect(tb.locator('.tk-things').getByRole('button', { name: 'Give a gift' })).toBeVisible({ timeout: 20_000 }) // outside the box, which holds only talk
   const box = await dialog.boundingBox()
   expect(box.width).toBeLessThanOrEqual(380)
   expect(box.x).toBeGreaterThanOrEqual(0)

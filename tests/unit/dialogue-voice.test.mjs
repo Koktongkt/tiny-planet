@@ -202,3 +202,14 @@ test('a desk cue requires the visible museum curator and expires on dismissal du
   await load.promise
   assert.deepEqual(plays,[])
 })
+
+test('coming back to a line she has heard is quiet, and the next page speaks',()=>{
+  const {T,who,plays,tick} = session()
+  tick(0);tick(.1)
+  const {lines} = T, said = plays.length
+  T.open=null;T.lines=null;tick(1)
+  Object.assign(T,{open:who,lines,page:0,whole:0});tick(3);tick(3.1);tick(3.5)
+  assert.equal(plays.length,said)
+  T.page=1;T.whole=-1;tick(5);tick(5.1)
+  assert.equal(plays.length,said+1)
+})

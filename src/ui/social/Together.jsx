@@ -1,28 +1,19 @@
+// One card from the round buttons beside the talk box: a dish to share, a lesson, or the note they put on the board.
+// G.ui.visit = {actor, day, page: 'meal' | 'learn' | 'favour'}. The talk waits behind it (src/talk/aside.js).
 import React,{useEffect,useState} from 'react'
-import {G,emit,toast} from '../../game/store.js'
+import {G,emit} from '../../game/store.js'
 import {GAME} from '../../game/World.jsx'
 import {PROFILES} from '../../talk/profiles.js'
 import {TALK,talkActor} from '../../talk/state.js'
 import {SB} from '../../systems/live.js'
-import {nearby,options,shareMeal,finishOuting} from '../../systems/social.js'
-import {castSite} from '../../game/castSites.js'
-import {ZONES,R} from '../../world.js'
-import {planetRef} from '../../common.jsx'
-import {lake} from '../../world/lakeRide.js'
-import {lookoutSeatN} from '../../world/peakLayout.js'
+import {lessonStep,nearby,options,shareMeal} from '../../systems/social.js'
 import {name} from '../bag/inventory.js'
+import {please} from '../gifts/thanks.js'
+import {picnicAt} from './place.js'
 import Visit from './Visit.jsx'
 
-function bank(P,npc){
-  if(!P||P.rowing||P.sailing||!G.s.tools.rod||!['angler','fisherman'].includes(npc))return
-  for(const i of [0,1,-1,2,-2,3,-3,4]){
-    const sp=castSite({...P,fwd:P.fwd.clone().applyAxisAngle(P.n,i*Math.PI/4)},planetRef.current)
-    if(sp&&(npc==='angler'?sp.zone==='lake':['harbour','coast','rocks'].includes(sp.zone)))return sp
-  }
-}
-const picnicAt=P=>!!(G.s.inv.blanket&&P&&(P.n.angleTo(lake)<ZONES.lake.r+.105||P.n.angleTo(lookoutSeatN)*R<1.25))
 export default function Together({visit}){
-  const {actor,day}=visit,npc=actor.key,person=PROFILES[npc].name
+  const {actor,day,page}=visit,npc=actor.key,person=PROFILES[npc].name
   const valid=()=>G.ui.visit===visit&&G.ui.panel==='together'&&G.s.day===day&&talkActor(npc)===actor&&nearby(actor,GAME.P)
   const [busy,setBusy]=useState(()=>!valid())
   function close(){
@@ -36,7 +27,7 @@ export default function Together({visit}){
     actor.w.talking=true
     let held=true
     function release(){
-      if(held&&TALK.open!==actor&&G.ui.fish?.companion?.actor!==actor)actor.w.talking=false
+      if(held&&TALK.open!==actor&&TALK.aside?.npc!==actor)actor.w.talking=false
       held=false
     }
     const timer=setInterval(()=>{if(!valid()){release();setBusy(true);clearInterval(timer)}},500)
@@ -47,7 +38,7 @@ export default function Together({visit}){
     const s=G.s,book=G.fieldBook,data=options(s,npc,person,book)
     let line
     if(kind==='give'){
-      if(!data.lessons.some(r=>!r.known&&!r.study&&r.held===id))return
+      if(!data.lessons.some(r=>r.held===id&&lessonStep(s,npc,r)==='give'))return
       const r=SB.giveGift(npc,id)
       if(!r)return
       close()
@@ -56,39 +47,21 @@ export default function Together({visit}){
       return
     }
     if(kind==='study'){
-      const r=data.lessons.find(row=>row.id===id&&!row.known&&row.study)
-      if(!r||!(s.inv[r.study]>0||s.museum.donated[r.study]!=null))return
+      const r=data.lessons.find(row=>row.id===id)
+      if(!r||lessonStep(s,npc,r)!=='study')return
       book.study(r.study)
       line='Take this sketch of the '+r.name.toLowerCase()+'. You can make one of your own now.'
     }
     if(kind==='meal'&&shareMeal(s,npc,id,book)){
       const label=name(id).toLowerCase()
       line=picnicAt(GAME.P)?'There’s room for both of us on this blanket. I’ll split the '+label+'.':'Shall we split the '+label+'? I saved you the first taste.'
-      if(actor.st)actor.st.gift=true
-    }
-    if(kind==='fish'&&!data.fished){
-      const sp=bank(GAME.P,npc)
-      if(!sp)return
-      let active=true
-      sp.companion={
-        actor,
-        join(){active=true;actor.w.talking=true},
-        land(id){
-          if(active&&day===G.s.day&&talkActor(npc)===actor&&nearby(actor,GAME.P)&&finishOuting(s,npc,id))
-            toast(person+' · A catch together!','heart')
-        },
-        leave(){if(active){active=false;actor.w.talking=false}}
-      }
-      close()
-      GAME.actions.act(sp)
-      if(G.ui.fish?.companion===sp.companion)actor.w.talking=true
-      return
+      please(actor)
     }
     const request=data.requests.find(e=>e.id===id)
     if(kind==='accept'&&request&&!request.accepted){SB.acceptErrand(id);return}
     if(kind==='deliver'&&request?.ready&&SB.deliverErrand(id))line='That’s everything I needed. Thank you for coming by!'
     if(line){close();window.__sbSay?.(npc,{line})}
   }
-  return <Visit s={G.s} book={G.fieldBook} npc={npc} person={person} close={close} act={act}
-    busy={busy} canFish={!!bank(GAME.P,npc)} picnic={picnicAt(GAME.P)}/>
+  return <Visit s={G.s} book={G.fieldBook} npc={npc} person={person} page={page} close={close} act={act}
+    busy={busy} picnic={picnicAt(GAME.P)}/>
 }
