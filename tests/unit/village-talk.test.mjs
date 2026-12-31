@@ -11,6 +11,7 @@ import { delivery } from '../../src/audio/conversation.js'
 
 const now = { day: 10, period: 'day', weather: 'clear', stage: 'sell', hearts: 0 }
 const list = x => Array.isArray(x) ? x : [x]
+import { cards, files as stored } from '../../src/stories/index.js'
 const all = await Promise.all(Object.entries(files).map(async ([key, load]) => [key, (await load()).default]))
 
 test('a chat only starts when what it says is true', () => {
@@ -20,6 +21,12 @@ test('a chat only starts when what it says is true', () => {
   assert.ok(!fits({ id: 'a', hearts: 2 }, now, {}))
   assert.ok(fits({ id: 'a', hearts: 2 }, { ...now, hearts: 2.5 }, {}))
   assert.ok(!fits({ id: 'a' }, now, { a: [10, 0] }), 'not twice on one day')
+})
+
+test('a story takes some talk away and brings some', () => {
+  const ctx = ch => ({ ...now, stories: ch === undefined ? {} : { taste: { ch } } })
+  const old = { id: 'a', until: 'taste' }, late = { id: 'b', until: ['taste', 3] }, brought = { id: 'c', since: ['taste', 4] }
+  assert.deepEqual([undefined, 0, 3, 4].map(ch => [old, late, brought].filter(c => fits(c, ctx(ch), {})).map(c => c.id).join('')), ['ab', 'b', '', 'c'])
 })
 
 test('a callback follows the reply she gave, on a later day, once', () => {
@@ -127,6 +134,7 @@ test('every file is listed and belongs to a villager', () => {
   for (const [key] of all) assert.ok(PROFILES[key], key)
 })
 
+const stories = await Promise.all(cards.map(async c => ({ id: c.id, chapters: (await stored[c.id]()).default.chapters.length })))
 const PERIODS = ['morning', 'day', 'evening', 'night'], SKIES = ['clear', 'breezy', 'cloudy', 'drizzle', 'rain']
 for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole and can be reached`, () => {
   const ids = new Set(chats.map(c => c.id)), lines = []
@@ -138,6 +146,7 @@ for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole
     assert.ok(c.replies || list(c.say).length >= 2, `${c.id} is more than a remark`)
     for (const p of list(c.period || [])) assert.ok(PERIODS.includes(p), p)
     for (const p of list(c.weather || [])) assert.ok(SKIES.includes(p), p)
+    for (const point of [c.until, c.since]) if (point) { const [id, chapters = 0] = list(point), story = stories.find(s => s.id === id); assert.ok(story, `${c.id}: ${id}`); assert.ok(chapters <= story.chapters, `${c.id}: ${id} has ${story.chapters} chapters`) }
     if (c.after) { const [id, reply] = list(c.after), first = chats.find(x => x.id === id); assert.ok(first, `${c.id} follows ${id}`); if (reply !== undefined) assert.ok(first.replies[reply]) }
   }
   assert.equal(new Set(lines).size, lines.length, 'no line is said in two chats')

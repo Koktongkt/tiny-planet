@@ -12,6 +12,7 @@ import { open } from './things/deeds.js'
 import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
 import Shelf from './Shelf.jsx'
+import Spoon, { inHall } from './Spoon.jsx'
 import Remains from './Remains.jsx'
 import Finds from './Finds.jsx'
 import { tick as tickScene } from './things/scenes.js'
@@ -107,6 +108,13 @@ function Indoors() {
   return room && createPortal(<><Shelf /><Shawl /></>, room)
 }
 
+/** and into the museum's hall, while she is in it */
+function Hall() {
+  const [hall, set] = useState(null)
+  useFrame(() => { const m = window.__museum, now = m?.inside && inHall() ? m.obj : null; if (now !== hall) set(now) })
+  return hall && createPortal(<Spoon />, hall)
+}
+
 /** the talk at a door, the walk with the jar, and the guests who sit a little longer because she is coming to pour */
 function Scenes() {
   const clock = useRef(0), kept = useRef([])
@@ -120,4 +128,4 @@ function Scenes() {
   return null
 }
 
-export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Scenes /><Indoors /></> }
+export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Scenes /><Indoors /><Hall /></> }

@@ -60,4 +60,6 @@ export default [
     { act: 'Hold your breath', back: ['soft: …Okay. You can do one breath. A little one.'] },
     { you: 'Who lives in it?', back: ['The acorn. He’s the king. He falls off a lot.'] }] },
   { id: 'friend', doing: 'friend', say: ['soft: Don’t move. There’s somebody on my hat.', 'He thinks I’m a tree.', 'soft: …I’m being such a good tree.'] },
+  // since Natsu knows who is holding whose hand (stories/natsu.js)
+  { id: 'tight', since: ['dark-bit', 4], say: ['Natsu’s only a BIT scared now. So I only hold a bit tight.', 'soft: There’s seven moons on the path. I did all the good nights.'] },
 ]

@@ -35,6 +35,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | `doing` | Only while they do this [small thing](village-moments.md) (`tray`, `knit`). It goes ahead of everything else, and chats with a `stage` wait until it is over |
 | `hearts` | Only for a friend this close |
 | `until` | Everyday talk that a [story](village-stories.md) overtakes: `'gloves'` once that story has begun, `['gloves', 3]` once three of its chapters are done |
+| `since` | The other way round: talk that a story brings. `['taste', 4]` waits until four of its chapters are done |
 | `after` | A callback, on a later day: the id it follows, or `[id, reply]` for one answer. It is said once each time that talk happened |
 
 ## Which one they start

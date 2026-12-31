@@ -1,11 +1,11 @@
 // Daikichi: big, warm, theatrical about soup. Everything is the best thing that ever happened.
 export default [
-  { id: 'missing', say: ['curious: Something’s missing from the pot. I’ve tasted it nine times. Help me think.'], replies: [
+  { id: 'missing', until: 'taste', say: ['curious: Something’s missing from the pot. I’ve tasted it nine times. Help me think.'], replies: [
     { you: 'Mushrooms', back: ['happy: Forest mushrooms! The brown ones. You’ve got a cook’s nose.'] },
     { you: 'More salt', back: ['surprise: Salt! Salt, I’m told! I put in salt before you were awake.'] },
     { you: 'Maybe nothing’s missing', back: ['…Nine spoons, and I never thought of that.', 'laugh: Maybe I just like tasting it.'] }],
     next: { say: ['My mother cooked by ear, you know. She’d listen to the pot, and say, “It’s ready to talk.”', 'curious: Go on, put your ear there. What do you hear?'], replies: [ { you: 'Bubbles', back: ['laugh: Small ones or big ones? Small ones are gossip. Big ones mean run.'] }, { act: 'Listen to the pot', back: ['soft: …You heard it, didn’t you? You’ve got the same face she had.'] }] } },
-  { id: 'mushroom-pot', after: ['missing', 0], say: ['happy: Mushrooms! You were right! I had to hide the last bowl from myself.'], replies: [
+  { id: 'mushroom-pot', until: 'taste', after: ['missing', 0], say: ['happy: Mushrooms! You were right! I had to hide the last bowl from myself.'], replies: [
     { you: 'Did you find it?', back: ['laugh: I’m a very good hider and a better looker.'] },
     { you: 'Name it after me', back: ['Already did. On the board it just says “the good one”.'] }] },
   { id: 'spoon', say: ['See this ladle? Fourteen years. The handle’s newer. And the bowl’s newer.'], replies: [
@@ -71,4 +71,8 @@ export default [
       { you: 'Write down what you did', back: ['laugh: I did, last time! It says “like yesterday, but happier”.'] },
       { you: 'Then we should celebrate', back: ['happy: This is me celebrating! This is as celebrating as I get with soup in my hands!'] }] },
     { act: 'Dance along', back: ['laugh: Left! No, my left! Mind the broth!'] }] },
+  // since the soup was finished (stories/daikichi.js)
+  { id: 'harbour-bowl', since: ['taste', 4], say: ['happy: Do you know what they ask for now? They don’t even say the name. They just point at the sea.'], replies: [
+    { you: 'Can you still taste it?', back: ['laugh: Every morning. And every morning I say, “Oh, there you are.” Out loud. Kiko’s stopped asking.'] },
+    { act: 'Look at the hat', back: ['soft: I put it on when nobody’s about. It fits better than it used to. Or I do.'] }] },
 ]

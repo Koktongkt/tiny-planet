@@ -63,4 +63,9 @@ export default [
     { you: 'I saw nothing', back: ['happy: Good. And you’ll go on seeing it, and clap on the second beat.'] },
     { you: 'What about your knees?', back: ['laugh: What knees? I left them on the porch with the shopping!'] },
     { act: 'Join in', back: ['laugh: Heel, toe, and mind the cane! Oh, you’re terrible. Don’t stop.'] }] },
+  // since she found out who is in (stories/ume.js)
+  { id: 'lamp-for', since: ['moths', 4], period: ['evening', 'night'], say: ['The lamp isn’t for the cat, dear. There’s no cat. It’s for the lodgers.', 'laugh: I’ve started saying good night to the floor. Natsu saw me. She didn’t say a word. Well brought up, that child.'] },
+  { id: 'next-wonder', since: ['moths', 4], say: ['curious: I’ve got a new one. When the wind’s finished with a thing, where does it put it down?'], replies: [
+    { you: 'Suzu would know', back: ['happy: That’s what I thought. I’ll send her a note. She’ll want it in writing.'] },
+    { you: 'I’ll keep an eye out', back: ['You do that. There’s no hurry. Well. There’s SOME hurry.'] }] },
 ]

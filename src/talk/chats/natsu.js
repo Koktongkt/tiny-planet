@@ -8,15 +8,15 @@ export default [
   { id: 'cloud', after: 'counting', say: ['Did I tell you I looked at a cloud the other day? It was shaped like a sandwich.'], replies: [
     { you: 'What sort?', back: ['laugh: Egg. You could tell by how it sat.'] },
     { you: 'You should have more clouds', back: ['soft: That’s what I think. One a day, like an apple.'] }] },
-  { id: 'story-gap', say: ['I’m making up a story for bedtime, and I’m stuck. There’s a mole. It’s dark. Then what?'], replies: [
+  { id: 'story-gap', until: 'dark-bit', say: ['I’m making up a story for bedtime, and I’m stuck. There’s a mole. It’s dark. Then what?'], replies: [
     { you: 'It finds a lamp', back: ['happy: Ooh! And it doesn’t know what it is! It thinks it caught a piece of day!'] },
     { you: 'It hears music', back: ['curious: Under the ground? …It’s the roots. It’s the roots humming. That’s so good.'] },
     { you: 'It goes to sleep', back: ['laugh: That’s what I want to happen! To Momo! It never does!'] }],
     next: { say: ['He won’t let me end them, you know. He says “and then?” until I fall asleep first.', 'So nobody’s ever heard the end of any of my stories. Not even me.'] } },
-  { id: 'mole-lamp', after: ['story-gap', 0], say: ['happy: I told him the mole one, with your lamp! He made me do it four times.'], replies: [
+  { id: 'mole-lamp', until: 'dark-bit', after: ['story-gap', 0], say: ['happy: I told him the mole one, with your lamp! He made me do it four times.'], replies: [
     { you: 'What happened next?', back: ['The mole gives the lamp a blanket, so it can sleep. That was Momo’s bit. It’s the best bit.'] },
     { you: 'Four times?', back: ['And I had to do the mole’s voice. I haven’t got a mole’s voice left.'] }] },
-  { id: 'mole-music', after: ['story-gap', 1], say: ['I told him about the roots humming. Now he lies on the floor with his ear down. Everywhere.'], replies: [
+  { id: 'mole-music', until: 'dark-bit', after: ['story-gap', 1], say: ['I told him about the roots humming. Now he lies on the floor with his ear down. Everywhere.'], replies: [
     { you: 'Does he hear it?', back: ['soft: He says he does. So I lay down too. And I don’t know… maybe.'] },
     { you: 'Sorry!', back: ['laugh: No, it’s great. He’s never been so easy to find.'] }] },
   { id: 'pockets', say: ['Left pocket’s his. Acorns, string, and half a biscuit he’s saving.', 'Right pocket’s mine. It’s got a hanky in it. For him.', 'laugh: So they’re both his, really. I never noticed till I said it.'] },
@@ -45,7 +45,7 @@ export default [
     { you: 'It looks sleepy', back: ['happy: That’s because it’s been holding everything up all day. I know how it feels.'] },
     { act: 'Wave at the tree', back: ['laugh: Now you’ve got to do it every night. That’s how it starts.'] }] },
   { id: 'wet-porch', weather: ['rain', 'drizzle'], say: ['We’re having a race. That drop’s his, and this one’s mine.', 'His stopped to make friends with another drop. Then they were too fat, and they won.', 'laugh: I’m not even cross. It was a really good race.'] },
-  { id: 'dark', hearts: 2, say: ['soft: Can I tell you something? I don’t like the dark bit between the houses.'], replies: [
+  { id: 'dark', until: 'dark-bit', hearts: 2, say: ['soft: Can I tell you something? I don’t like the dark bit between the houses.'], replies: [
     { you: 'What do you do?', back: ['I hold Momo’s hand, and I say, “Don’t be scared.” And then it’s sort of true.'] },
     { you: 'I don’t like it either', back: ['surprise: But you’re big! …So it doesn’t go away? You just walk through it anyway?'] },
     { act: 'Hold out a hand', back: ['soft: …Thanks. It’s not even dark yet. I’m only practising.'] }],
@@ -62,4 +62,10 @@ export default [
   { id: 'twirl', doing: 'twirl', say: ['surprise: Ah! You weren’t supposed to see that!'], replies: [
     { you: 'It was lovely', back: ['happy: Really? It’s the dress. If you go fast enough, it turns into a flower.'] },
     { act: 'Do a twirl back', back: ['laugh: Ha! Now neither of us can tell!'] }] },
+  // since the walk with the jar (stories/natsu.js): the mole gets to the end now
+  { id: 'mole-end', since: ['dark-bit', 4], say: ['happy: The mole’s got a new one, and it’s got an END! He finds a door in the dark, and it’s only his own house, from the back.', 'And his sister says, “Where have you BEEN?” And he says, “Round.” The end.'], replies: [
+    { you: 'That’s a good end', back: ['happy: I know! I did three ends last week. You just stop when everybody’s home.'] },
+    { you: 'What was he looking for?', back: ['His other shoe. It’s always the other shoe.'] }] },
+  { id: 'mole-star', since: ['dark-bit', 4], after: 'mole-end', say: ['I did one where a star’s fallen down a hole. The mole digs it out, and it says thank you, and goes up again.', 'soft: Momo said, “And then?” And I said, “And then it was morning.” And he was asleep!'] },
+  { id: 'seven-jars', since: ['dark-bit', 4], period: ['evening', 'night'], say: ['Thirty-one steps. I still count. Only now there’s seven jars, so I get to say hello to them.', 'laugh: Momo says good night to every single one. It takes AGES.'] },
 ]

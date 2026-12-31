@@ -4,6 +4,7 @@ import { G, add, emit } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
 import { blip } from '../act.js'
 import { Card } from '../ui/pocket/Card.jsx'
+import '../ui/social/visit.css'
 import { Art, Face } from '../ui/pocket/parts.jsx'
 import { buy, shelf } from './things/after.js'
 

@@ -101,8 +101,15 @@ export function snail(k) { k.ball([.024, .007, .009], [0, .006, 0], '#e8cfa4'); 
 export function beetle(k) { k.ball([.011, .017, .008], [0, .02, 0], '#4f7f6a'); k.box([.0012, .026, .002], [0, .021, .0078], '#35584b', { r: .0004, out: false }); k.ball([.007, .006, .006], [0, .0385, .001], '#4a3a35', { lo }); for (const s of [-1, 1]) { k.stick([.001, .011], [s * .005, .047, .002], '#4a3a35', { rot: [0, 0, -s * .5], out: false }); for (const y of [.012, .02, .028]) k.stick([.0012, .012], [s * .012, y, .001], '#4a3a35', { rot: [0, 0, s * 1.1], out: false }) } }
 /** forty-one acorns, in rows: nine, nine, eight, eight, seven */
 export function acorns(k) { [9, 9, 8, 8, 7].forEach((n, r) => { for (let i = 0; i < n; i++) { const x = (i - 4) * .0148 + (r % 2) * .003, z = (r - 2) * .0165, w = Math.sin(i * 7.3 + r * 3.1); k.ball([.0056, .0078, .0056], [x, .008, z], '#c98d50', { lo: [8, 6], rot: [w * .16, 0, w * .12] }); k.ball([.0062, .0036, .0062], [x + w * .001, .0145, z], '#8a5c38', { out: false, lo: [8, 6], rot: [w * .16, 0, w * .12] }) } }) }
-/** a moth at rest: wings shut like a folded shawl. It faces up +y, its back to +z; about .03 long. */
-export function mothAtRest(k, c = '#e6d3b1', mark = '#a9835c') { for (const s of [-1, 1]) { k.ball([.0085, .0145, .0022], [s * .0052, .0125, .001], c, { rot: [0, s * .45, s * .3], lo }); k.ball([.0024, .0028, .001], [s * .0072, .0115, .0036], mark, { out: false, lo: [8, 6], rot: [0, s * .45, 0] }) } k.ball([.0032, .0075, .0034], [0, .0205, .0026], mark, { out: false, lo: [8, 6] }) }
+/** a moth at rest: its wings hang shut from the shoulders like a folded shawl. Its head is at +y, its back to +z; about .036 long. */
+export function mothAtRest(k, c = '#e6d3b1', mark = '#a9835c') {
+  for (const s of [-1, 1]) {
+    k.cone([.0125, .029], [s * .0062, .0145, 0], c, { n: 3, rot: [0, 0, s * .2], scale: [.0125, .029, .0026] })
+    k.box([.0135, .0022, .0016], [s * .0078, .0052, .0022], mark, { r: .0006, rot: [0, 0, s * .2], out: false }); k.ball([.0019, .0019, .0008], [s * .0068, .0118, .0024], mark, { out: false, lo: [8, 6] })
+    k.stick([.0007, .0095], [s * .0042, .0375, .001], '#4a3a35', { rot: [0, 0, -s * .75], out: false })
+  }
+  k.ball([.0052, .0044, .0036], [0, .0285, .0014], '#fff6e2', { lo }); k.ball([.0032, .003, .003], [0, .0332, .0016], mark, { out: false, lo: [8, 6] })
+}
 /** a leaf big enough to sleep under, lying down: its stalk is at 0 and it reaches along +z, about .26 long */
 export function bigLeaf(k) {
   k.ball([.115, .014, .125], [0, .022, .14], '#7fa84f', { rot: [.05, 0, 0] }); for (const s of [-1, 1]) k.ball([.05, .012, .05], [s * .052, .022, .035], '#7fa84f', { out: false })

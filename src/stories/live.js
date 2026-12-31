@@ -9,7 +9,7 @@ import { TALK, dailySkyKind, periodAt, talkActor, weatherFor } from '../talk/sta
 import { isRainDay, rainWindow } from '../systems/weather.js'
 import { coastDay } from '../npc/dayChoice.js'
 import { next } from './things/calendar.js'
-import { forecast } from './things/after.js'
+import { forecast, teaOnBoard } from './things/after.js'
 import { cards, files } from './index.js'
 import { answerStory, openStory } from './talk.js'
 import * as R from './rules.js'
@@ -84,6 +84,8 @@ TALK.stories = {
 }
 load()
 DAY_HOOKS.push(() => { load(); emit() })
+/** the tea she named, for the stool at the tea house (game/World.jsx) */
+G.teaOnBoard = () => teaOnBoard(S())
 /** Suzu on tomorrow's sky. She tested it, so it is always right. */
 function tomorrow(key) { const day = S().day + 1, rain = isRainDay(day); window.__sbSay?.(key, { line: forecast(rain ? 'rain' : dailySkyKind(day), (6 + rainWindow(day)[0]) % 24) }) }
 window.__stories = { tomorrow, cards, defs, waiting, deed, complete, told, load, R, spots }

@@ -45,6 +45,8 @@ export const SITES = {
   pour: { n: teaTable, at: teaTable, stand: teaService, place: 'Tea house', reach: .75, up: .42 },
   cup: { n: teaTable, at: teaTable, stand: teaService, place: 'Tea house', reach: .75, up: .42 },
 }
+/** the seven jars along the dark bit, from Natsu's door to Ume's. Each stands at the foot of something that is already solid. */
+export const JARS = [[3.39, 1], [3.32, .08], [3.03, -.09], [3.18, -.73], [2.73, -.67], [2.48, -1.23], [1.95, -1.84]].map(p => ({ n: woodAt(...p) }))
 /** the ground she stands on there, from the planet's middle */
 export const floorAt = n => R + height(n) + harbourLift(n) + keeperLift(n)
 for (const s of Object.values(SITES)) s.pos = s.n.clone().multiplyScalar(floorAt(s.n))

@@ -1,5 +1,6 @@
 // What a finished story leaves in the village. Pure rules and words (tests/unit/story-after.test.mjs): the loaf on her step,
-// letters from friends, Masaru's shelf of things that turned up, and Suzu's forecast. Drawn by Remains.jsx, opened by deeds.js.
+// letters from friends, Masaru's shelf of things that turned up, Suzu's forecast, Daikichi's bowl for a tired face, the tea she
+// named, the card in the museum and Granny Ume's gossip. Drawn by Remains.jsx, opened by deeds.js.
 const over = (s, id) => s.stories?.[id]?.done != null
 const taken = (s, k) => s.taken[k] ?? -99
 
@@ -49,3 +50,45 @@ export function forecast(kind, from) {
     clear: 'Tomorrow? Sun. All of it. The wind’s busy round the other side.',
   }[kind]
 }
+
+/** Daikichi hands her a bowl when she comes by worn out, once a day, before she has said a word */
+export const bowlToday = s => over(s, 'taste') && s.energy < 25 && taken(s, 'bowl') !== s.day
+export const BOWL = { energy: 30, said: 'Sit. Eat. Don’t say a word. I know that face.' }
+
+/** the tea she named for Shizuka, as it stands on the board, and what Shizuka says when she orders it */
+const TEAS = {
+  warm: { name: 'First Warm Day', said: 'One First Warm Day. Mind the draught. I’ve left the door open on purpose.' },
+  letter: { name: 'Letter Read Twice', said: 'One Letter Read Twice. Take your time over the second half.' },
+  snow: { name: 'Snow From Indoors', said: 'One Snow From Indoors. Sit a little closer, then.' },
+}
+export const teaOnBoard = s => over(s, 'marmalade') ? TEAS[s.stories.marmalade.set.tea] || TEAS.warm : null
+
+/** the card she wrote for the oldest spoon on the planet */
+const CARDS = {
+  roughly: ['“A spoon. Eight hundred years old, roughly.”', 'Somebody has underlined “roughly”. Twice, in two different pencils.'],
+  picnic: ['“Lost at a picnic. Found by a friend.”', 'There’s no footnote. There’s a very small gap where one would go.'],
+  ishi: ['“Ask Ishi.”', 'People do. He tells them about the wasp.'],
+}
+export const spoonCard = s => CARDS[s.stories?.duck?.set.card] || CARDS.roughly
+
+/** Granny Ume pays in gossip: once a day, one thing that a neighbour would love. `prefs`: systems/friendship.js PREFS */
+const untold = (s, key, prefs) => (prefs[key]?.love || []).find(id => !s.friends.list[key]?.seen?.[id])
+/** the neighbours she has met whom Ume still has something to tell about */
+const met = f => !!f && (f.metDay != null || f.hearts > 0)
+export const talkedAbout = (s, prefs) => Object.keys(prefs).filter(key => key !== 'old lady' && met(s.friends.list[key]) && untold(s, key, prefs))
+export const gossipToday = (s, prefs) => over(s, 'moths') && taken(s, 'gossip') !== s.day && talkedAbout(s, prefs).length > 0
+/** the item, once it is written in the journal, or null */
+export function gossip(s, key, prefs) {
+  const id = gossipToday(s, prefs) && talkedAbout(s, prefs).includes(key) && untold(s, key, prefs)
+  if (!id) return null
+  const f = s.friends.list[key]; f.seen = { ...f.seen, [id]: 'love' }; s.taken.gossip = s.day
+  return id
+}
+const WHISPERS = [
+  (who, it) => `${who}? Easy. ${it}. And you never heard it from me.`,
+  (who, it) => `${it}. I’ve seen ${who}’s face when it turns up. You’ll see it too.`,
+  (who, it) => `${it}, for ${who}. If anybody asks, the beans told you.`,
+  (who, it) => `Ah. ${who}. ${it}, dear. Don’t wrap it. It only makes people nervous.`,
+  (who, it) => `${it}. ${who} won’t ask for it. Nobody ever does ask. That’s what I’m for.`,
+]
+export const whisper = (s, who, it) => WHISPERS[s.day % WHISPERS.length](who, it)

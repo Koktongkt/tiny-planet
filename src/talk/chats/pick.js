@@ -14,9 +14,10 @@ export function line(text) {
   return who ? { ...said, who } : said
 }
 
-// Everyday talk that a story overtakes. 'gloves': once that story has begun. ['gloves', 3]: once three chapters are done.
-function told(until, stories) {
-  const [id, chapters] = list(until), entry = stories?.[id]
+// How far a story is: `until` is everyday talk that it overtakes, `since` is talk that it brings.
+// 'gloves': once that story has begun. ['gloves', 3]: once three chapters are done.
+function told(point, stories) {
+  const [id, chapters] = list(point), entry = stories?.[id]
   return !!entry && (chapters === undefined || entry.ch >= chapters)
 }
 export function fits(chat, ctx, memory) {
@@ -24,6 +25,7 @@ export function fits(chat, ctx, memory) {
   if (seen && seen[0] === ctx.day) return false
   if (chat.hearts > (ctx.hearts || 0)) return false
   if (chat.until && told(chat.until, ctx.stories)) return false
+  if (chat.since && !told(chat.since, ctx.stories)) return false
   // busy with a small thing of their own (npc/moments.js): what they say about their usual work can wait
   if (ctx.doing && chat.stage) return false
   for (const k of ['stage', 'doing', 'period', 'weather', 'recent']) if (chat[k] && !list(chat[k]).includes(ctx[k])) return false
