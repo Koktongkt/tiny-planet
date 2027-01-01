@@ -29,11 +29,12 @@ export const beachThings = [[fence, STATION, -.7, 1.42, .1, 1], [fence, STATION,
 export const castles = beachThings.filter(t => t.id === castle)
 // What she picks on the sand; a number is its place in the save, so add new ones at the end.
 const spots = list => list.map(([lon, dx, y, s = 1], i) => ({ i, ...onSand(['', lon, dx, y, i * 2.4, s * (.95 + .1 * Math.sin(i * 2.7))]) }))
+export const BEACH_SOUTH = -.45, BEACH_WEST = -2.45
 export const BEACH_PICKS = {
   beach_grass: spots([[STATION, -.1, 1], [STATION, 1.95, .42], [VILLAGE, -.5, .75], [VILLAGE, .75, .62], [FOREST, 0, 1.15], [FOREST, 1.15, .52]]),
   sea_holly: spots([[STATION, .1, .55], [STATION, 2.4, .18], [VILLAGE, -.3, 1.15], [VILLAGE, 1.55, .22], [FOREST, .35, .7], [FOREST, -.95, .4]]),
   // the sand dollar washes up at one of these each day
-  sand_dollar: spots([[STATION, -.95, .3], [STATION, .3, .2], [VILLAGE, -.9, .3], [VILLAGE, 1.2, .2], [FOREST, -.4, .3], [FOREST, 1.25, .22], [-.45, 0, .2], [-2.45, 0, .2]]),
+  sand_dollar: spots([[STATION, -.95, .3], [STATION, .3, .2], [VILLAGE, -.9, .3], [VILLAGE, 1.2, .2], [FOREST, -.4, .3], [FOREST, 1.25, .22], [BEACH_SOUTH, 0, .2], [BEACH_WEST, 0, .2]]),
 }
 const round = (list, r) => list.map(({ id, n, s }) => ({ n, r: r * s / R, what: id }))
 export const coastFinds = [...postLines.flat().map(({ n, r }) => ({ n, r, what: 'mooringPost' })),

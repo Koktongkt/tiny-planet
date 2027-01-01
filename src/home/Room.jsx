@@ -27,7 +27,7 @@ import { Prop } from '../props/Prop.jsx'
 import { PAD, CAM, onTap } from '../touch.jsx'
 import { SproutPin, PIN_ROOM } from './pin.jsx'
 import { moveIntent, screenYaw, turnStep, walkFactor, clampInYaw, ZMIN, zoomRef, cameraEase, zoomActive } from '../camInput.js'
-import { G, emit, toast } from '../game/store.js'
+import { G, emit, actionHint } from '../game/store.js'
 import { CAT } from '../pets/catState.js'
 import { BOOT, BootMark, bootStage, prioritizeExit } from '../boot.js'
 import { NPCS } from '../talk/state.js'
@@ -261,7 +261,7 @@ const gatePos = gateN.clone().multiplyScalar(R + height(gateN))
 function toggleGate() {
   if (HOME.inside || HOME.busy || actLocked()) return
   if (HOME.gateOpen && (gateHasBody(HOME.P?.n, PLAYER_RADIUS) || gateHasBody(HOME.dogN, DOG_RADIUS))) {
-    toast('Move clear of the gate before closing it.', 'leaf', 1800); return
+    actionHint('Keep the gate clear', 'door'); return
   }
   swingGate(HOME, G.s.stories?.['gate-letter']?.ch >= 2) // the new peg stops the squeak (stories/tanabe.js)
   emit()

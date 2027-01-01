@@ -29,10 +29,10 @@ const StageBWorld = lazy(() => import('../systems/World3D.jsx')) // Stage B gard
 import { useFrame, useThree } from '@react-three/fiber'
 import { R, height, place, around, seaDepth } from '../world.js'
 import { T, C, toon, glow, planetRef } from '../common.jsx'
-import { G, emit, subscribe, setPanel, add, markTaken, available, toast, count, take } from './store.js'
+import { G, emit, subscribe, setPanel, add, markTaken, available, actionHint, setNear, toast, count, take } from './store.js'
 import { watchReady } from '../signals.js'
 import { YARD } from '../home/yard.js'
-import { ITEMS, decorName } from './items.js'
+import { ITEMS } from './items.js'
 import { toolRack } from '../collections/gatherTools.js'
 import { repeatNearby } from '../collections/gatherMotion.js'
 import { satchelController } from '../collections/satchel.js'
@@ -243,7 +243,7 @@ export function GameWorld() {
   useEffect(()=>{
     if(!L||OLD_WORLD)return
     let active=true
-    const context={review,L,G,GAME,T,add,touch:TOUCH,toast,refs:refs.current,planetRef,camera,force}
+    const context={review,L,G,GAME,T,add,touch:TOUCH,refs:refs.current,planetRef,camera,force}
     import('../collections/fieldPass.js').then(({setup})=>{
       if(active){field.current=setup(context);force();emit()}
     },()=>{if(active)setLegacyProps(true)})
@@ -257,9 +257,9 @@ export function GameWorld() {
       if (nr.kind === 'bench') { // the Workshop; the old Recipe Book until it has loaded
         if (G.making) G.making.bench(); else { G.ui.atBench = true; setPanel('recipes') }
         return }
-      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); toast(`Picked up ${decorName(p.item)}`, p.item); emit(); force() } return }
+      if (nr.kind === 'decor') { const k = G.s.placed.findIndex(p => p.uid === nr.uid); if (k >= 0) { const [p] = G.s.placed.splice(k, 1); G.s.inv[p.item] = count(p.item) + 1; notePickup(G.s.hints, p.item, G.s.day); emit(); force() } return }
       const sp = nr.spot, need = NEEDS_TOOL[sp.item]
-      if (need && !G.s.tools[need]) { toast(`You need a ${ITEMS[need].name} for that.`, need); return }
+      if (need && !G.s.tools[need]) { actionHint(need === 'can' ? 'Need a watering can' : 'Need a ' + ITEMS[need].name.toLowerCase(), need); return }
       if (sp.item === 'fish') {
         if(G.ui.fish||!available(sp.id))return
         const p=GAME.P
@@ -276,7 +276,7 @@ export function GameWorld() {
       if (!sp) return false
       G.ui.fish = null
       // The rig already played the landing or miss before resolving this cast.
-      if (!ok) toast('It got away… try again!', 'fish')
+      if (!ok) toast('It got away', 'fish', 1600)
       else if (!sp.freeCast) markTaken(sp.id)
       emit()
       return true
@@ -288,7 +288,7 @@ export function GameWorld() {
         if(GAME.P.sailing||GAME.P.rowing)return
       }
       const stand = field.current ? field.current.destination(sp,GAME.P) : sp.stand
-      if (!stand) { toast('Try gathering from the other side.',sp.item); return }
+      if (!stand) { toast('Try the other side', sp.item); return }
       GAME.P.target = stand.clone()
       GAME.P.fieldStand = field.current && !field.current.before && !sp.water ? GAME.P.target : null
       G.autoAct = sp.id
@@ -344,7 +344,7 @@ export function GameWorld() {
         startAct('pick',{item,dur:action.duration,stow:action,sound:false})
       }catch(error){
         console.error(error)
-        toast('Could not gather this time. Please try again.',item)
+        toast('Couldn’t gather. Try again.', item)
       }finally{
         if(anim.current===pending){release();anim.current=null}
       }
@@ -445,7 +445,6 @@ export function GameWorld() {
       else if (lifted && distance < .85 && G.s.tools.can) {
         activity('pour',.78)
         add('water', 1, true)
-        toast('Filled your watering can. +1 Water', 'can')
         G.onActivity?.('gather')
       }
       const raising = bucket.phase === 'full'
@@ -453,7 +452,7 @@ export function GameWorld() {
         consider({kind:'ext', id:id+(raising?'-raise':'-lower'), icon:'water',
           verb:raising?'Raise':'Lower', name:'the bucket', at:atPlanet(wellPos,.38),
           act:() => {
-            if (!G.s.tools.can) { toast('Bring a watering can to draw water.', 'can'); return }
+            if (!G.s.tools.can) { actionHint('Need a watering can', 'can'); return }
             if (!pullBucket(bucket)) return
             P.target = null
             P.fwd.copy(n).projectOnPlane(P.n).normalize()
@@ -531,7 +530,7 @@ export function GameWorld() {
     }
     if(P.sailing)cands.length=0
     if(!inside&&P.harbour&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove&&!window.__act?.kind&&!window.__scRide?.riding){
-      const boat=P.harbour.prompt(P,msg=>toast(msg,'leaf'))
+      const boat=P.harbour.prompt(P,msg=>actionHint(msg,'leaf'))
       if(boat)consider(boat,.01,1)
     }
     if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&cands.every(c=>c.o.quiet||PIP.test(c.o.id)||c.o.kind==='spot'&&c.d>.3)&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
@@ -553,8 +552,7 @@ export function GameWorld() {
     const pick = tapped || pickTarget(cands, G.near && G.near.id), best = pick ? pick.o : null
     if (best) best.weight = promptWeight(best)
     if (best?.find && !best.find.wide) best.obj = best.find.show?.()
-    const id = best ? best.id : null
-    if (id !== (G.near && G.near.id)) { G.near = best; emit() } else G.near = best // same target: keep its anchor and fields fresh
+    setNear(best)
     if (G.autoAct && best && best.id === G.autoAct && (!field.current || !best.spot || best.spot.water || field.current.arrived(best.spot,P))) {
       const queued = G.autoAct
       GAME.actions.act()
@@ -574,7 +572,7 @@ export function GameWorld() {
     const legacy = !land || covered || field.current?.before
     if (legacy && lt) { cue.current?.reset(); find = null }
     setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
-    cue.current?.update(find, find && (find.show ? find.show() : refs.current[find.id]), range, land, T.night, now, dt,G.s.settings.reduceMotion)
+    cue.current?.update(find, find && (find.show ? find.show() : refs.current[find.id]), range, land, T.night, now, dt, G.s.settings.reduceMotion, !!G.pocketFocus?.item && find?.item === G.pocketFocus.item)
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
     if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }
@@ -648,7 +646,7 @@ export function PlayerLantern() {
 }
 // place a decor item from the bag
 export function startPlace(item) { if (!count(item)) return; G.ui.place = { item, rot: 0 }; G.ui.panel = null; emit() }
-export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Decor goes in or around your Home.', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); toast(`Placed ${decorName(pl.item)}`, pl.item); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
+export function confirmPlace() { const pl = G.ui.place; if (!pl || !pl.n) return; if (!pl.ok) { toast('Place near home', 'leaf'); return } startAct('place', { spark: pl.in ? null : new THREE.Vector3(...pl.n).multiplyScalar(R + height(new THREE.Vector3(...pl.n))), sparkN: 8 }); take(pl.item); G.s.placed.push({ uid: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), item: pl.item, n: pl.n, rot: pl.rot, ...(pl.in ? { in: pl.in } : {}) }); G.ui.place = count(pl.item) ? { ...pl } : null; emit(); (window.__gameSub || []).forEach(f => f()) }
 export function teleport(P, where) {
   const L = LAYOUT; if (!L) return
   const Zc = GAME.Zc; let n, look

@@ -2,7 +2,7 @@
 // errands board, food buffs and settings on top of the save (G.s.garden / friends / errands / buffs / settings, save v3).
 // The rules live in the pure modules next to this file (unit-tested); this file applies them to the game state, toasts
 // and the player. Debug/tests: window.__sb.
-import { G, emit, toast, add, take, count, newDay, DAY_HOOKS } from '../game/store.js'
+import { G, emit, actionHint, bagCue, add, take, count, newDay, DAY_HOOKS } from '../game/store.js'
 import {attachFieldBook} from '../collections/fieldLessons.js'
 import {giftAllowed,giftLesson} from './social.js'
 import {FISH_IDS} from '../game/fishTable.js'
@@ -13,6 +13,8 @@ import * as Fr from './friendship.js'
 import * as Er from './errands.js'
 import * as Bf from './buffs.js'
 import { eatRestore, foodKey } from './energy.js'
+import { ACT } from '../act.js'
+import { noteActivity } from '../talk/state.js'
 import { PROFILES } from '../talk/profiles.js'
 const nm = (id) => (ITEMS[id] && ITEMS[id].name) || id
 const who = (npcId) => (PROFILES[npcId] && PROFILES[npcId].name) || npcId
@@ -20,11 +22,9 @@ export const now = () => Bf.gameMinutes(window.__rot ? window.__rot.a : 0.4)
 const S = () => G.s
 
 // ---------- days ----------
-function catchUp(day, quiet) {
+function catchUp(day) {
   const s = S(), grew = Gd.advanceTo(s.garden, day), reset = Fr.resetDay(s.friends, day), rolled = Er.rollDay(s.errands, day)
   Er.pinHallMention(s.errands, s.museum, day)
-  if (!quiet && rolled && s.errands.list.length) setTimeout(() => toast(`New request${s.errands.list.length > 1 ? 's' : ''} on the village errands board.`, 'board', 3400), 1800)
-  if (!quiet && grew && s.garden.plots.some(p => p.stage === 'ripe')) setTimeout(() => toast('Something in your garden is ready to pick!', 'seedpack', 3400), 3600)
   return grew || reset || rolled
 }
 
@@ -41,7 +41,7 @@ export function plotPrompt(id) {
   const p = plotOf(id); if (!p) return null
   if (!p.cropId) {
     const pack = count('seedpack') > 0, sky = count('skyseed') > 0
-    if (!pack && !sky) return { icon: 'seedpack', verb: 'Empty bed —', name: 'needs seeds', act: () => toast('You need a Seed Packet or a Sky Seed. Craft packets from dandelion fluff and a coin, or ask around the village.', 'seedpack', 3800) }
+    if (!pack && !sky) return { icon: 'seedpack', verb: 'Empty bed —', name: 'needs seeds', act: () => actionHint('Need a Seed Packet or Sky Seed', 'seedpack') }
     const main = pack ? 'seedpack' : 'skyseed', o = { icon: main, verb: 'Plant', name: nm(main), act: () => plantAt(id, main) }
     if (pack && sky) o.alt = { verb: 'Plant Sky Seed', icon: 'skyseed', key: 'F', act: () => plantAt(id, 'skyseed') }
     return o
@@ -50,24 +50,24 @@ export function plotPrompt(id) {
     if (p.stage !== 'withered') return
     Gd.clear(p)
     window.__tpAudio?.fx?.('soil_touch', {source: {x:p.pos[0], y:p.pos[1], z:p.pos[2]}, range: 2.4})
-    toast('Cleared. The soil is ready again.', 'leaf'); emit()
+    emit()
   } }
   if (p.stage === 'ripe') return { icon: crop(p), verb: 'Harvest', name: nm(crop(p)), act: () => G.gatherAt(crop(p), {x:p.pos[0],y:p.pos[1],z:p.pos[2]}, () => harvestAt(id)) }
   if (!p.watered) return { icon: 'can', verb: 'Water', name: `the ${nm(crop(p))} (${p.stage})`, act: () => waterAt(id) }
-  return { icon: crop(p), verb: 'Growing:', name: `${nm(crop(p))} (${p.stage})`, act: () => toast(`Watered today. Come back tomorrow morning.`, 'can') }
+  return { icon: crop(p), verb: 'Growing:', name: `${nm(crop(p))} (${p.stage})`, act: () => actionHint('Watered today', 'can') }
 }
 export function plantAt(id, seed) {
   const p = plotOf(id); if (!p || p.cropId || count(seed) < 1) return false
   const i = S().garden.plots.indexOf(p), cropId = seed === 'skyseed' ? 'skyseed' : Gd.packCrop(i, S().day)
   if (!Gd.plant(p, cropId, S().day)) return false
   take(seed, 1); window.__sbAct && window.__sbAct('place', p); G.onActivity && G.onActivity('plant')
-  toast(seed === 'skyseed' ? 'You planted the Sky Seed. Water it every day…' : `Planted ${nm(cropId === 'herb' ? 'herbs' : cropId)} seeds. Water them every day.`, seed); emit(); return true
+  emit(); return true
 }
 export function waterAt(id) {
   const p = plotOf(id); if (!p) return false
-  if (!S().tools.can) { toast('You need a Watering Can for that. Craft one from clay at the bench.', 'can', 3200); return false }
+  if (!S().tools.can) { actionHint('Need a watering can', 'can'); return false }
   if (!Gd.water(p)) return false
-  window.__sbAct && window.__sbAct('water', p); G.onActivity && G.onActivity('garden'); toast('Watered. It will grow overnight.', 'can'); emit(); return true
+  window.__sbAct && window.__sbAct('water', p); G.onActivity && G.onActivity('garden'); emit(); return true
 }
 export function harvestAt(id) {
   const p = plotOf(id); if (!p) return null
@@ -88,7 +88,7 @@ export function giveGift(npcId, itemId) {
   take(itemId, 1); G.storyGift?.(npcId, Fr.plainGift(itemId))
   giftLesson(G.fieldBook,who(npcId),itemId,S().day)
   const f = S().friends.list[npcId]; f.seen = { ...(f.seen || {}), [Fr.plainGift(itemId)]: r.kind }
-  for (const [k, n] of r.returns) setTimeout(() => { add(k, n, true); toast(`${who(npcId)} gives you ${n} ${nm(k)} in return!`, k, 3800) }, 2000)
+  for (const [k, n] of r.returns) delayedGift(k, n, 2000)
   emit(); return r
 }
 
@@ -96,13 +96,12 @@ export function giveGift(npcId, itemId) {
 export function meet(npcId) { if (Fr.meet(S().friends, npcId, S().day)) emit() }
 
 // ---------- errands ----------
-export function acceptErrand(id) { if (!Er.accept(S().errands, id)) return false; const e = S().errands.list.find(x => x.id === id); toast(`You took ${who(e.npcId)}'s request.`, 'board'); emit(); return true }
+export function acceptErrand(id) { if (!Er.accept(S().errands, id)) return false; emit(); return true }
 export function deliverErrand(id) {
   const e = S().errands.list.find(x => x.id === id), r = Er.deliver(S().errands, id, S().inv); if (!r) return null
   if (r.coins) add('coin', r.coins, true)
   if (r.itemId) add(r.itemId, 1, true)
   if (r.hearts) Fr.addHearts(S().friends, e.npcId, r.hearts, S().day)
-  toast(`${who(e.npcId)}: "Thank you!" ` + [r.coins && `+${r.coins} ${nm('coin')}`, r.itemId && `+1 ${nm(r.itemId)}`, r.hearts && '+♥'].filter(Boolean).join(' '), r.itemId || 'coin', 3600)
   emit(); return r
 }
 
@@ -112,8 +111,8 @@ export function eatFood(itemId) {
   const base = foodKey(itemId)
   if (count(itemId) < 1 || !Bf.FOOD[base]) return null
   const id = Bf.eat(S().buffs, itemId, now()); take(itemId, 1); const b = S().buffs.find(x => x.id === id); b.src = itemId
-  const before = S().energy, next = eatRestore(before, itemId); S().energy = next; const gain = Math.round(next - before)
-  window.__sbAct && window.__sbAct('feed'); toast(`Yum, ${nm(itemId)}!${gain > 0 ? ` +${gain} energy.` : ''} You feel ${Bf.BUFFS[id].name.toLowerCase()}: ${Bf.BUFFS[id].desc}.`, base, 3600); applyBuffs(); emit(); return id
+  S().energy = eatRestore(S().energy, itemId)
+  window.__sbAct && window.__sbAct('feed'); applyBuffs(); emit(); return id
 }
 export const activeBuffs = () => Bf.active(S().buffs, now()).map(b => ({ ...b, ...Bf.BUFFS[b.id], left: Math.max(0, Math.round(b.endsAt - now())) }))
 let lastSig = ''
@@ -122,8 +121,22 @@ function applyBuffs() {
   if (P) P.spd = Bf.has(S().buffs, 'swift', t) ? Bf.BUFFS.swift.speed : 1
   const sig = S().buffs.map(b => b.id + Math.ceil((b.endsAt - t) / 10)).join(); if (sig !== lastSig) { lastSig = sig; emit() } // chip minutes tick
 }
-// lucky: World calls G.onGather(item) after a pickup
-G.onGather = (item) => { if (Bf.has(S().buffs, 'lucky', now()) && Math.random() < Bf.BUFFS.lucky.bonus) setTimeout(() => { add(item, 1, true); toast(`Lucky! An extra ${nm(item)}.`, item) }, 300) }
+// Rewards keep their original handoff. Leaving a scene suppresses the visual,
+// never the credit. A reset must not transfer an old reward into a fresh save.
+function delayedGift(item, amount, delay) {
+  const owner = S(), epoch = G.ui.feedbackEpoch, action = ACT.t0
+  const inside = window.__home?.inside, room = window.__home?.alt
+  setTimeout(() => {
+    if (owner !== S()) return
+    add(item, amount, true)
+    if (epoch === G.ui.feedbackEpoch && action === ACT.t0 &&
+        inside === window.__home?.inside && room === window.__home?.alt) bagCue(item, amount)
+  }, delay)
+}
+G.onGather = (item) => {
+  noteActivity('gather', nm(item).toLowerCase())
+  if (Bf.has(S().buffs, 'lucky', now()) && Math.random() < Bf.BUFFS.lucky.bonus) delayedGift(item, 1, 300)
+}
 
 // ---------- settings ----------
 export function applySettings(next) {
@@ -136,11 +149,11 @@ export function applySettings(next) {
 }
 
 // ---------- boot ----------
-attachFieldBook(G,toast)
+attachFieldBook(G)
 export function init() {
-  catchUp(S().day, true)
+  catchUp(S().day)
   if (!S().garden.starter) { S().garden.starter = true; S().inv.seedpack = count('seedpack') + 2 } // two packets to start the garden
-  DAY_HOOKS.push((d) => catchUp(d, false))
+  DAY_HOOKS.push(catchUp)
   applySettings(); applyBuffs(); setInterval(applyBuffs, 2000)
   emit()
 }

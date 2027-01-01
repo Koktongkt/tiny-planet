@@ -11,6 +11,7 @@ import { Icon } from '../game/icons.jsx'
 import { OLD_WORLD } from '../world/flag.js'
 import { inField } from '../world/meadowLayout.js'
 import { railDir } from '../world/railway.js'
+import { areaCentre, paintArea } from './pocketArea.js'
 import { PLACES, STATIONS } from './places.js'
 import { PlanetNames } from './PlanetNames.jsx'
 import { subscribeView } from '../common.jsx'
@@ -111,6 +112,11 @@ export default function Minimap() {
   const ref = useRef(), ground = useRef(null) // the painted ground (about 1 MB), kept while the map is mounted so opening or enlarging it is instant
   const [big, setBig] = useState(false), [on, setOn] = useState(() => !phone()), [idle, setIdle] = useState(false), [size, setSize] = useState(null)
   useEffect(() => { const k = (e) => { if (e.key?.toLowerCase() !== 'm' || /input|textarea/i.test(e.target?.tagName || '') || document.querySelector('.tp-talk, .talk-open')) return; if (big) setBig(false); else setOn(v => !v) }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [big])
+  useEffect(() => {
+    const show = () => { setOn(true); setBig(true) }
+    addEventListener('tp:focus-map', show)
+    return () => removeEventListener('tp:focus-map', show)
+  }, [])
   // enlarged: Esc only shrinks the map (it must not also open or close a panel), and planet view puts it away
   useEffect(() => { if (!big) return; const k = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); setBig(false) } }, off = subscribeView(() => setBig(false)); addEventListener('keydown', k, true); return () => { removeEventListener('keydown', k, true); off() } }, [big])
   // Watch the canvas itself, not only the window: opened behind a full-screen panel (display:none) it has no size yet, and it must
@@ -125,7 +131,10 @@ export default function Minimap() {
       const inside = H_?.inside, n = inside && window.__layout?.homeN ? window.__layout.homeN : P.n, [lon, lat] = ll(n)
       g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, D0, D0); g.imageSmoothingQuality = 'high'; g.drawImage(globe.draw(lon, lat, window.__game?.G?.night || 0), 0, 0, D0, D0)
       const k = D0 / 2, dot = (lo, la, fill, r) => { const [x, y, z] = globe.project(lo, la, lon, lat); if (z < .05) return; g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 0.9; g.beginPath(); g.arc(k + x * k, k + y * k, r, 0, 6.28); g.fill(); g.stroke() }
-      const L = window.__layout; drawPlaces(g, globe, lon, lat, D0, L?.homeN && !inside ? ll(L.homeN) : null)
+      const L = window.__layout, focus = window.__game?.G?.pocketFocus
+      const centre = focus && areaCentre(focus.area, L?.homeN)
+      if (centre) paintArea(g, k, globe.project(...ll(centre), lon, lat))
+      drawPlaces(g, globe, lon, lat, D0, L?.homeN && !inside ? ll(L.homeN) : null)
       const Dg = window.__dog; if (Dg?.n && !inside) { const [dl, da] = ll(Dg.n); dot(dl, da, '#c98a4b', 2.6) }
       const f = P.face && P.face.lengthSq() > 0.5 ? P.face : P.fwd, east = { x: Math.cos(lon), z: -Math.sin(lon) }, fe = f.x * east.x + f.z * east.z, fn = f.y * Math.cos(lat) - (f.x * Math.sin(lon) + f.z * Math.cos(lon))
       const a = Math.atan2(fe, fn); g.save(); g.translate(k, k); g.rotate(a); g.shadowColor = 'rgba(255,200,90,.9)'; g.shadowBlur = 6

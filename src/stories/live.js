@@ -67,22 +67,19 @@ G.storyPages = T => { load(cards.filter(c => told(c.id).done != null)); return p
 
 export function complete(r, set, given) {
   const out = R.finish(S(), r.id, defs[r.id], r.n, set, given)
-  if (!out) { const [short] = R.lacks(S(), r.step); if (short) toast(`You’re ${short[1]} ${ITEMS[short[0]].name} short.`, short[0], 3200); return null }
+  if (!out) { const [short] = R.lacks(S(), r.step); if (short) toast(`Need ${short[1]} more · ${ITEMS[short[0]].name}`, short[0], 3200); return null }
   if (out.chapter) chapter(cardOf(r.id), defs[r.id])
   load(); emit()
   return out
 }
 function chapter(card, def) {
-  const { ch } = told(card.id), done = def.chapters[ch - 1], name = PROFILES[card.who].name
+  const { ch } = told(card.id), done = def.chapters[ch - 1]
   SB.Fr.addHearts(S().friends, card.who, HEART, S().day)
   if (done.learn) for (const part of ['jam', 'top']) G.fieldBook?.progress(done.learn, 'story ' + part)
-  toast(ch < def.chapters.length ? `${name} · ${card.title}, ${ch} of ${def.chapters.length}` : `${name} · ${card.title}. The end.`, 'heart', 3600)
   if (ch < def.chapters.length) return
-  const { what, wear, gives } = def.keep
+  const { wear, gives } = def.keep
   if (wear) S().unlocked['wear:' + wear[0]] = wear[1]
   if (gives) S().unlocked[gives.key] = true
-  setTimeout(() => toast(`${what}. It’s on the shelf at home.`, 'shelf', 4600), 1500)
-  if (gives) setTimeout(() => toast(gives.text, 'outfit', 4600), 3400)
 }
 /** a gift that goes into a story's own thing: a new flower for the crown */
 G.storyGift = (key, id) => { if (key === 'basket girl' && forCrown(S(), id)) weaveIn(S(), id) }

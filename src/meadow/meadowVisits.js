@@ -1,7 +1,7 @@
 import {activity} from '../collections/activity.js'
 import {Vector3} from 'three'
 import {ACT,POSES,startAct} from '../act.js'
-import {G,available,add,markTaken,toast} from '../game/store.js'
+import {G,available,add,markTaken,actionHint} from '../game/store.js'
 import {NEAR} from '../game/near.js'
 import {atPlanet} from '../game/prompt/anchors.js'
 import {TALK} from '../talk/state.js'
@@ -52,7 +52,7 @@ export function meadowVisits(game,flock,sim){
     if(!slots.reserve(s,'player'))return
     const target=offset(P.n,s.n,kind==='brush'?.297:kind==='feed'?.33:.308)
     if(gap(s.n,target)>.022&&!drive.go(s,target,'idle',false,.386)){
-      slots.release(s,'player');toast('Give the sheep a little room.','leaf');return
+      slots.release(s,'player');actionHint('Give the sheep room','leaf');return
     }
     P.target=null;P.gs=0;P.move=0;G.autoAct=null
     job={s,kind,t:0,wait:0,contact:new Vector3(),dur:durations[kind],start:P.n.clone(),day:G.s.day,nextSound:.63}

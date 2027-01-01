@@ -67,15 +67,22 @@ export function lessons(notify=()=>{},save){
  return book
 }
 
+// Quiet, shared recipe dots last for this session only. Restored lessons do not fire awards.
+const unread = new WeakMap()
+export const newPlan = (s,id) => unread.get(s)?.has(id) || false
+export const openPlan = (s,id) => unread.get(s)?.delete(id)
+
 // The field and social systems load independently. Whichever registers first
 // owns the getter. Rebuild its lesson index only when the save changes.
-export function attachFieldBook(G,toast){
+export function attachFieldBook(G,onLearn){
   if(Object.hasOwn(G,'fieldBook'))return
   let owner,book
   Object.defineProperty(G,'fieldBook',{configurable:true,get(){
     if(owner!==G.s){
       owner=G.s
-      book=lessons(r=>{if(r.gift||r.quest||r.study)toast('Learned · '+r.name,'leaf',3200)},owner)
+      const recent=new Set()
+      unread.set(owner,recent)
+      book=lessons(r=>{recent.add(r.id);onLearn?.(r)},owner)
     }
     return book
   }})

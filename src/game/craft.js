@@ -1,13 +1,14 @@
 // Recipe helpers + crafting at the bench + the ?give / ?unlock debug params. Lazy (game chunks only), moved out of
 // store.js in Stage B to keep the startup chunk under budget. Importing it also merges the Stage B item ids (itemsB.js).
 import {portion,supply,optionsFor} from './fishStock.js'
-import { G, emit, toast, count, add, take } from './store.js'
+import { G, emit, bagCue, count, add, take } from './store.js'
 import { ITEMS, TOOLS, DECOR } from './items.js'
 import './itemsB.js'
 import './itemsE.js'
 import { RECIPES } from './recipes.js'
 import './itemsF.js'
 import { startAct, blip, ACT } from '../act.js'
+import { noteActivity } from '../talk/state.js'
 import { notePerfect } from '../systems/perfectLog.js'
 const q = new URLSearchParams(location.search)
 const COOK_STEPS = { stir: 1, flip: 1, press: 1, pour: 1 }
@@ -26,10 +27,9 @@ export function finishDish(r, result, o = {}) {
   add(item, 1, true)
   if (o.crafted) G.s.crafted++
   if (o.activity && G.onActivity) G.onActivity(o.activity)
-  const name = (ITEMS[item] && ITEMS[item].name) || item
-  const icon = item.endsWith('_perfect') ? item.slice(0, -8) : item
   if (result.perfect) notePerfect(G.s, item, G.s.day)
-  toast(result.perfect ? `✦ Perfect ${name}!` : `✦ Cooked ${name}! Into the bag it goes.`, icon)
+  // The cooking overlay shows its own result. Only auto-cooking away from a panel needs a cue.
+  if (result.via === 'auto' && !o.crafted) bagCue(item)
   if (o.spark && G.benchPos) ACT.spark = { t0: performance.now(), pos: G.benchPos.clone(), n: 14, col: 'gold' }
   emit()
   return item
@@ -64,7 +64,7 @@ function craftFood(r, done) {
     G.ui.crafting = null
     if (result) finishDish(r, result, { crafted: true, activity: 'craft', spark: true })
     else emit()
-    done && done()
+    done?.(result?.via === 'auto' ? r.id : null)
   }).catch(() => { G.ui.crafting = null; emit(); done && done() })
 }
 // recipe helpers
@@ -82,10 +82,10 @@ export function craft(r, done) {
     if (hold) return
     for (const [k, n] of r.needs) { if (typeof k === 'string') take(portion(G.s,k), n); else { let left = n; for (const x of k.any) { const u = Math.min(left, count(x)); take(x, u); left -= u } } }
     G.ui.crafting = null; G.s.crafted++
-    add(r.makes, 1, true); toast(`✦ Crafted ${ITEMS[r.makes].name}!`, r.makes)
+    add(r.makes, 1, true); noteActivity('craft', ITEMS[r.makes].name.toLowerCase())
     G.onActivity && G.onActivity('craft')
     if (G.benchPos) ACT.spark = { t0: performance.now(), pos: G.benchPos.clone(), n: 14, col: 'gold' }
-    emit(); done && done()
+    emit(); done?.(r.id)
   }, 1100)
 }
 // debug: ?give=all | ?give=wood:3,reed:2

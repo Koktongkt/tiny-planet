@@ -1,6 +1,6 @@
 import {registerMonkeyPrompts} from './monkeyPrompts.js'
 import {ACT,POSES,startAct} from '../act.js'
-import {G,add,count,take,toast,available,markTaken} from '../game/store.js'
+import {G,add,count,take,toast,emit,available,markTaken} from '../game/store.js'
 import {ITEMS} from '../game/items.js'
 import {NEAR} from '../game/near.js'
 import {atPlanet} from '../game/prompt/anchors.js'
@@ -64,7 +64,7 @@ function offer({P,consider,night}){
     if(!count(id))return toast('Could you leave one '+name+' at my workbench? — Ume',id)
     if(!available('ume-bench'))return
     take(id);markTaken('ume-bench')
-    toast(name+' left for Ume’s next remedy.',id)
+    emit()
   })
 }
 export function registerForest(){

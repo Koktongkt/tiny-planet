@@ -4,7 +4,7 @@ import {Quadruped,newPet,POSE0} from '../pets/Quadruped.jsx'
 import { CALICO_CFG } from '../pets/calicoConfig.js'
 import {HOME} from '../home/state.js'
 import {startAct} from '../act.js'
-import {toast} from '../game/store.js'
+import {noteActivity} from '../talk/state.js'
 import {atObj} from '../game/prompt/anchors.js'
 import {R} from '../world.js'
 import {studioFacing,studioSpot,SLOTS} from './square.js'
@@ -47,7 +47,7 @@ export function MarketCalico(){
           p.target=null
           p.fwd.copy(cat.n).projectOnPlane(p.n).normalize()
           startAct('pet',{dur:1.4,item:cat.mode==='nap'?'perchedCat':'cat',sound:false})
-          toast(`${CALICO.name} the calico leans into your hand and purrs.`,'hand')
+          noteActivity('cat', CALICO.name)
         }},pp.distanceTo(root.current.position),.48)
     }
     HOME.near.push(offer)

@@ -13,7 +13,7 @@ const itemName = (id) => (ITEMS[id] || ITEMS[id.replace(/_perfect$/, '')] || { n
 
 // ---------- hotbar ----------
 export const HOT_N = 8
-const TOOL_TIP = { rod: 'Rod ready: press E at the water to fish.', can: 'Watering can ready: press E by a planted bed.', lantern: 'Lantern: it lights your way after dark.' }
+const TOOL_TIP = { rod: 'Press E by water to fish', can: 'Press E by a planted bed', lantern: 'Lights up after dark' }
 /** what sits in the hotbar: the tools first (greyed until made), then food to eat, then decor to place */
 export function hotSlots() {
   const inv = G.s.inv
@@ -28,10 +28,10 @@ export function fireHot(i, sbm, page = G.ui.hotPage || 0) {
   const all = hotSlots(), s = all[page * HOT_N + i]; if (!s) return false
   G.ui.hot = s.id; emit()
   const nm = itemName(s.id)
-  if (s.kind === 'tool') toast(s.off ? `${nm}: not made yet. Its plan is in Recipes (C).` : TOOL_TIP[s.id] || nm, s.id)
+  if (s.kind === 'tool') toast(s.off ? `${nm} · See Recipes (C)` : TOOL_TIP[s.id] || nm, s.id)
   else if (s.kind === 'decor') startPlace(s.id)
   else if (sbm.m && sbm.m.buffFor(s.id)) sbm.m.eatFood(s.id)
-  else toast(`Not hungry for ${nm} right now.`, s.id.replace(/_perfect$/, ''))
+  else toast(`Can’t eat ${nm} now`, s.id.replace(/_perfect$/, ''))
   return true
 }
 export function Hotbar({ sbm }) {

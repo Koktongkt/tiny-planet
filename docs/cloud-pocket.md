@@ -51,14 +51,90 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 - **Satchel** (cream): round picture buttons for the kinds. On a phone a tap opens a small menu under the item with its
   actions, Look closer, and the Guide and Recipes shortcuts. With room, the card beside the list has them. A shortcut shows
   only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search, sorting, favourites and
-  Settings are in the toolbar or behind the … button.
+  Settings are in the toolbar or behind the … button. The search button is always on the top row.
 - **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who
-  loves it and what it makes. An unknown page says where to look. Search and All / Found / Missing need the wider layout.
+  loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing work on phones too.
 - **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan
   can be made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads
   to the missing thing.
 - **Journal** (blue): quests, neighbours with hearts and the gifts found so far, photos (removed after a second tap), and a
   diary of first times. A green dot marks new notes on the village board.
+
+### Bookmarks and Food · Milestones B and C
+
+A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
+its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
+it on short landscape phones. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+action buttons, clock and quest selection to their existing owners.
+
+- [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
+  Cookbook. **Track** saves and follows one goal. The bookmark button saves more for later. **Stop tracking**
+  keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
+  filtering active. Open the bookmark beside Close to switch goals or show the line again.
+- [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
+  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it. Save v14
+  preserves the pre-existing tracked plan, including old workbench names. Keep Journal data independent.
+- [Tracking](../src/ui/bag/tracking.js) reads the current inventory on each update. Count stored ingredients
+  separately, suggest the drawer when helpful, and respect suitable fish and favourites. Apple pie can lead
+  through the orchard, wheat, mill and stove. Opening an ingredient keeps the parent selection. Never reserve
+  ingredients or grant discoveries when she bookmarks something.
+- The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
+  for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
+  Search and favourites narrow the selected list. The goal picture beside the bowl shows relevant stacks and
+  shortages. Keep its bookmark distinct from a favourite star or new discovery.
+- Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
+  and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
+
+### Guide and discovery · Milestone D
+
+The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
+selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
+matters. Focus also lights a single area on the [map](map-and-planet-view.md) and strengthens the nearby
+glint for a matching find. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+
+[Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
+[collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will
+regrow should tell her when to try again. Never mark a discovery, simulate a catch or reserve supplies
+while reading the Guide. Check [clues](../tests/unit/guidance.test.mjs) and [regions](../tests/unit/pocket-area.test.mjs).
+
+### Recipe browsing · Milestone E
+
+[Recipes, Workshop and Cookbook](../src/ui/pocket/RecipeBrowse.jsx) search names, ingredients, techniques
+and physical stations. Search spans categories in the current menu. Back returns to the list, filter and scroll
+position. Use the [shared rules](../src/making/browse.js) for a single portion or craft.
+
+- **Packed** means she knows the recipe and carries the ingredients. The tick filters to **Ready here**, which
+  also checks access to the actual station.
+- **One left** counts missing ingredient types. Three apples count as one missing type.
+- The bookmark button includes saved and tracked recipes. **To learn** shows locked plans.
+
+Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
+[the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).
+
+### Ways to make an ingredient · Milestone F
+
+Tap flour in Apple pie to see how much wheat to gather for the remaining flour. A plank shows the branch
+and birch patterns separately. Either can fill the same stack. A general fish request suggests eligible
+catches, protects favourites and keeps unseen fish anonymous. [Ingredient pages](../src/ui/pocket/Sources.jsx)
+use the existing back stack and leave the selected bookmark alone until the player explicitly switches.
+
+[Unlock clues](../src/ui/bag/learning.js) read the real lesson and story records. For example, Kiko counts
+jam gifts on different days. Show the next useful action, including when she needs to wait until tomorrow.
+Keep this read-only. The original world actions still award every lesson.
+
+### Checking the whole journey · Milestone G
+
+- Run [the save and navigation checks](../tests/unit/pocket-review.test.mjs) with the catalogue and
+  discovery tests. Check old saves, favourite fish, perfect dishes, drawer counts and every goal.
+- In Recipes, Workshop and Cookbook, follow an ingredient to a second plan. Make one, then go Back.
+  Check that the original plan, search and filters remain and that the quantities reflect the new stock.
+- In [the phone test](../tests/smoke/bookmarks.mobile.spec.js), keep a selected quest under the clock.
+  Check the icon-only Food tab, the tracker, Natural clues, Focus map and Hide tracker. Compare the
+  stick and action button positions and sizes before and after tracking.
+- Check narrow portrait, short landscape and desktop at the largest text setting. Every action needs
+  a readable name, a 44 px target and a reachable way Back. Keep reduced motion enabled for one pass.
+- Follow the [CI checklist](ci-architecture.md) for startup, full regression and installed browser checks.
+  Report physical phone testing separately.
 
 ### How much fits on a phone
 
@@ -79,6 +155,26 @@ shorter rows and photos stay 2 across. Nothing that can be tapped goes below 44 
 Neighbour portraits are drawn from the models in the game. Run `node studios/bakeFaces.mjs` with the dev server up to
 refresh `faces.webp` and `faces.json` after a character changes. `shoot fisherman` then `sheet fisherman=3` redoes one
 neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a face.
+
+## Small cue · Milestone A
+
+KT chose Small cue on 1 January 2027. Keep the screen clear while walking. The clock carries the day change,
+the Journal already marks board requests, and the garden shows ripe plants. The phone quest stays tappable
+and changes in place. Only a tap expands it.
+
+- **Nearby actions** use [actionHint](../src/game/store.js) when blocked. The reason replaces the action wording
+  briefly at the same target, then clears on departure. Keep other actions and input bindings available.
+- **Ordinary pickups** use the existing animation and count. A bonus or return gift gets a 1.2 second picture
+  and amount under the Satchel at credit time. If honey also produces wax and a rarer find, show the rarer picture.
+  Credit every item even when a menu or scene transition hides feedback. Leave a reset save untouched.
+- **Discovery** uses session-only dots in Guide and Recipes. Mark learned recipes consistently in the Workshop
+  and Cookbook. Results stay at the place where she made the item. Check the keepsake shelf for story rewards.
+- **Reading and accessibility** keep deliberate reading, story lines and optional audio captions. An essential
+  warning without a target or a spoken line occupies a single space above the controls. Never schedule a train
+  of messages. Record activity for villagers at the action itself, independent of the wording.
+- **Review** with [unit cases](../tests/unit/small-cue.test.mjs) and the [phone well test](../tests/smoke/quiet.mobile.spec.js).
+  On a phone and desktop, verify a day change, missing tool, final tree shake and bonus pickup. Check that
+  collecting still advances the Guide and the Satchel total, and that reduced motion and captions work independently.
 
 ## Playful touches
 

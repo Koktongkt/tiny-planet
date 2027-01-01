@@ -1,5 +1,6 @@
 // Social actions only use the person already in conversation. No route changes.
 import {addHearts,plainGift,PREFS} from './friendship.js'
+import {tutors,visitorTeas} from './lessonRequirements.js'
 import {planKey,goals,giftQuests} from '../collections/fieldLessons.js'
 import {FISH_IDS} from '../game/fishTable.js'
 import {TOOLS} from '../game/items.js'
@@ -9,7 +10,6 @@ import {gossipToday} from '../stories/things/after.js'
 
 const menu=new Map(plans.filter(p=>['Meals & snacks','Drinks'].includes(p.category)).map(p=>[p.id,p]))
 const equipment=new Set([...TOOLS,...plans.filter(p=>p.category==='Tools & equipment'&&p.id!=='basket').map(p=>p.id)])
-const tutors={vase:'Professor Hoshino',lens:'Professor Hoshino',case:'Professor Hoshino',tile:'Professor Hoshino',bell:'Professor Hoshino',teaset:'Professor Hoshino',mask:'Professor Hoshino',arch:'Professor Hoshino',album:'Sota',post:'Mr. Tanabe',lookout:'Mina'}
 export const giftAllowed=id=>!equipment.has(id)&&!equipment.has(planKey(id))
 export function giftLesson(book,person,id,day){
   const item=planKey(id)
@@ -66,7 +66,7 @@ export function shareMeal(s,npc,id,book){
   if(!--s.inv[id])delete s.inv[id]
   s.taken['meal:'+npc]=s.day
   addHearts(s.friends,npc,.5,s.day)
-  if(['teacup','pine_tea','matcha','wildcup','iced','yuzucup','springcup'].includes(plainGift(id)))book.progress('springcup',npc)
+  if(visitorTeas.includes(plainGift(id)))book.progress('springcup',npc)
   return true
 }
 export function finishOuting(s,npc,fishId){

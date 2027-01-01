@@ -3,8 +3,9 @@
 // mode (free camera, capture, album), and the first-day tutorial. Rules live in the pure modules next to this file
 // (unit-tested); this file applies them to the game state. Debug/tests: window.__sc.
 import * as THREE from 'three'
-import { G, emit, toast, add, take, count, DAY_HOOKS } from '../game/store.js'
+import { G, emit, toast, actionHint, add, take, count, DAY_HOOKS } from '../game/store.js'
 import { ITEMS } from '../game/items.js'
+import { noteActivity } from '../talk/state.js'
 import { fishName } from '../game/itemsC.js'
 import * as W from './weather.js'
 import * as F from './fish.js'
@@ -50,7 +51,7 @@ const _ns = {}
 export function stationPrompt(id) {
   if(service)return service.prompt(id)
   const here = TS.stop === id && !RIDE.riding, to = TRAIN_STOPS.find(s => s.id !== id).id
-  if (!here) { const k = Math.ceil(nextArrival(id)); return { icon: 'clock', verb: 'Station:', name: `${STOP_NAME[id]} — next train in ${k > 60 ? Math.floor(k / 60) + 'm ' + (k % 60) + 's' : k + 's'}`, act: () => toast(`Next train in about ${k} s. Wait on the platform.`, 'clock'), ready: false } }
+  if (!here) { const k = Math.ceil(nextArrival(id)); return { icon: 'clock', verb: 'Station:', name: `${STOP_NAME[id]} — next train in ${k > 60 ? Math.floor(k / 60) + 'm ' + (k % 60) + 's' : k + 's'}`, act: () => actionHint('Wait on the platform', 'clock'), ready: false } }
   const f = Tr.fare(S().train.rides, count('coin'))
   return { icon: 'coin', verb: 'Board the train to', name: `${STOP_NAME[to]} (${f.cost ? '1 coin' : 'first ride free'})`, act: () => board(id), ready: true }
 }
@@ -58,11 +59,11 @@ export function board(id) {
   if(service)return id===stopIds[service.station] && service.board()
   if (RIDE.riding || TS.stop !== id) return false
   const f = Tr.fare(S().train.rides, count('coin'))
-  if (!f.ok) { toast('A ride costs 1 coin. Errands on the village board pay in coins.', 'coin', 3400); return false }
+  if (!f.ok) { actionHint('Need 1 coin', 'coin'); return false }
   if (f.cost) take('coin', f.cost)
   S().train.rides++; Object.assign(RIDE, { riding: true, from: id, to: TRAIN_STOPS.find(s => s.id !== id).id, progress: 0, cost: f.cost })
   G.ui.lock = 'ride'; const P = window.__player; if (P) P.target = null
-  RIDE.pin = pinRide; toast(f.cost ? 'All aboard! (1 coin)' : 'All aboard! Your first ride is on the house.', 'coin', 3000); emit(); return true
+  RIDE.pin = pinRide; emit(); return true
 }
 const _f = new THREE.Vector3(), _u = new THREE.Vector3()
 // runs from WorldC's frame callback, after her own (Traveller) pose for the frame
@@ -79,7 +80,7 @@ export function alight(at = RIDE.to) {
   if(service)return at===TS.stop && service.exit()
   if (!RIDE.riding || !at) return; const P = window.__player; RIDE.pin = null; G.ui.lock = null
   if (P) { P.n.copy(platformN(at)); P.h = 0; P.target = null }
-  toast(`${STOP_NAME[at]}. Mind the step!`, 'leaf', 3000); Object.assign(RIDE, { riding: false, from: null, to: null, progress: 0, cost: 0 }); emit()
+  Object.assign(RIDE, { riding: false, from: null, to: null, progress: 0, cost: 0 }); emit()
 }
 
 // ---------- fishing ----------
@@ -94,6 +95,7 @@ export function onCatch(r) {
   const s = S(), res = F.keepCatch(s,r,add)
   if(!res)return null
   G.fieldBook?.catchFish(r.fishId,r.where,r.period,r.fishId+'-'+s.fish[r.fishId].count)
+  noteActivity('fish', fishName(r.fishId).toLowerCase())
   const tag = res.isNew ? ' — new in your guide!' : res.isRecord ? ' — a new record!' : ''
   if (window.__scCatch) {
     const choose=F.landingChoice(s,r.fishId)
@@ -101,7 +103,7 @@ export function onCatch(r) {
       // The photo leaves the choice open: she can still keep it or let it go.
       photo(){
         if(S()!==s||!r.snapshot)return false
-        if(!keepCatchPhoto(r.snapshot)){toast('No room for the photo in your album.',r.fishId);return false}
+        if(!keepCatchPhoto(r.snapshot)){toast('Album full. Remove a photo.',r.fishId);return false}
         if(r.fishId==='koi')G.fieldBook?.study('koi')
         emit()
         return true
@@ -111,19 +113,18 @@ export function onCatch(r) {
         if(action==='release'){
           activity('water',s.settings?.quietFishing ? .25 : .8,'Fish splashes away')
           if(['lake_lord','pufferfish'].includes(r.fishId))G.fieldBook?.study(r.fishId)
-          toast(fishName(r.fishId)+' swam away. Your record stays in the guide.',r.fishId)
         }
         emit()
         return true
       }})
   }
-  else setTimeout(() => toast(`${fishName(r.fishId)}, ${r.size} cm${tag}`, r.fishId, 3600), 900)
+  else toast(`${fishName(r.fishId)} · ${r.size} cm${tag}`, r.fishId)
   emit(); return res
 }
 
 // ---------- journal + museum + dig ----------
 const g0 = G.onGather
-G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); if (C.note(S().journal, item, S().day)) toast(`${nm(item)} — added to your guide.`, item); tut('gather') }
+G.onGather = (item) => { g0 && g0(item); if(['firefly','river_stone'].includes(item))G.fieldBook?.study(item); C.note(S().journal, item, S().day); tut('gather') }
 export const journal = (tab) => tab === 'photos' ? S().photos.list.map(p => ({ ...p, src: photoStore()[p.id] })) : C.entries(tab, S())
 export const donatable = () => offers(S())
 // quiet: the museum panel says thank you itself
@@ -140,7 +141,7 @@ export function donate(id,displayName,quiet) {
 }
 export function digAt(spot) {
   needRelicIcons()
-  const f = C.dig(S().dig, spot, S().day); if (!f) { toast('Already dug here today.', 'leaf'); return null }
+  const f = C.dig(S().dig, spot, S().day); if (!f) { actionHint('Already dug today', 'leaf'); return null }
   G.onActivity && G.onActivity('dig')
   add(f, 1, true); G.fieldHarvest?.('dig'); C.note(S().journal, f, S().day); emit(); return f
 }
@@ -251,8 +252,8 @@ export async function shutter({ download = true } = {}) {
     photoStore()
     // a full album refuses the photo (still downloaded below); nothing older is dropped on its own
     let kept = Ph.addPhoto(S().photos.list, ALBUM, meta, url)
-    if (!kept) toast(`Your album is full (${Ph.MAX} photos). Remove one in the journal to keep new ones.`, 'camera', 4200)
-    else if (!saveAlbum()) { Ph.removePhoto(S().photos.list, ALBUM, meta.id); kept = false; toast('No room left to keep the photo in your journal.', 'camera') }
+    if (!kept) toast('Album full. Remove a photo in Journal.', 'camera', 3400)
+    else if (!saveAlbum()) { Ph.removePhoto(S().photos.list, ALBUM, meta.id); kept = false; toast('Photo not saved. Storage full.', 'camera') }
     PH.n++; PH.last = { url, caption: kept ? 'Saved to your journal' : 'Not kept: the album is full' }
     if (download) downloadPhoto(cv, Ph.fileName(meta.day, PH.n))
     emit()
@@ -264,7 +265,7 @@ export async function shutter({ download = true } = {}) {
 
 // ---------- tutorial ----------
 export const TUT = { open: false }
-function tut(id) { if (Tu.mark(S().tutorial, id)) { emit(); if (Tu.allDone(S().tutorial) && TUT.open) setTimeout(() => toast('That\'s everything! The planet is yours.', 'leaf', 3200), 600) } }
+function tut(id) { if (Tu.mark(S().tutorial, id)) emit() }
 export const tutorialSteps = () => Tu.steps(S().tutorial)
 export const tutorialVisible = () => Tu.visible(S().tutorial, S().day, TUT.reopened)
 export function tutorial(open) { if (open) { TUT.reopened = true; S().tutorial.open = true } else { TUT.reopened = false; S().tutorial.dismissed = true } emit() }

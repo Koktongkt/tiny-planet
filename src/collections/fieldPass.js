@@ -1,5 +1,6 @@
 import {SUMMER_ONLY} from '../systems/seasonMode.js'
 import {seasonOf} from '../systems/weather.js'
+import {bagCue} from '../game/store.js'
 import {attachFieldBook} from './fieldLessons.js'
 import {registerWorkshop} from '../making/world.js'
 import {extraSpots,harvestBonuses,inWindow,sources,spring} from './fieldPlus.js'
@@ -16,7 +17,7 @@ import {stage,forageSlot} from './fieldRules.js'
 import {liveCatch} from './liveCatch.js'
 
 const showAt=(4.6/R)**2,releaseAt=(5.1/R)**2
-export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,touch}){
+export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,touch}){
  const extras=extraSpots(GAME.Zc), registered=[]
  const seasonOverride=review?new URLSearchParams(location.search).get('fieldSeason'):null
  for(const [id,entry] of Object.entries(fields)){
@@ -25,11 +26,14 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
   ITEMS[id]={name:entry.name,cat:['lake','harbour'].includes(category)?'water':category==='farm'?'meadow':category,desc:entry.note||entry.zone}
   DRAWER_ITEMS.add(id);registered.push(id)
  }
- attachFieldBook(G,toast)
+ attachFieldBook(G)
  const removeWorkshop=registerWorkshop(G,L),removeCatch=liveCatch(G,GAME,add)
 
  G.fieldHarvest=source=>{
-  for(const item of harvestBonuses(G.s,source))add(item,1,true)
+  const extras=harvestBonuses(G.s,source)
+  for(const item of extras)add(item,1,true)
+  // A rare comb or wild honey takes precedence over the wax from the same jar.
+  if(extras.length)bagCue(extras.at(-1))
  }
  L.spots.push(...extras)
  const bank=artBank(undefined,true),beds=findBeds(L.spots,GAME.blocked),records=new Map()
@@ -44,6 +48,9 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
  }
  const rows=[...records],forage=rows.filter(([sp])=>sp.forage!==undefined)
  let soakedDay=-1
+ // The Guide reads the same usable beds and daily rain latch, even when the
+ // player is too far away for their models to be visible.
+ L.fieldConditions={spots:rows.filter(([,r])=>r.bed).map(([sp])=>sp),get soaked(){return soakedDay===G.s.day}}
  const pass={review,
   poseFor: id => fields[id]?.pose,
   records,get book(){return G.fieldBook},seasonOverride, before:false, view:null,
@@ -196,6 +203,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,toast,t
    removeWorkshop()
    removeCatch()
    delete G.fieldHarvest
+   delete L.fieldConditions
    L.spots.splice(L.spots.length-extras.length,extras.length)
    for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}
    for(const [sp,r] of records)bank.release(sp.item,r)

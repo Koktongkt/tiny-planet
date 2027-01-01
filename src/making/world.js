@@ -1,4 +1,5 @@
 // Registered with the playable field. Only materials in the bag are spent.
+import { noteActivity } from '../talk/state.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { ITEMS } from '../game/items.js'
@@ -65,7 +66,7 @@ export function registerWorkshop(G,L){
       }
       return cache.get(item).clone()
     },
-    complete(p){G.fieldBook.find(p.id);G.onActivity?.('craft');emit()}
+    complete(p){noteActivity('craft',p.name.toLowerCase());G.fieldBook.find(p.id);G.onActivity?.('craft');emit()}
   }
   return ()=>{
     NEAR.delete(near)

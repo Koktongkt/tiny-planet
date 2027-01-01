@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, migrate } from '../../src/save/schema.js'
+import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
 import { transfer } from '../../src/home/personal.js'
 import { recordGain } from '../../src/ui/bag/records.js'
 import { book, carried, checklist, discovered, finds, group, known, uses, name, info, recipeById, unlock } from '../../src/ui/bag/inventory.js'
 
 test('v9 stacks keep their contents and unknown acquisition dates', () => {
   const s=migrate({v:9,day:9,seen:{wood:true},inv:{wood:2}})
-  assert.equal(s.v, 13)
+  assert.equal(s.v, SAVE_VERSION)
   assert.equal(s.inv.wood,2)
   recordGain(s,'wood')
   assert.equal(discovered(s,'wood'),undefined)

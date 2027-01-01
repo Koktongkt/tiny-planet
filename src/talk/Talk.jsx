@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { VIEW } from '../common.jsx'
-import { G, subscribe,emit } from '../game/store.js'
+import { G, emit } from '../game/store.js'
 import { HOME } from '../home/state.js'
 import { TOUCH, setHideStick } from '../touch.jsx'
 import { emitNear } from '../signals.js'
@@ -110,15 +110,8 @@ export function Talk({ P }) {
       if (e.code === 'KeyG' && TALK.near && !modal() && !HOME.inside && !HOME.alt && VIEW.mode === 'follow') { e.preventDefault(); e.stopImmediatePropagation(); gift(TALK.near) }
     }
     addEventListener('keydown', key, true)
-    // recent activity from the game's own toasts (gathers, crafts, pets) — no hooks into game code needed
-    let seen = 0
-    const un = subscribe(() => { for (const t of G.ui.toasts) { if (t.id <= seen) continue; seen = t.id; const x = t.text
-      let m
-      if ((m = /^(?:✦ )?Crafted (.+)!$/.exec(x))) noteActivity('craft', m[1].toLowerCase())
-      else if ((m = /^(?:New: |\+\d+ )(.+?)!?$/.exec(x))) noteActivity(/fish/i.test(m[1]) ? 'fish' : 'gather', m[1].toLowerCase())
-      else if (/purrs|Mochi|opens one eye/.test(x)) noteActivity('cat')
-      else if (/Pip|fetch|stick/i.test(x)) noteActivity('dog') } })
-    return () => { TALK.dismiss=TALK.start=TALK.turn=null; removeEventListener('keydown', key, true); un() }
+    // The actions themselves record recent activity, including silent pickups.
+    return () => { TALK.dismiss=TALK.start=TALK.turn=null; removeEventListener('keydown', key, true) }
   }, [])
   useFrame(() => {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }

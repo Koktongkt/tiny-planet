@@ -19,6 +19,7 @@ const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
 const Workshop=lazy(()=>import('../making/Workshop.jsx'))
 const loadBag = () => import('../ui/bag/BagSatchel.jsx')
 const BagSatchel = lazy(loadBag)
+const BookmarkCue = lazy(() => import('../ui/glass/BookmarkCue.jsx'))
 import { Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { QuestGuide } from '../ui/glass/QuestGuide.jsx'
 import { armAudio } from '../audio/arm.js'
@@ -80,7 +81,20 @@ function RideChip() {
   if (!place.chip) return null
   return <button className="tp-ride g-glass" onClick={() => m.toggle()}>{!TOUCH && <span className="key">R</span>}<Icon id="bike" size={26} /><span>{place.label}</span></button>
 }
-function Toasts() { return <div className="tp-toasts">{G.ui.toasts.map(t => <div key={t.id} className="tp-toast g-glass">{t.face ? <Face id={t.face} /> : <Icon id={t.icon || 'leaf'} size={30} />}<span>{t.text}</span></div>)}</div> }
+function Notice() {
+  const t = G.ui.notice
+  return <div className="tp-toasts" role="status" aria-atomic="true">
+    {t && <div key={t.id} className="tp-toast g-glass">{t.face ? <Face id={t.face} /> : <Icon id={t.icon || 'leaf'} size={30} />}<span>{t.text}</span></div>}
+  </div>
+}
+function BagCue() {
+  const cue = G.ui.bagCue
+  return <div className="tp-bag-feedback" role="status" aria-atomic="true">
+    {cue && <div key={cue.id} className="tp-bag-cue g-glass" style={G.s.settings.reduceMotion ? { animation: 'none' } : undefined}>
+      <Icon id={cue.icon} size={26} /><span className="tp-cue-name">{ITEMS[cue.icon]?.name || cue.icon} </span>+{cue.amount}
+    </div>}
+  </div>
+}
 function Fly() {
   const [list, setList] = useState([])
   useEffect(() => { if (G.ui.fly.length) { const add = G.ui.fly; G.ui.fly = []; setList(l => [...l, ...add]); if (!q.has('pick')) add.forEach(f => setTimeout(() => setList(l => l.filter(x => x !== f)), 1100)) } })
@@ -95,6 +109,7 @@ function BagPanel({ start }) {
 }
 // Only until the Workshop has loaded, or if it can't: the recipe pages (ui/pocket) and the Workshop do this from then on.
 function Recipes() {
+  const [made, showResult] = useState(null)
   const bench = G.ui.atBench && G.near?.kind === 'bench' || q.get('ui') === 'craft'
   const cats = ['Tools', 'Food', 'Garden', 'Keepsakes', 'Decor']
   return <Panel title={bench ? 'Crafting Bench' : 'Recipe Book'} icon="recipes" onClose={() => { setPanel(null); G.ui.atBench = false }} wide>
@@ -104,14 +119,14 @@ function Recipes() {
       const prog = busy ? Math.min(1, (performance.now() - G.ui.crafting.t0) / 1100) : 0
       return <div key={r.id} className={'tp-recipe' + (k ? '' : ' locked') + (own ? ' own' : '') + (ok ? ' ready' : '') + (busy ? ' busy' : '')}>
         <div className="out">{k ? <Icon id={r.makes} size={58} /> : <Icon id="unknown" size={58} />}</div>
-        <div className="body"><div className="ttl">{k ? ITEMS[r.makes].name : '???'}{own && <span className="badge"><Icon id="check" size={18} wash={false} />owned</span>}</div>
+        <div className="body"><div className="ttl">{k ? ITEMS[r.makes].name : '???'}{own && <span className="badge"><Icon id="check" size={18} wash={false} />owned</span>}{!own && made === r.id && <span className="badge" role="status" aria-label={ITEMS[r.makes].name + ' added to satchel'}>+1</span>}</div>
           <div className="needs">{have.map(({ need: [id, n], have: h, ok: o }, i) => { const ic = typeof id === 'string' ? id : id.any[0]; const nm = typeof id === 'string' ? ITEMS[id].name : id.any.map(x => ITEMS[x].name).join(' / '); const seen = typeof id === 'string' ? G.s.seen[id] : id.any.some(x => G.s.seen[x])
             return <span key={i} className={'need' + (o ? ' ok' : ' miss')} title={nm}><Icon id={seen ? ic : 'unknown'} size={26} dim={!o} /><span>{Math.min(h, n)}/{n}</span></span> })}</div>
           {!own && !ok && k && <div className="miss-l">Missing: {have.filter(h => !h.ok).map(({ need: [id, n], have: h }) => `${n - h} ${typeof id === 'string' ? ITEMS[id].name : 'Herbs or Tea'}`).join(', ')}</div>}
           {!k && <div className="miss-l">Discover its ingredients to learn this recipe.</div>}
         </div>
         {bench && !own && k && r.at === 'stove' && <div className="miss-l">Cook this on the stove at home.</div>}
-        {bench && !own && k && r.at !== 'stove' && <button className="tp-craft" disabled={!ok || !!G.ui.crafting} onClick={() => craft(r, () => emit())} style={{ '--hold': q.get('craft') === r.id ? 'paused' : 'running' }}>{busy ? 'Crafting…' : 'Craft'}</button>}
+        {bench && !own && k && r.at !== 'stove' && <button className="tp-craft" disabled={!ok || !!G.ui.crafting} onClick={() => { showResult(null); craft(r, showResult) }} style={{ '--hold': q.get('craft') === r.id ? 'paused' : 'running' }}>{busy ? 'Crafting…' : 'Craft'}</button>}
       </div> })}</div></React.Fragment>)}
   </Panel>
 }
@@ -154,7 +169,7 @@ function PlanetBtn() {
 }
 function DeskButtons() {
   const n = Object.values(G.s.inv).reduce((a, b) => a + b, 0)
-  return <div className="tp-btns g-top"><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
+  return <div className="tp-btns g-top"><BagCue /><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
     <button className="tp-btn g-glass" onClick={openMaking} aria-label="Recipes" title="Recipes (C)"><Pic id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
     {SCM.m && <><button className="tp-btn g-glass tp-jbtn" onClick={() => setPanel('journal')} aria-label="Journal" title="Journal (J)"><Pic id="journal" /><span>Journal</span><em className="g-kc">J</em></button>
     <button className="tp-btn g-glass tp-cambtn" onClick={() => SCM.m.photo(true)} aria-label="Photo mode" title="Photo (P)"><Pic id="camera" /><span>Photo</span><em className="g-kc">P</em></button></>}
@@ -193,7 +208,7 @@ function PhoneCorners() {
   const tut = G.s.tutorial
   const dot = !!(tut && noteVisible(tut, G.s.day, false) && !tut.open)
   return <>
-    <div className="tp-btns g-top">
+    <div className="tp-btns g-top"><BagCue />
       <button className="tp-btn g-glass tp-bagbtn" aria-label="Bag" onClick={() => { setMenu(false); setPanel('bag') }}><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}</button>
       <button className="tp-btn g-glass tp-menubtn" aria-label={dot ? 'Menu, Grandma\'s note is waiting' : 'Menu'} aria-expanded={menu} onClick={() => setMenu(v => !v)}><MenuGlyph />{dot && <i className="tp-dot" />}</button>
     </div>
@@ -208,7 +223,7 @@ export function GameUI() {
   useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
-      if (['bag','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
+      if (['bag','bookmarks','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
@@ -232,15 +247,20 @@ export function GameUI() {
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
-    <QuestGuide />{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
-    <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Toasts /><Fly /><PlaceBar /><Fishing />
+    <div className="g-guidance">
+      <QuestGuide />
+      {G.s.satchel.tracked && !G.s.satchel.hideTracked && !panel && !G.ui.fish && !G.ui.place && !G.ui.lock && !G.ui.cook && view !== 'orbit' &&
+        <Suspense fallback={null}><BookmarkCue s={G.s} open={() => setPanel('bookmarks')}/></Suspense>}
+    </div>
+    {!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
+    <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Notice /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
     {panel==='kitchen'&&G.making&&<Suspense fallback={null}><Kitchen s={G.s} initial={G.ui.kitchen.id} atStove={G.ui.kitchen.atStove} atBench={G.ui.kitchen.atBench} list={G.ui.kitchen.list} go={G.ui.kitchen.go} workshop={()=>G.making.browse()}
       change={emit} close={()=>setPanel(null)} visit={visit} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
       available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} visit={visit} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
-    {(panel === 'bag' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
+    {(panel === 'bag' || panel === 'bookmarks' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>
