@@ -62,7 +62,9 @@ export function hookGame(S, w = window) {
       if (st.coin >= 0 && c !== st.coin) play(c > st.coin ? 'coin' : 'coin_spend')
       st.inv = n; st.coin = c
       const tu = G.s.tutorial && G.s.tutorial.done ? Object.keys(G.s.tutorial.done).length : 0
-      if (st.tut >= 0 && tu > st.tut) play('tut'); st.tut = tu
+      // Consume progress during a scene fade silently so it cannot chime on arrival.
+      if (st.tut >= 0 && tu > st.tut && !w.__home?.fade && !w.__museum?.busy) play('tut')
+      st.tut = tu
     }
     const R = w.__scRide, riding = !!(R && R.riding)
     if (riding !== st.ride) play(riding ? 'bell' : 'alight'); st.ride = riding

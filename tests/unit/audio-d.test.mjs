@@ -28,7 +28,8 @@ test('hooks: dialogue, panels, bag, coins, train and footsteps fire the right so
   w.__game.G.s.inv.minnow = 1; w.__game.G.s.inv.coin = 3; tick(); assert.ok(heard.includes('bag') && heard.includes('coin'))
   w.__scRide = { riding: true }; tick(); assert.ok(heard.includes('bell'))
   assert.equal(H.act('door'), false)
-  for (const name of ['door_open','door_close','museum_open','museum_close','gate_open','gate_close','gate_fixed_open','gate_fixed_close']) {
+  assert.equal(H.act('museum_close'), false, 'the museum cut has no sound')
+  for (const name of ['door_open','door_close','museum_open','gate_open','gate_close','gate_fixed_open','gate_fixed_close']) {
     assert.equal(H.act(name), true)
     assert.equal(heard.at(-1), name)
   }

@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ACT } from '../../src/act.js'
+import { hookGame } from '../../src/audio/hooks.js'
+import { freshTutorial, mark, trackFirstWalk } from '../../src/systems/tutorial.js'
+import { SPAWN, onHouse } from '../../src/world/village.js'
+import { YARD } from '../../src/home/yard.js'
 import { cottageDoor, reachDoor, swingGate } from '../../src/home/doors.js'
 import { visit, finishVisit } from '../../src/pets/houseVisit.js'
 
@@ -30,6 +34,59 @@ test('the reach is silent until contact, then each side of the cottage cut sound
   home.inside = false
   cottageDoor(home, 0)
   assert.deepEqual(heard, ['door_open', 'door_close', 'door_open', 'door_close'])
+})
+
+test('the first cottage exit is silent between contacts and never earns a walking chime', () => {
+  const home = { inside: true, fade: 0 }, tutorial = freshTutorial()
+  const heard = [], walked = trackFirstWalk()
+  const { tick, act } = hookGame({ play: name => heard.push(name) },
+    { __home: home, __game: { G: { ui: {}, s: { tutorial } } } })
+  const n = SPAWN.clone(), doorstep = onHouse(0, 0, YARD.outZ)
+  const sample = () => {
+    if (!tutorial.done.move && walked(n, home)) mark(tutorial, 'move')
+    tick({}, {}, 0)
+  }
+  sample()
+  act('door_open')
+  Object.assign(home, { inside: false, busy: true, fade: 1 })
+  n.copy(doorstep)
+  sample()
+  act('door_close')
+  home.busy = false
+  sample()
+  home.fade = 0
+  sample()
+  sample()
+  assert.deepEqual(tutorial.done, {})
+  assert.deepEqual(heard, ['door_open', 'door_close'])
+
+  // Walk the same distance under player control once the iris has reopened.
+  n.copy(SPAWN)
+  sample()
+  sample()
+  assert.deepEqual(tutorial.done, { move: true })
+  assert.deepEqual(heard, ['door_open', 'door_close', 'tut'])
+})
+
+test('tutorial updates during fades and museum transfers stay silent after arrival', () => {
+  const home = {}, museum = {}, tutorial = freshTutorial(), heard = []
+  const { tick } = hookGame({ play: name => heard.push(name) },
+    { __home: home, __museum: museum, __game: { G: { ui: {}, s: { tutorial } } } })
+  tick({}, {}, 0)
+  home.fade = 1
+  mark(tutorial, 'look')
+  tick({}, {}, .1)
+  home.fade = 0
+  tick({}, {}, .2)
+  museum.busy = true
+  mark(tutorial, 'garden')
+  tick({}, {}, .3)
+  museum.busy = false
+  tick({}, {}, .4)
+  assert.deepEqual(heard, [])
+  mark(tutorial, 'talk')
+  tick({}, {}, .5)
+  assert.deepEqual(heard, ['tut'])
 })
 
 test('Pip and the player share a single swinging door, even if their visits overlap', t => {

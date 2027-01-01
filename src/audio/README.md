@@ -37,7 +37,7 @@ Physical actions and interface or reward accents share a 12-voice limit. The lat
 | event | sound | hook |
 |---|---|---|
 | `startAct` / `blip(kind)` | e.g. pick, craft, water, place, feed, cook, bath, tea, read → page, reel → splash | [act.js](../act.js) forwards the requested sound to `__tpAudio.play` |
-| doors and gate | separate opening and closing takes, slower at the museum and squeak-free after gate repair | [doors.js](../home/doors.js) shares cottage state with Pip and delays opening until hand contact |
+| doors and gate | opening and closing at the cottage and gate, slower opening only at the museum, silent scene changes | [doors.js](../home/doors.js) shares cottage state with Pip and delays opening until hand contact |
 | petting | Pip's soft recorded woof after a dog interaction. Each cat owns her reply. | `act('pet')` and [kinako.js](kinako.js) or `Cat.jsx` |
 | Pip's barks | recorded `woof` / `bark` (`pip.js`), called by `Dog.jsx` as `__tpAudio.pip(kind)` on the frame his mouth opens; level from his distance to her (`pipNear`) | direct call |
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
@@ -48,7 +48,7 @@ Physical actions and interface or reward accents share a 12-voice limit. The lat
 | village moments | 22 cues using shared recordings and 51 custom procedural cues. Animal clips use Animals and other cues use Villagers. | [hobbyClips.js](hobbyClips.js) follows the pose clock |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
-| tutorial step | `tut` | diffs `G.s.tutorial.done` |
+| tutorial step | `tut` | diffs `G.s.tutorial.done`, silently during fades. Doorway repositioning never counts as walking. |
 | photo mode / shutter / saved | `photo_open`, `ui_close`; `shutter` then `photo_saved` when the promise resolves | `SC.PH.on`; wraps `SC.shutter` |
 | donate | display or paper after success, once per batch | Exhibitions.jsx and liveC.js |
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |

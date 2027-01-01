@@ -24,7 +24,7 @@ export function objectBank(ctx, load = async signal => {
 // from the small garden gate. A repaired latch no longer squeaks.
 export const materials = {
   door_open: ['door_open', .29], door_close: ['door_close', .22],
-  museum_open: ['door_open', .31, .84], museum_close: ['door_close', .25, .87],
+  museum_open: ['door_open', .31, .84],
   gate_open: ['gate_open', .23], gate_close: ['gate_close', .17],
   gate_fixed_open: ['gate_fixed_open', .17], gate_fixed_close: ['gate_fixed_close', .15],
   mill_axle: ['mill_axle', .042], tea_chime: ['bell', .092, .92],

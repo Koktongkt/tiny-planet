@@ -71,7 +71,6 @@ async function throughDoor() {
   await reachDoor()
   blip('museum_open')
   await fadeTo(1, 380)
-  blip('museum_close')
 }
 export async function enter(scene) {
   if (MU.busy || MU.inside || HOME.inside || fading()) return

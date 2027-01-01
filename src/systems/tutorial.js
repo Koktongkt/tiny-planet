@@ -15,3 +15,17 @@ export const mark = (t, id) => { if (!STEP_IDS.includes(id) || t.done[id]) retur
 export const allDone = (t) => STEP_IDS.every(id => t.done[id])
 export const visible = (t, day, reopened = false) => reopened || (day === 0 && !t.dismissed && !allDone(t))
 export const steps = (t) => STEPS.map(s => ({ ...s, done: !!t.done[s.id] }))
+
+// The planet position is parked indoors and snaps to the doorstep on exit.
+// Only compare positions from the same uninterrupted stretch outdoors.
+export function trackFirstWalk() {
+  let start
+  return (position, home) => {
+    if (home.inside || home.alt || home.busy || home.fade > 0) {
+      start = null
+      return false
+    }
+    start ??= position.clone()
+    return start.distanceTo(position) > 0.04
+  }
+}
