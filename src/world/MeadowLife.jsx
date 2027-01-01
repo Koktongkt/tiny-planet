@@ -19,7 +19,7 @@ import { R, height, place, pathDir, distToCurve } from '../world.js'
 import { T, toon, glow, planetRef } from '../common.jsx'
 import { makeProp } from '../props/kit.js'
 import '../props/items/marketBench.js'
-import { meadowGust } from './meadowBloom.js'
+import { meadowGust, kiteTension } from './meadowBloom.js'
 import { awakening, awaken, pulseDuration } from './meadowWeather.js'
 import { wind } from './wind.js'
 import { addSwarm } from './liveFlies.js'
@@ -159,7 +159,7 @@ function Kite({ P }) {
       const d = pp.distanceTo(sPos); if (d > 0.6 || KITE.L > 0.05) return
       consider({ kind: 'ext', id: 'kite-fly', icon: 'fluff', verb: 'Fly', name: 'the kite', at: atPlanet(sPos, 0.32),
         act: () => { P.target = null; const f2 = WIND_DIR.clone().projectOnPlane(P.n).normalize(); P.fwd.copy(f2); if (P.face) P.face.copy(f2) // she faces downwind, the kite rises ahead of her
-          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: 'pick' }); KITE.on = true; KITE.Lt = KITE_START; KITE.el = 0.75; KITE.az = KITE.azV = 0; KITE.loop = -1; KITE.low = false
+          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: false }); KITE.on = true; KITE.Lt = KITE_START; KITE.el = 0.75; KITE.az = KITE.azV = 0; KITE.loop = -1; KITE.low = false
           KITE.face.copy(f2); KITE.prev.copy(P.n); window.__kiteMove = { face: KITE.face, speed: KITE_WALK }
           window.__camBehind?.(); window.__camShot = 'kite' } }, d, 0.6) // camera behind her, looking out past her at the kite
     }
@@ -205,6 +205,7 @@ function Kite({ P }) {
     KITE.pos.copy(KITE.hand).addScaledVector(up, Math.sin(el) * KITE.L).addScaledVector(hz, Math.cos(el) * KITE.L)
     const gH = R + height(_s.copy(KITE.pos).normalize()) + GRASS_H * 0.6; if (KITE.pos.length() < gH) KITE.pos.setLength(gH) // rests on the grass, never in the ground
     if (KITE.loop >= 0) { const a = KITE.loop * Math.PI * 2, r = 0.16 * KITE.L; KITE.pos.addScaledVector(side, Math.sin(a) * r * (KITE.azV >= 0 ? 1 : -1)).addScaledVector(up, (1 - Math.cos(a)) * r) }
+    if (kiteTension(KITE,tw,pull,band)) window.__tpAudio?.fx?.('kite_cloth',{source:KITE.pos,range:7,vol:.65})
     k.position.copy(KITE.pos); k.scale.setScalar(1)
     // facing back down the line toward her, banking into its swoops (and round the loop); flat on the grass when down
     const back = _c.copy(KITE.hand).sub(KITE.pos).normalize(), kup = _d.copy(up).projectOnPlane(back).normalize()
@@ -318,7 +319,7 @@ function Critters({ P }) {
         const hopper = c.kind === 'hopper', insect = hopper ? 'grasshopper' : 'butterfly'
         consider({ kind: 'ext', id: 'critter-' + i, icon: insect, verb: 'Catch', name: 'the ' + insect, at: atPlanet(c.pos, 0.08),
           act: () => { if (c.s !== 'rest') return; P.target = null; const f2 = _b.copy(c.n).sub(P.n).projectOnPlane(P.n); if (f2.lengthSq() > 1e-10) { P.fwd.copy(f2.normalize()); if (P.face) P.face.copy(P.fwd) }
-            startAct('net', { dur: 1.05, item: 'net', spark: c.pos.clone(), sparkDelay: 420, sparkN: 10, sound: 'pick' }); c.s = 'caught'; c.t = 0
+            startAct('net', { dur: 1.05, item: 'net', spark: c.pos.clone(), sparkDelay: 420, sparkN: 10, sound: false }); c.s = 'caught'; c.t = 0
             setTimeout(() => { const first = noteInsect(G.s, insect)
               toast(`You caught a ${insect}! ${first ? 'It has a page in your field guide.' : `A quick look, then off it ${hopper ? 'hops' : 'flutters'}.`}`, insect, 2600); emit()
               c.n.copy(P.n).addScaledVector(P.fwd, 0.12 / R).normalize(); launch(c, P, true); c.hops = 3; c.free = true }, 1050) } }, d, 0.55)
@@ -355,7 +356,10 @@ function Critters({ P }) {
         c.h = insectHeight(isH, k, c.t, GRASS_H, c.hops)
         if (k >= 1) { c.hops--; if (c.hops > 0) launch(c, P, false); else if (c.free) { c.s = 'gone'; c.t = 0 } else { c.s = 'rest'; c.t = 0; c.h = GRASS_H * (isH ? 0.85 : 1.05) } }
       } else if (c.s === 'rest') { if (c.t > 7) { c.free = true; c.hops = isH ? 3 : 1; launch(c, P, true) } }
-      else if (c.s === 'caught') { if (c.t > 1.5) c.s = 'held' }
+      else if (c.s === 'caught') {
+        if (ACT.kind === 'net' && c.t >= .35 && c.t-dt < .35) window.__tpAudio?.fx?.('net_swish',{source:c.n,range:2})
+        if (c.t > 1.5) c.s = 'held'
+      }
       else if (c.s === 'gone') { c.h += dt * (isH ? 0 : 0.5); if (c.t > (isH ? 0.01 : 1.4)) c.s = 'off' }
       if (c.s === 'caught' || c.s === 'held' || c.s === 'off') continue
       posOf(c.n, c.h, c.pos)

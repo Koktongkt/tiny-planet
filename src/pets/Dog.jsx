@@ -45,7 +45,7 @@ import { atPlanet } from '../game/prompt/anchors.js'
 import { STILL } from '../game/prompt/still.js'
 import { newRest, petOffer, petLeft } from './petPrompt.js'
 import { CALICO, calicoAbout } from './calicoState.js'
-import { leaveGround, drivePip, scent, dig, rub, shake, greet, fuss } from './pipMotion.js'
+import { leaveGround, pawContact, drivePip, scent, dig, rub, shake, greet, fuss } from './pipMotion.js'
 import { idleAttention } from './gaze.js'
 const DREST = newRest() // Pip's bubble: offered after 3 s standing still beside him, then rests 10 min
 import { Bubble, Puffs, Hearts, burst } from './fx.jsx'
@@ -678,10 +678,14 @@ export function Dog() {
     if (D.speed > 0.05 && Math.random() < dt * 0.3 && !wet) puff.current?.emit(1, 0.1, 0.12, [0, 0.005, -0.055])
     }
     // ---------- breath (audio/pip.js panting loop): hard after a run, light at a gallop or being fussed; none with his mouth shut ----------
-    { const s2 = D.state; D.breath = g.tongue < 0.3 ? 0 : Math.max(g.pant || 0, D.speed > 1.7 ? 0.55 : 0, s2 === 'greet' || s2 === 'petted' || s2 === 'sitWait' ? 0.35 : 0, s2 === 'zoomies' ? 0.7 : 0) }
+    { const s2 = D.state; D.breath = g.tongue < 0.3 ? 0 : Math.max(D.breath*Math.exp(-dt*1.8), g.pant || 0, D.speed > 1.7 ? 0.55 : 0, s2 === 'greet' || s2 === 'petted' || s2 === 'sitWait' ? 0.35 : 0, s2 === 'zoomies' ? 0.7 : 0) }
     // ---------- gait + placement ----------
     st.speed = D.speed / DOG_CFG.s; st.run = D.speed > 1.9 ? 1 : 0; st.phase += dt * D.speed / (DOG_CFG.stride * DOG_CFG.s) * (st.run ? 1.1 : 1.5)
     drivePip(st, Math.atan2(_x.crossVectors(beforeTurn,D.f).dot(D.n),beforeTurn.dot(D.f)), dt)
+    if (pawContact(st) && st.run && !g.hop && dHer < 1.4 &&
+        (onBridgeDeck(D.n) || stationLevel(D.n) != null || pierLevel(D.n) != null || deckLevel(D.n) != null)) {
+      window.__tpAudio?.fx?.('paws',{source:D.n,range:1.4,vol:.6})
+    }
     const bnow = bowlN(); if (bnow && bowlR.current) { bowlR.current.position.copy(surf(bnow, _ga)); bowlR.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(bnow, BOWLD.away), bnow, BOWLD.away)); bowlR.current.children[0].visible = !!BOWLD.full; bowlR.current.visible = !HOME.inside }
     root.current.position.copy(surf(D.n, _a)).addScaledVector(D.n, bridgeLift(D.n) + peakLift(D.n) + kennelLift); root.current.quaternion.setFromRotationMatrix(_m.makeBasis(_x.crossVectors(D.n, D.f), D.n, D.f))
   })

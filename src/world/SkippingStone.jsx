@@ -1,4 +1,4 @@
-import React,{useEffect,useRef} from 'react'
+import React,{useEffect,useRef,useMemo} from 'react'
 import {useFrame} from '@react-three/fiber'
 import {wind} from '../world.js'
 import {T,VIEW} from '../common.jsx'
@@ -6,16 +6,18 @@ import {G} from '../game/store.js'
 import {NPCS} from '../talk/state.js'
 import {Frame} from '../zones.jsx'
 import {lake,waterRadius} from './lakeRide.js'
-import {bankSeat,guestBank,pebble,skipPoint,impacts,skipStone} from './lakeBank.js'
+import {bankSeat,guestBank,pebble,skipPoint,impacts,skipStone,skipContacts} from './lakeBank.js'
 import {shelter} from './wildlifeWeather.js'
 
 function Throw({guest}){
   const group=useRef()
   const seat=guest?guestBank:bankSeat
+  const contacts=useMemo(()=>skipContacts(seat),[seat])
   useFrame(()=>{
     const g=group.current,a=wind.time.value-pebble.start
     g.visible=guest===pebble.guest&&a>=.31&&a<2.32
     if(!g.visible)return
+    contacts(a,VIEW.mode==='follow'&&!G.ui.fish?window.__tpAudio?.fx:null)
     const stone=g.children[0]
     stone.visible=a<impacts[2]
     skipPoint(stone.position,a)

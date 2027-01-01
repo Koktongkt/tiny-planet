@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import React, { Suspense, lazy, useEffect, useMemo, useReducer } from 'react'
 import { R, height, place } from '../world.js'
+import { handContact } from '../home/contacts.js'
 import { startAct } from '../act.js'
 import { TOUCH } from '../touch.jsx'
 import { G, emit, subscribe, setPanel } from '../game/store.js'
@@ -38,7 +39,12 @@ export function StageBWorld({ L, GAME }) {
     return SL
   }, [L])
   useEffect(() => {
-    window.__sbAct = (kind, p) => startAct(kind, { dur: kind === 'water' ? 1.8 : kind === 'feed' ? 1.2 : 0.85, spark: p ? new THREE.Vector3(...p.pos) : null, sparkCol: kind === 'water' ? 'water' : 'gold', sound: kind === 'water' ? 'water' : 'pick' })
+    window.__sbAct = (kind, p) => {
+      const watering = kind === 'water', spark = p ? new THREE.Vector3(...p.pos) : null
+      startAct(kind, { dur: watering ? 1.8 : kind === 'feed' ? 1.2 : .85, spark, sparkCol: watering ? 'water' : 'gold', sound: false })
+      // The can tips a quarter of the way through its pose. Eating has its own bite contacts.
+      if (spark) handContact(watering ? 'water' : 'soil_touch', watering ? 460 : 285, spark)
+    }
     if (hooked || !GAME.H) return; hooked = true
     GAME.H.near.push((consider, pp) => {
       if (!SL || GAME.H.inside) return

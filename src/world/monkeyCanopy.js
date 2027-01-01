@@ -253,6 +253,7 @@ export function canopyLife(can,pose){
     a.pos.copy(P.p);snapshot(P,A.was);a.model.set(P,dt,a.clock)
     if(done){
       A.steps.shift();A.t=0
+      if(a.active&&A.steps[0]?.k==='land')globalThis.__tpAudio?.fx?.('branch_flex',{source:a.pos,range:2.2,vol:.6})
       if(s.k==='gone'){const called=A.called;a.last=A.tree.group;a.n.copy(A.foot.n);a.f.copy(A.dir);leave(a);a.called=called;return false}
       if(s.k==='land'&&!A.steps.some(x=>x.k==='go'||x.k==='follow'))A.chase=false
       if(s.k==='go'&&A.chase&&A.steps[0]?.k==='act')A.chase=false

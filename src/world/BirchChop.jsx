@@ -33,13 +33,11 @@ export function startChop(P, i) {
   if (now.tree || resting(G.s.taken, i, G.s.day)) return
   const t = trees[i], f = t.n.clone().sub(P.n).projectOnPlane(P.n).normalize()
   P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  Object.assign(now, { tree: t, P, t0: performance.now(), day: G.s.day, leans: null, given: false, gifts: null })
+  Object.assign(now, { tree: t, P, t0: performance.now(), day: G.s.day, leans: null, given: false, bagged: false, gifts: null })
   now.from.copy(P.n); now.to.copy(t.n).addScaledVector(f, -(birchBark(t) + STAND) / R).normalize()
   now.axis.copy(t.n).cross(f).normalize()
   cuts.set(i, f.clone().negate())
   startAct('pick', { item: 'birch', dur: CHOP.dur, sound: false })
-  for (const at of CHOP.hits) window.__tpAudio?.fx?.('chop', { delay: at })
-  window.__tpAudio?.fx?.('tree_rustle', { delay: LAST, vol: .5 })
 }
 function offer({ P, consider }) {
   if (now.tree || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return
@@ -106,12 +104,19 @@ export function BirchChop({ trees: root }) {
     now.leans ??= treeInstances(root.current, t.pos)
     // ---------- she steps in to the trunk, and out again when the hatchet is down ----------
     const P = now.P
-    if (P && (HOME.inside || HOME.alt || now.day !== G.s.day)) { now.P = null; if (!now.given) { now.tree = null; leanTree(now.leans, now.axis, 0); return } }
+    if (P && (HOME.inside || HOME.alt || now.day !== G.s.day)) { now.P = null; if (!now.given) { now.tree = null; s.cut = 0; leanTree(now.leans, now.axis, 0); return } }
     if (now.P) { const k = smooth(e, .02, .42); P.n.copy(now.from).lerp(now.to, k).normalize(); if (e >= CHOP.dur) now.P = null }
     leanTree(now.leans, now.axis, birchLean(e))
     // ---------- the notch opens with each stroke ----------
     const cut = CHOP.hits.filter(h => e >= h).length
-    if (cut && s.cut !== cut) { s.cut = cut; placeNotch(notches.current, t, [.6, .95, 1.2][cut - 1]); notches.current.visible = true }
+    if (cut && s.cut !== cut) {
+      s.cut = cut; placeNotch(notches.current, t, [.6, .95, 1.2][cut - 1]); notches.current.visible = true
+      if (e - CHOP.hits[cut-1] < .15) {
+        const final = cut === CHOP.hits.length
+        window.__tpAudio?.fx?.(final ? 'bark_split' : 'chop', {source:t.n,range:2.5,rate:1.08-.04*cut})
+        if (final) window.__tpAudio?.fx?.('tree_rustle',{source:t.n,range:2.5,vol:.35})
+      }
+    }
     if (e >= LAST && !now.given) { now.given = true; give() }
     const out = _a.copy(cuts.get(t.i)), side = _b.crossVectors(t.n, out) // toward her, and her right as she faces the tree is -side
     // ---------- chips ----------
@@ -142,6 +147,10 @@ export function BirchChop({ trees: root }) {
     if (now.gifts) s.models.forEach((m, i) => {
       const [along, toward, turn] = SPOTS[i], drop = Math.min(1, (e - LAST - i * .05) / .5), up = Math.min(1, Math.max(0, (e - CHOP.dur + .1 - i * .16) / .42)); if (drop <= 0) return
       if (up > 0 && !now.gifts[i].heard) { now.gifts[i].heard = true; activity(pickupSound(null, now.gifts[i].id), .7) } // the sound she would make picking it up
+      if (i === now.gifts.length-1 && up === 1 && !now.bagged) {
+        now.bagged = true
+        if (e < CHOP.dur + .1 + i*.16 + .42 && !HOME.inside && !HOME.alt) window.__tpAudio?.play?.('bag')
+      }
       m.visible = up < 1; const b = drop * (2 - drop)
       m.position.copy(t.ground).addScaledVector(out, birchBark(t) + toward * b).addScaledVector(side, -along * b).addScaledVector(t.n, (CUT * (1 - drop) + .3 * drop * (1 - drop)) + .004)
       m.quaternion.setFromUnitVectors(Y, t.n); m.rotateY(turn * 2 + (1 - drop) * 4)

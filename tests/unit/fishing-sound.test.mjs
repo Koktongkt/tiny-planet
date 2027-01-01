@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {RECIPES,renderFishing,fishingSounds,SR} from '../../src/audio/fishing.js'
+import {motionLevels,contacts,fishingSounds} from '../../src/audio/fishing.js'
 import {fishingFlow} from '../../src/ui/fish/fishingCue.js'
 import {handSession} from '../../src/systems/handline.js'
 import {makeWaterView} from '../../src/art/fish/waterView.js'
@@ -13,13 +13,20 @@ function mock(){
     createBuffer:(c,n,sr)=>({duration:n/sr,getChannelData:()=>new Float32Array(n)}),
     createBufferSource(){const s=node({playbackRate:param(),start(){s.on=true},stop(){s.on=false}});made.push(s);return s}}
 }
-test('every take renders clean, and loops close without a click',()=>{
-  for(const [name,[takes]] of Object.entries(RECIPES))for(let k=0;k<takes;k++){
-    const x=renderFishing(name,k);let peak=0
-    for(const v of x){assert.ok(Number.isFinite(v));peak=Math.max(peak,Math.abs(v))}
-    assert.ok(peak>.4&&peak<=.86,name+' '+peak);assert.ok(x.length/SR<=1.6,name)
-    if(['whirr','rush'].includes(name))assert.ok(Math.abs(x[0]-x.at(-1))<.25,name+' seam '+(x[0]-x.at(-1)))
+import {detail} from '../../src/audio/detailIndex.js'
+test('recorded reel motions loop within the exact contact window and release on stop',()=>{
+  const ctx=mock(),f=fishingSounds(ctx,{},()=>true,id=>({buffer:id,offset:detail[id][0],duration:detail[id][1]}))
+  f.drive(1,1,1)
+  assert.equal(ctx.made.length,3)
+  for(const s of ctx.made){
+    assert.ok(motionLevels[s.buffer]>0)
+    assert.ok(s.loop)
+    assert.equal(s.loopStart,detail[s.buffer][0])
+    assert.equal(s.loopEnd,s.loopStart+detail[s.buffer][1])
   }
+  for(const key of ['drip','drops','click'])assert.ok(detail[contacts[key][0]])
+  f.stop()
+  assert.equal(f.voices,0)
 })
 test('a bigger fish is louder and lower, voices are capped, and sound off means silent',()=>{
   let on=true;const ctx=mock(),f=fishingSounds(ctx,{},()=>on,id=>({buffer:id,offset:.1,duration:.5}))
@@ -36,11 +43,11 @@ test('a bigger fish is louder and lower, voices are capped, and sound off means 
 })
 test('a cold fish splash cannot revive a synthesized impact',()=>{
   const ctx=mock(),f=fishingSounds(ctx,{},()=>true)
-  for(const name of ['breach','plunge','slap'])assert.equal(f.hit(name),false)
+  for(const name of Object.keys(contacts))assert.equal(f.hit(name),false)
   assert.equal(ctx.made.length,0)
 })
 test('the reel loops only while something turns, and lets go of its players',()=>{
-  const ctx=mock(),f=fishingSounds(ctx,{},()=>true)
+  const ctx=mock(),f=fishingSounds(ctx,{},()=>true,id=>({buffer:id,offset:.1,duration:.6}))
   f.drive(0,0,0);assert.equal(f.voices,0)
   f.drive(.8,0,0);assert.equal(f.voices,1)
   f.drive(0,1,.9);assert.equal(f.voices,3)

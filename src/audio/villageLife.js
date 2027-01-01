@@ -1,3 +1,4 @@
+import { footfall, FITTED_LAND } from '../world/footfall.js'
 import { spatial } from './spatial.js'
 import { banks } from './reactionIndex.js'
 import { hobbySound } from '../animation/hobby.js'
@@ -48,23 +49,28 @@ export function expressionFor(st){
   if(st.act==='laugh'||st.life?.fid==='laugh'||st.masaru?.face==='laugh'&&st.masaru.expression>.5)return 'laugh'
   if(st.act==='chat'||st.act==='play'&&st.friend)return st.act==='play'?'happy':'chat'
 }
-export function villageLife(ctx,sounds,recordings,radius,sample=sounds.sample){
+export function villageLife(ctx,sounds,recordings,radius,sample=sounds.sample,step){
   const previous=new WeakMap(),cool=new Map(),clips=hobbyClips(ctx,sample)
-  let pending,next=0,blocked=false
+  let pending,next=0,blocked=false,lastStep=-Infinity,walker
+  const stride={}
   function tick(L,w){
     const talk=w.__talk,now=ctx.currentTime
-    if(!sounds.enabled()||L.inside||L.mode==='orbit'||talk?.open||talk?.desk||w.__fishSt){
-      pending=null;blocked=true
+    if(!sounds.enabled()||L.inside||L.mode==='orbit'||L.loc==='train'||talk?.open||talk?.desk||w.__fishSt){
+      pending=null;blocked=true;walker=null
       return
     }
-    let best=0
+    let best=0,nearest,close=.47
     function check(npc){
       if(!npc||!present(npc)){if(npc)previous.delete(npc);return}
       const st=npc.st,old=previous.get(npc)
       const distance=spatial(L.n,npc.n,null,radius,2.55).gain
       if(!distance){previous.delete(npc);return}
+      if(step && st.pilot && st.move>.4 && !npc.indoors && Number.isFinite(st.phase) && distance>close){
+        close=distance;nearest=npc
+      }
       const event=contact(st),mark=event?.join(':'),mood=expressionFor(st)
-      if(!blocked&&mark&&mark!==old?.mark){
+      // Entering range halfway through a gesture must not replay its impact.
+      if(!blocked&&old&&mark&&mark!==old.mark){
         const id=event[0],clip=clips.take(id),job=jobOf(st),pose=st.hobby?.pose
         if(clip||!recordedHobbies[id])
           sounds.play(id,npc.n,npc,()=>present(npc)&&jobOf(st)===job&&st.hobby?.pose===pose&&!st.service&&!st.company,clip)
@@ -77,6 +83,17 @@ export function villageLife(ctx,sounds,recordings,radius,sample=sounds.sample){
     for(const npc of w.__npcs||[])check(npc)
     for(const npc of talk?.locals||[])check(npc)
     check(talk?.keeper)
+    // Follow the same foot-plant clock as Footprints. A change of walker,
+    // skipped stride or interrupted conversation starts a fresh observation.
+    if(walker!==nearest)stride.step=undefined
+    walker=nearest
+    if(nearest && footfall(stride,nearest.st.phase,FITTED_LAND) && now-lastStep>.24){
+      const p=spatial(L.n,nearest.n,L.right,radius,1.35)
+      if(p.gain>.06){
+        step(nearest.n,p.pan,p.gain)
+        lastStep=now
+      }
+    }
     blocked=false
     if(!pending)return
     const {npc,mood,at}=pending,key=npc.key
@@ -89,5 +106,5 @@ export function villageLife(ctx,sounds,recordings,radius,sample=sounds.sample){
       next=now+1.8;cool.set(key,now+9)
     }
   }
-  return {tick,reset(){pending=null}}
+  return {tick,reset(){pending=null;blocked=true;walker=null}}
 }

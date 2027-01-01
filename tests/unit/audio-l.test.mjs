@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {hookGame} from '../../src/audio/hooks.js'
-import {render} from '../../src/audio/sfx.js'
+import {feedback} from '../../src/audio/sfx.js'
 
 test('the cottage follows the visible fire and book without replaying skipped pages',()=>{
   const heard=[]
@@ -19,7 +19,7 @@ test('the cottage follows the visible fire and book without replaying skipped pa
   home.pose.page=2;tick(8)
   home.pose.book=0;home.fire=1;home.inside=false;tick(10)
   assert.equal(heard.length,2)
-  assert.equal(render('ember'),null)
+  assert.equal(feedback.ember,undefined)
 })
 test('a batch of birch rewards causes one inventory feedback event',()=>{
   const heard=[],inv={},w={__game:{G:{s:{inv},ui:{}}}}
@@ -27,5 +27,7 @@ test('a batch of birch rewards causes one inventory feedback event',()=>{
   h.tick({}, {}, 1)
   Object.assign(inv,{birch_log:2,birch_bark:1})
   h.tick({}, {}, 2);h.tick({}, {}, 3)
+  assert.deepEqual(heard,[])
+  h.act('bag'); h.act('bag')
   assert.deepEqual(heard,['bag'])
 })

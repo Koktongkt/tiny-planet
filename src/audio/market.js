@@ -45,7 +45,10 @@ export function marketAmbience(ctx, destination) {
     update(weight) {
       gain.gain.setTargetAtTime(weight * 0.13, ctx.currentTime, 0.3)
       if (weight > 0.005 && !source && !controller && ctx.currentTime >= retryAt) play()
-      if (!weight && gain.gain.value < 0.001) stop()
+      if (!weight) {
+        controller?.abort()
+        if (gain.gain.value < 0.001) stop()
+      }
     },
     dispose() { disposed = true; stop(); gain.disconnect() },
   }

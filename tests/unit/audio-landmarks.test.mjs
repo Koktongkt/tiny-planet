@@ -91,7 +91,7 @@ test('one activation plays just the designated clip on Sounds, even without a mu
   assert.deepEqual(started[0].args,[1,11.7,3])
   assert.equal(started[0].source.to.to,bus)
   assert.equal(started[0].source.buffer,buffer)
-  assert.equal(b.cacheBytes,0)
+  assert.equal(b.get,undefined)
   b.dispose()
   assert.ok(started[0].source.stopped)
 })
@@ -162,5 +162,32 @@ test('close water releases on mute, travel or orbit and a late load cannot resur
   tick(1,0)
   tick(1,0,true,'orbit')
   assert.ok(requests[2].signal.aborted)
+  local.dispose()
+})
+
+test('coast crossings keep the audible shore during decode without churning or spilling onto the train',async()=>{
+  const {ctx,started}=mock(), requests=[]
+  const local=localAmbience(ctx,{amb:{}},(name,signal)=>new Promise(resolve=>requests.push({name,resolve,signal})))
+  const tick=(lake,surf,loc='outdoor')=>local.tick({loc},{},{lake,surf},true)
+  const first=tick(.6,.4)
+  requests[0].resolve({duration:10})
+  await first
+  tick(.48,.52)
+  tick(.49,.51)
+  assert.equal(requests.length,1)
+  const next=tick(.35,.58)
+  assert.equal(local.playing,'lake')
+  assert.equal(started[0].source.to.gain.target,.48*.35)
+  requests[1].resolve({duration:10})
+  await next
+  assert.equal(local.playing,'surf')
+  assert.ok(started[0].source.stopped)
+  const back=tick(.62,.3)
+  tick(.7,.3,'train')
+  assert.ok(requests[2].signal.aborted)
+  requests[2].resolve({duration:10})
+  await back
+  assert.equal(started.length,2)
+  assert.ok(started[1].source.stopped)
   local.dispose()
 })

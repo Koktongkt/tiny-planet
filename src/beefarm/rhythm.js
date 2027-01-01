@@ -9,11 +9,11 @@ export const beesAwake = ({ night = 0, dusk = 0, rain = 0 }) => 1 - Math.max(ss(
 
 // ---------- the hum ----------
 export const HUM_NEAR = .8, HUM_FAR = 3.5 // world units: full inside, silent beyond
-const homes = [...HIVES.map(h => ({ n: pt(h.x, h.y), k: 1 })), ...NESTS.map(t => ({ n: pt(t.x, t.y), k: .55 }))]
+export const beeHomes = [...HIVES.map(h => ({ n: pt(h.x, h.y), k: 1 })), ...NESTS.map(t => ({ n: pt(t.x, t.y), k: .55 }))]
 /** 0..1 by her distance to the nearest hive (a nest hums a little over half as loud) */
 export function humAt(n) {
   let best = 0
-  for (const h of homes) { const d = Math.acos(Math.max(-1, Math.min(1, n.x * h.n.x + n.y * h.n.y + n.z * h.n.z))) * R; best = Math.max(best, h.k * (1 - ss(d, HUM_NEAR, HUM_FAR)) ** 1.5) }
+  for (const h of beeHomes) { const d = Math.acos(Math.max(-1, Math.min(1, n.x * h.n.x + n.y * h.n.y + n.z * h.n.z))) * R; best = Math.max(best, h.k * (1 - ss(d, HUM_NEAR, HUM_FAR)) ** 1.5) }
   return best
 }
 

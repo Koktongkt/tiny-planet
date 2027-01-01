@@ -40,7 +40,17 @@ export function nearHutTrail(n, clear) {
   return HUT_TRAIL.some(p => p.dot(n) > limit)
 }
 export const millOrigin = millSite.clone().multiplyScalar(R + height(millSite) + .015)
-const wheelSite = point(.21,.09)
+export const wheelSite = point(.21,.09)
+
+// The water sheds from each paddle as the exit phase wraps. Only the
+// occasional heavier spill carries to the bank. Never replay missed beats.
+export function paddleRelease(state, phase) {
+  const crossed = phase < state.exitPhase
+  state.exitPhase = phase
+  if (!crossed) return false
+  state.paddle = ((state.paddle || 0)+1)%13
+  return state.paddle === 3 || state.paddle === 8 || state.paddle === 12
+}
 export const hubAboveWater = .265
 export const wheelCentre = wheelSite.clone().multiplyScalar(R + height(wheelSite) - WATER_DROP - .012 + hubAboveWater)
   .sub(millOrigin).applyQuaternion(millFrame.clone().invert())
