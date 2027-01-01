@@ -7,7 +7,11 @@ for(const [name,ms] of Object.entries(lengths)){
   cursor+=ms+100
 }
 // Alternate materials can always fall back to the original bank offline.
-export const fallback={chop:'mallet',stir:'bowl',forge:'stone',sew:'wool',dough:'wool',soil:'grass',
+const details={
+  log:'mallet',tray:'bowl',saw:'mallet',cloth:'wool',grind:'mill',metal:'bowl',bead:'stone',
+  snip:'twig',fruit:'twig',drops:'pour',pluck:'reel',click:'reel',split:'twig',
+}
+export const fallback={...details,chop:'mallet',stir:'bowl',forge:'stone',sew:'wool',dough:'wool',soil:'grass',
   display:'bowl',paper:'leaf',gravel:'mill',wet:'water',sand:'grass'}
 export function activityBank(ctx,bus,enabled,load=async signal=>{
   const response=await fetch(new URL('./activities.mp3',import.meta.url),{signal})
@@ -33,7 +37,7 @@ export function activityBank(ctx,bus,enabled,load=async signal=>{
     node.buffer=alt?.buffer||buffer
     node.owner=owner
     if(node.playbackRate)node.playbackRate.value=.97+Math.random()*.06
-    gain.gain.value=.26*level
+    gain.gain.value=(alt && details[name] ? .16 : .26)*level
     node.connect(gain);gain.connect(bus)
     const cleanup=()=>{node.disconnect();gain.disconnect();voices.delete(node);node.onended=null}
     node.onended=cleanup

@@ -12,6 +12,7 @@ import {landing} from '../../src/world/walkDeck.js'
 import {railDir} from '../../src/world/railway.js'
 import {BRIDGES,SEA_LAT,dir,ZONES,zv,pathDir} from '../../src/world.js'
 import {activityBank,clips,fallback} from '../../src/audio/activities.js'
+import {detail} from '../../src/audio/detailIndex.js'
 import {cues} from '../../src/audio/foleyIndex.js'
 import {finds} from '../../src/ui/bag/inventory.js'
 import {pickupSound,cookingSound,projectSound,donationSound} from '../../src/collections/activity.js'
@@ -69,7 +70,7 @@ test('all material variants rotate and can be released',async()=>{
 
 test('all finds, workshop and meal recipes resolve to a real slice and a fallback',()=>{
   function check(id){
-    if(fallback[id])assert.ok(spans[id]||cues.village[id],id)
+    if(fallback[id])assert.ok(spans[id]||cues.village[id]||detail[id],id)
     assert.ok(clips.has(fallback[id]||id),String(id))
   }
   for(const id of finds){

@@ -37,7 +37,7 @@ export const materials = {
   mill_axle_b:['axle_b',.029,.86],
   mill_axle: ['mill_axle', .042], tea_chime: ['bell', .092, .92],
   bell: ['bell', .17], alight: ['bridge', .2],
-  step_grass: ['grass', .11], step_stone: ['gravel', .16], step_cap: ['dough', .21, .81],
+  step_grass: ['grass', .11], step_stone: ['gravel', .16], step_cap: ['fruit', .14, 1.29],
   tree_rustle: ['leaf', .19, .85], chop: ['chop', .32, .87],
   place: ['place', .2], pick: ['leaf', .17], bag: ['bag', .21], page: ['paper', .21],
   feed: ['feed', .19], munch: ['munch', .16], shutter: ['shutter', .25],

@@ -47,9 +47,9 @@ Physical actions and interface or reward accents share a 12-voice limit. The ses
 | dialogue | Recorded reactions on Villagers. Skip a cue if it takes over 350 ms to load. | [dialogueVoice.js](dialogueVoice.js) handles opening, page changes, gifts and completion |
 | village moments | 73 cues using shared recordings. Animal clips use Animals and other cues use Villagers. | [hobbyClips.js](hobbyClips.js) follows the pose clock |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
-| item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
-| tutorial step | `tut` | diffs `G.s.tutorial.done`, silently during fades. Doorway repositioning never counts as walking. |
-| photo mode / shutter / saved | `photo_open`, `ui_close`; `shutter` then `photo_saved` when the promise resolves | `SC.PH.on`; wraps `SC.shutter` |
+| item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | physical stow for the bag, balance changes for coins |
+| tutorial step | silent | tracks `G.s.tutorial.done`, silently during fades. Doorway repositioning never counts as walking. |
+| photo mode / shutter / saved | `photo_open`, `ui_close`; `shutter` only | `SC.PH.on`; wraps `SC.shutter` |
 | donate | display or paper after success, once per batch | Exhibitions.jsx and liveC.js |
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
@@ -83,6 +83,8 @@ KT's four cat recordings (two single meows, a 'playful cat meowing' take with on
 The unlocked graph loads `activities.mp3` once. This mono bank contains 13 original nonmusical effects cut and leveled from two generated effects recordings. Allow about 1.9 MiB for decoded samples at 48 kHz in addition to earlier estimates. Keep the slice lengths in `activities.js` synchronized with the file and retain 100 ms between slices.
 
 The effects bus limits this bank to four simultaneous voices. Muting or hiding the page stops playback. Disposal aborts pending loading and releases the buffer. A missed or unavailable cue never queues a late replay. The action layer emits captions independently, so they remain usable with audio off.
+
+[Activity mappings](../collections/activity.js) follow the specific item material, then its work station. The kitchen uses a tray for the oven and a soft press for rice. Shared alternate slices use the original 13-contact bank as an offline fallback. A satchel contact requires an actual stow. Batch rewards coalesce within 400 ms. Keep captions independent of the mix.
 
 ### Travel
 

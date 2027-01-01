@@ -24,7 +24,7 @@ test('hooks: dialogue, panels, bag, coins, train and footsteps fire the right so
   w.__talk.open = { key: 'baker' }; tick(); assert.equal(speakers.at(-1), 'baker')
   assert.deepEqual(heard, [], 'the dialogue and footstep banks own these contacts')
   w.__game.G.ui.panel = 'journal'; tick(); assert.ok(heard.includes('page'))
-  w.__game.G.s.inv.minnow = 1; w.__game.G.s.inv.coin = 3; tick(); assert.ok(heard.includes('bag') && heard.includes('coin'))
+  w.__game.G.s.inv.minnow = 1; w.__game.G.s.inv.coin = 3; tick(); assert.ok(!heard.includes('bag')); H.act('bag'); assert.ok(heard.includes('bag') && heard.includes('coin'))
   w.__scRide = { riding: true }; tick(); assert.ok(heard.includes('bell'))
   assert.equal(H.act('door'), false)
   assert.equal(H.act('museum_close'), false, 'the museum cut has no sound')

@@ -27,10 +27,10 @@ test('mono, peak control and five layer levels are independent',()=>{
   assert.equal(node.channelCount,2);assert.equal(db,-10);assert.equal(gain,1)
 })
 test('all nine nature finds have material feedback and springy landings follow footsteps',()=>{
-  for(const [name,sound] of Object.entries({hay:'grass',apple:'wool',gold_apple:'wool',bonnet:'soil',shelf_mushroom:'twig',ring_dust:'sand',heather:'grass',white_heather:'grass',cloudberry:'leaf'}))
+  for(const [name,sound] of Object.entries({hay:'grass',apple:'twig',gold_apple:'twig',bonnet:'soil',shelf_mushroom:'twig',ring_dust:'sand',heather:'grass',white_heather:'grass',cloudberry:'leaf'}))
     assert.equal(pickupSound('pick',name),sound)
   assert.equal(effectLayer('step_cap'),'footsteps')
-  assert.equal(materials.step_cap[0],'dough')
+  assert.equal(materials.step_cap[0],'fruit')
 })
 test('boat bank waits for water, shares a request and releases on departure or mute',async t=>{
   const signals=[]

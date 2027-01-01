@@ -70,6 +70,7 @@ export function satchelController() {
       stored = true
       prop.visible = false
       commit()
+      globalThis.window?.__tpAudio?.play?.('bag')
     })
     const support=new Vector3()
     function targetPoint(from,x,y){

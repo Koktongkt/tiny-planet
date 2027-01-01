@@ -33,7 +33,7 @@ export function startChop(P, i) {
   if (now.tree || resting(G.s.taken, i, G.s.day)) return
   const t = trees[i], f = t.n.clone().sub(P.n).projectOnPlane(P.n).normalize()
   P.target = null; P.fwd.copy(f); P.face?.copy(f); P.move = 0
-  Object.assign(now, { tree: t, P, t0: performance.now(), day: G.s.day, leans: null, given: false, gifts: null })
+  Object.assign(now, { tree: t, P, t0: performance.now(), day: G.s.day, leans: null, given: false, bagged: false, gifts: null })
   now.from.copy(P.n); now.to.copy(t.n).addScaledVector(f, -(birchBark(t) + STAND) / R).normalize()
   now.axis.copy(t.n).cross(f).normalize()
   cuts.set(i, f.clone().negate())
@@ -147,6 +147,10 @@ export function BirchChop({ trees: root }) {
     if (now.gifts) s.models.forEach((m, i) => {
       const [along, toward, turn] = SPOTS[i], drop = Math.min(1, (e - LAST - i * .05) / .5), up = Math.min(1, Math.max(0, (e - CHOP.dur + .1 - i * .16) / .42)); if (drop <= 0) return
       if (up > 0 && !now.gifts[i].heard) { now.gifts[i].heard = true; activity(pickupSound(null, now.gifts[i].id), .7) } // the sound she would make picking it up
+      if (i === now.gifts.length-1 && up === 1 && !now.bagged) {
+        now.bagged = true
+        if (e < CHOP.dur + .1 + i*.16 + .42 && !HOME.inside && !HOME.alt) window.__tpAudio?.play?.('bag')
+      }
       m.visible = up < 1; const b = drop * (2 - drop)
       m.position.copy(t.ground).addScaledVector(out, birchBark(t) + toward * b).addScaledVector(side, -along * b).addScaledVector(t.n, (CUT * (1 - drop) + .3 * drop * (1 - drop)) + .004)
       m.quaternion.setFromUnitVectors(Y, t.n); m.rotateY(turn * 2 + (1 - drop) * 4)

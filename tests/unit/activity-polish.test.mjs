@@ -23,7 +23,7 @@ test('named cuts cover the live workshop and kitchen, including drinks',()=>{
  assert.ok(last<10.3)
 })
 test('material cues follow the gesture and a firefly stays silent',()=>{
- for(const [item,expected] of Object.entries({wool:'wool',rice:'grass',water:'pour',relic_tile:'stone',wood:'twig',crystal:'stone',honey:'bowl',lotus:'water',firefly:null,flower:'leaf'}))
+ for(const [item,expected] of Object.entries({wool:'wool',rice:'grass',water:'pour',relic_tile:'stone',wood:'twig',crystal:'stone',honey:'drops',lotus:'water',firefly:null,flower:'leaf'}))
   assert.equal(pickupSound(gatherPlan(item).kind,item),expected,item)
 })
 test('field responses respect weather, repeated grabs, motion settings and the daily visitor limit',()=>{
@@ -71,4 +71,13 @@ test('one decoded bank uses the effects bus and bounds overlapping sounds',async
  assert.equal(connected,0)
  bank.dispose()
  assert.ok(!bank.play('leaf'))
+})
+
+test('the workpiece determines shared bench contacts and ovens move trays',()=>{
+  assert.deepEqual(projects.filter(p=>projectSound(p)==='mallet').map(p=>p.id).sort(),
+    ['arch','bench','chair','lookout','pier','post','shelf','table'])
+  assert.equal(projectSound(projects.find(p=>p.id==='birch_board')),'saw')
+  assert.equal(projectSound(projects.find(p=>p.id==='lens')),'bead')
+  assert.equal(cookingSound({},'Shape rice'),'dough')
+  for(const step of ['Bake','Lift out'])assert.equal(cookingSound({},step),'tray')
 })

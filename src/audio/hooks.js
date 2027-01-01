@@ -3,14 +3,14 @@
 //  1. act.js blip(kind) uses window.__tpAudio.play(kind) (every startAct: pick, cast, reel, door, craft, pet, home acts…)
 //  2. wraps on the lazy systems' public objects (window.__sc.shutter / digAt, window.__sb.giveGift / deliverErrand),
 //     installed once they exist (liveC loads ~4 s after the first frame)
-//  3. a 10 Hz diff of state the game already exposes (dialogue page, open panel, bag + coins,
+//  3. a 10 Hz diff of state the game already exposes (dialogue page, open panel, coins,
 //     tutorial ticks, train ride, photo mode) plus footsteps predicted from her stride phase
 import { HER_LAND } from '../world/footfall.js'
 import { ACT_SFX } from './sfx.js'
 import { pipNear } from './pip.js'
 import { mochiNear } from './mochi.js'
 export function hookGame(S, w = window) {
-  const st = { panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, wrapped: {} }
+  const st = { panel: undefined, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, wrapped: {} }
   const play = (n, o) => S.play(n, o)
   let book, turn=0
   function cottage(L) {
@@ -25,6 +25,11 @@ export function hookGame(S, w = window) {
     turn=page
   }
   function act(kind) {
+    if (kind === 'bag') {
+      const now = performance.now()
+      if (now - st.lastBag < 400 || w.__home?.fade || w.__museum?.busy) return false
+      st.lastBag = now
+    }
     if (kind === 'pet') {
       // Dog.jsx tags the action just after startAct. The cats voice their own replies.
       setTimeout(() => {
@@ -56,11 +61,9 @@ export function hookGame(S, w = window) {
       const p = G.ui.panel || null
       if (st.panel !== undefined && p !== st.panel) play(p === 'journal' ? 'page' : p ? 'ui_open' : 'ui_close')
       st.panel = p
-      const inv = G.s.inv || {}; let n = 0; for (const k in inv) if (k !== 'coin') n += inv[k] || 0
-      const c = inv.coin || 0
-      if (st.inv >= 0 && n > st.inv && performance.now() - st.lastBag > 250) { play('bag'); st.lastBag = performance.now() }
+      const c = G.s.inv?.coin || 0
       if (st.coin >= 0 && c !== st.coin) play(c > st.coin ? 'coin' : 'coin_spend')
-      st.inv = n; st.coin = c
+      st.coin = c
       const tu = G.s.tutorial && G.s.tutorial.done ? Object.keys(G.s.tutorial.done).length : 0
       // Consume progress during a scene fade silently so it cannot chime on arrival.
       if (st.tut >= 0 && tu > st.tut && !w.__home?.fade && !w.__museum?.busy) play('tut')

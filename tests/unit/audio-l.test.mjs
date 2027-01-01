@@ -27,5 +27,7 @@ test('a batch of birch rewards causes one inventory feedback event',()=>{
   h.tick({}, {}, 1)
   Object.assign(inv,{birch_log:2,birch_bark:1})
   h.tick({}, {}, 2);h.tick({}, {}, 3)
+  assert.deepEqual(heard,[])
+  h.act('bag'); h.act('bag')
   assert.deepEqual(heard,['bag'])
 })
