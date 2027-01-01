@@ -1,4 +1,4 @@
-/* The quest guide (QuestGuide.jsx): a cream card under the clock. On a phone one line, until something new begins or she taps it. */
+/* The quest guide (QuestGuide.jsx): a cream card under the clock. On a phone one line until she taps it. */
 .g-quest{position:absolute;left:16px;top:96px;width:max-content;max-width:316px;box-sizing:border-box;padding:12px 18px 13px 12px;border-radius:26px;font-family:Fredoka,sans-serif;color:var(--t1);
   background:var(--g-fill);box-shadow:var(--g-shadow);animation:g-in .3s ease-out}
 @keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
@@ -40,4 +40,3 @@ html.tp-touch .slip .qg-title b{display:-webkit-box;-webkit-box-orient:vertical;
 html.tp-touch .g-quest li{font-size:15px}
 html.tp-touch .g-quest .qg-next{min-height:44px;margin:-4px -8px -5px auto;padding:0 15px;border-radius:22px}
 html.tp-touch:has(.tk-talking) .g-quest{display:none}
-html.tp-touch:has(.tp-toast) .g-quest{opacity:0;pointer-events:none;transition:opacity .15s} /* news passes over the same corner */

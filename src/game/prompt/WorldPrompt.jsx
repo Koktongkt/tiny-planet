@@ -57,6 +57,12 @@ export function WorldPrompt({ act, hidden }) {
   if (!n || hidden || n.quiet) { PROMPT.el = null; return null } // a quiet pet: E works, no bubble
   const L = promptLabel(n), docked = typeof n.at !== 'function'
   const ref = (el) => { PROMPT.el = el; PROMPT.box = null }
+  const hint = G.ui.hint
+  if (hint && hint.target === n.id) {
+    return <div key={n.id} ref={ref} className={'tp-bubble-wrap tp-hint' + (docked ? ' tp-dock' : '')} role="status">
+      <Bubble icon={hint.icon} verb={hint.text} alt={n.alt} extra={n.extra} tidy={n.tidy} onAct={act} onAlt={() => n.alt.act()} />
+    </div>
+  }
   if (n.weight === 'light') {
     const item = pickItem(n), learning = !(G.s.hints && G.s.hints[item] && G.s.hints[item].n >= 3)
     return <div key={n.id} ref={ref} className={'tp-bubble-wrap tp-pickwrap' + (docked ? ' tp-dock' : '')} data-item={item}>
@@ -83,7 +89,7 @@ export function placePrompt(camera, dt, playerObj) {
   if (!el || !n) return
   const tw = !!TALK.open || talkWins(n); if (el.classList.contains('tp-hidden') !== tw) el.classList.toggle('tp-hidden', tw) // the villager / conversation owns E
   if (typeof n.at !== 'function') return
-  if (n.weight === 'light') {
+  if (n.weight === 'light' && !G.ui.hint) {
     const show = chipShows(G.s.hints || {}, el.dataset.item, G.s.day, PROMPT.idleMs)
     if (el.classList.contains('tp-off') === show) el.classList.toggle('tp-off', !show)
   }

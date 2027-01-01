@@ -13,13 +13,12 @@ import { ACT, startAct } from '../act.js'
 import { activity, pickupSound } from '../collections/activity.js'
 import { HOME } from '../home/state.js'
 import { NEAR } from '../game/near.js'
-import { ITEMS } from '../game/items.js'
-import { G, add, toast } from '../game/store.js'
+import { G, add } from '../game/store.js'
 import { TALK } from '../talk/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { leanTree, treeInstances } from './leanTree.js'
 import { BIRCHES, GROVE, birchBark } from './birchGrove.js'
-import { CHOP, GIFTS, REST, birchLean, chopBirch, resting } from './birchWork.js'
+import { CHOP, GIFTS, birchLean, chopBirch, resting } from './birchWork.js'
 
 const REACH = .4, STAND = .215, CUT = .205 // world units: where the prompt shows, her distance from the bark, the notch's height
 const CHIPS = 10, LEAVES = 12, FALL = 2.4, END = 5.2 // chips a stroke; leaves; seconds to fall; seconds until all is put away
@@ -48,7 +47,7 @@ function offer({ P, consider }) {
 /** the last stroke: the tree is used up and everything it gives is hers at once; the pieces are only the picture of it */
 function give() {
   const got = chopBirch(G.s.taken, now.tree.i, now.day); if (!got) return
-  now.gifts = got.map(([id, n]) => ({ id, text: G.s.seen[id] ? `+${n} ${ITEMS[id].name}` : `New: ${ITEMS[id].name}!` }))
+  now.gifts = got.map(([id]) => ({ id }))
   for (const [id, n] of got) { add(id, n, true); G.onGather?.(id) }
   G.onActivity?.('gather')
 }
@@ -156,7 +155,6 @@ export function BirchChop({ trees: root }) {
       m.quaternion.setFromUnitVectors(Y, t.n); m.rotateY(turn * 2 + (1 - drop) * 4)
       if (up > 0) { HOME.playerObj?.localToWorld(_p.copy(HIP)); pile.current.worldToLocal(_p); const k = up * up * (3 - 2 * up); m.position.lerp(_p, k).addScaledVector(t.n, .16 * Math.sin(Math.PI * up)) }
       m.scale.setScalar(m.userData.size * Math.min(1, drop * 3 + .2) * (1 - .7 * up * up))
-      const g = now.gifts[i]; if (up >= 1 && !g.told) { g.told = true; toast(g.text, g.id); if (i === GIFTS.length - 1) toast(`This birch needs ${REST} days of rest.`, 'leaf') }
     })
     if (e >= END) { now.tree = null; now.leans = null; now.gifts = null; s.cut = 0; clear() }
   })

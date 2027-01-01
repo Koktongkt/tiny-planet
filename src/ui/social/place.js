@@ -1,7 +1,6 @@
 // What the place she stands in lets two people do together: a cast from the bank, a picnic on her blanket.
-import {G,toast} from '../../game/store.js'
+import {G,emit} from '../../game/store.js'
 import {GAME} from '../../game/World.jsx'
-import {PROFILES} from '../../talk/profiles.js'
 import {talkActor} from '../../talk/state.js'
 import {nearby,finishOuting} from '../../systems/social.js'
 import {castSite} from '../../game/castSites.js'
@@ -28,8 +27,7 @@ export function castTogether(actor){
     actor,
     join(){active=true;actor.w.talking=true},
     land(id){
-      if(active&&day===G.s.day&&talkActor(npc)===actor&&nearby(actor,GAME.P)&&finishOuting(G.s,npc,id))
-        toast(PROFILES[npc].name+' · A catch together!','heart')
+      if(active&&day===G.s.day&&talkActor(npc)===actor&&nearby(actor,GAME.P)&&finishOuting(G.s,npc,id)) emit()
     },
     leave(){if(active){active=false;actor.w.talking=false}}
   }

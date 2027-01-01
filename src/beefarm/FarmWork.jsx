@@ -11,7 +11,7 @@ import { HOME } from '../home/state.js'
 import { satchelController } from '../collections/satchel.js'
 import { repeatNearby } from '../collections/gatherMotion.js'
 import { NEAR } from '../game/near.js'
-import { G, add, count, emit, subscribe, take, toast } from '../game/store.js'
+import { G, add, count, emit, subscribe, take, actionHint } from '../game/store.js'
 import '../game/itemsC.js' // the persimmon's name
 import '../game/itemsHoney.js'
 import { registerForageIcons } from '../art/forage/icons.jsx'
@@ -93,11 +93,11 @@ function offer({ P, consider }) {
   hives.forEach((h, i) => { const d = far(h.n); if (d > .46 || !now.honey[i]) return
     const wet = (T.rain || 0) > .35
     consider({ kind: 'ext', id: 'farm-hive-' + i, icon: 'honey', verb: wet ? 'Look in on' : 'Collect', name: wet ? 'the bees' : 'a jar of honey', at: atPlanet(h.pos, .56),
-      act: () => wet ? toast('The bees are home from the rain. The honey will keep.', 'honey', 3000) : pick('honey', h.jar, () => takeHoney(G.s.taken, i, G.s.day),i) }, d, .46) })
+      act: () => wet ? actionHint('Wait for dry weather', 'honey') : pick('honey', h.jar, () => takeHoney(G.s.taken, i, G.s.day),i) }, d, .46) })
   const d = far(table.n); if (d > .52) return
   if (now.table === 'coins') consider({ kind: 'ext', id: 'farm-table-coins', icon: 'coin', verb: 'Collect', name: `${JAR_COINS} coins for the honey`, at: atPlanet(table.pos, .42), act: () => { const n = takeCoins(G.s.taken, G.s.day); if (n) { startAct('pick', { item: 'coin', dur: .7, sound: 'pick' }); add('coin', n) } } }, d, .52)
-  else if (now.table === 'empty' && s.inv.honey > 0) consider({ kind: 'ext', id: 'farm-table-leave', icon: 'honey', verb: 'Leave', name: 'a jar of honey', at: atPlanet(table.pos, .42),
-    act: () => { if (count('honey') < 1 || !leaveJar(G.s.taken, G.s.day)) return; take('honey'); startAct('place'); toast('Left on the table. A neighbour will buy it by morning.', 'honey', 3200); emit() } }, d, .52)
+  else if (now.table === 'empty' && s.inv.honey > 0) consider({ kind: 'ext', id: 'farm-table-leave', icon: 'honey', verb: 'Leave', name: `honey · ${JAR_COINS} coins tomorrow`, at: atPlanet(table.pos, .42),
+    act: () => { if (count('honey') < 1 || !leaveJar(G.s.taken, G.s.day)) return; take('honey'); startAct('place'); emit() } }, d, .52)
 }
 
 // today's state, refreshed when the save changes (never per frame)

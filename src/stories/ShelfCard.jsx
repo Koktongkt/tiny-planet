@@ -45,7 +45,7 @@ export default function ShelfCard() {
     <Card side label="The keepsake shelf" className="ks" close={close}
       title={one ? one.keep?.what || one.title : 'Your keepsakes'} note={one ? `${firstName(one.who)} · ${one.title}` : `${all.length} of ${SHAPE.places}`} icon={one && <Face id={one.who} />}
       foot={on && <button type="button" className="pc-do" onClick={put}>{on() ? 'Take it off' : 'Wear it'}</button>}>
-      <div aria-live="polite">{one?.keep ? <><p className="ks-end">{one.keep.end}</p><p className="ks-say">“{said.text}”</p></>
+      <div aria-live="polite">{one?.keep ? <><p className="ks-end">{one.keep.end}{one.keep.gives && ' ' + one.keep.gives.text}</p><p className="ks-say">“{said.text}”</p></>
         : <p className="ks-end">{all.length ? 'Touch one to hear how its story ended.' : 'Every story you finish leaves a small thing here.'}</p>}</div>
     </Card>
     <div className="ks-spots">{all.slice(0, SHAPE.places).map((x, i) => <button key={x.id} type="button" ref={el => { spots.current[i] = el }} aria-pressed={i === at}

@@ -82,7 +82,7 @@ test('leaving a field releases only the last copy of a shared find',()=>{
  assert.equal(disposed,1)
 })
 
-import {attachFieldBook} from '../../src/collections/fieldLessons.js'
+import {attachFieldBook,newPlan,openPlan} from '../../src/collections/fieldLessons.js'
 test('station registration has all plans before social loading and respects save replacement',()=>{
  const G={s:fresh()},messages=[]
  attachFieldBook(G,x=>messages.push(x))
@@ -92,9 +92,14 @@ test('station registration has all plans before social loading and respects save
  attachFieldBook(G,()=>assert.fail('duplicate observer'))
  assert.equal(G.fieldBook,first)
  assert.ok(first.known.has('lantern'))
+ assert.ok(newPlan(G.s,'lantern'))
+ openPlan(G.s,'lantern')
+ first.study('firefly')
+ assert.equal(newPlan(G.s,'lantern'),false)
  G.s=migrate(JSON.parse(JSON.stringify(G.s)))
  assert.notEqual(G.fieldBook,first)
  assert.ok(G.fieldBook.known.has('lantern'))
+ assert.equal(newPlan(G.s,'lantern'),false)
  assert.equal(messages.length,1)
  G.s=fresh()
  assert.ok(!G.fieldBook.known.has('lantern'))

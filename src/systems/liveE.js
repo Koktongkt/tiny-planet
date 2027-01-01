@@ -30,7 +30,6 @@ function hopOff() {
   if (!RIDE.mounted) return
   if (Bk.keepMounted(true, ctx())) return
   RIDE.mounted = false
-  toast(Bk.BLOCK_TEXT.dismount, 'bike', 1600)
   emit()
 }
 
@@ -38,7 +37,6 @@ export function toggle() {
   const c = ctx()
   if (RIDE.mounted && !Bk.keepMounted(true, c)) {
     RIDE.mounted = false
-    toast(Bk.BLOCK_TEXT.dismount, 'bike', 1600)
     emit()
     return { mounted: false, ok: true, reason: 'dismount' }
   }
@@ -46,7 +44,6 @@ export function toggle() {
   if (!next.ok) { toast(Bk.BLOCK_TEXT[next.reason] || Bk.BLOCK_TEXT.own, 'bike', 2800); return next }
   if (next.mounted === RIDE.mounted) return next
   RIDE.mounted = next.mounted
-  toast(Bk.BLOCK_TEXT[next.reason], 'bike', 1800)
   emit()
   return next
 }
@@ -72,8 +69,8 @@ export function drain(event) {
   const r = En.applyActivity(before, event)
   if (!r.cost) return r
   S().energy = r.energy
-  if (!warnedLow && before > En.LOW && r.energy <= En.LOW) { warnedLow = true; toast('You are getting tired. A bite to eat would help.', 'onigiri', 2800) }
-  if (!warnedEmpty && before > 0 && r.energy <= 0) { warnedEmpty = true; toast('You are worn out, but you can still walk — slowly. Eat something.', 'soup', 3200) }
+  if (!warnedLow && before > En.LOW && r.energy <= En.LOW) { warnedLow = true; toast('Low energy · Eat a snack', 'onigiri', 2800) }
+  if (!warnedEmpty && before > 0 && r.energy <= 0) { warnedEmpty = true; toast('Worn out · Eat to recover', 'soup', 3200) }
   if (r.energy > En.LOW) { warnedLow = false; warnedEmpty = false }
   return r
 }
@@ -87,8 +84,8 @@ setInterval(() => {
   const before = En.clamp(S().energy)
   if (dh > 0 && dh <= 1) {
     S().energy = En.awakeDrain(before, dh)
-    if (!warnedLow && before > En.LOW && S().energy <= En.LOW) { warnedLow = true; toast('You are getting tired. A bite to eat would help.', 'onigiri', 2800) }
-    if (!warnedEmpty && before > 0 && S().energy <= 0) { warnedEmpty = true; toast('You are worn out, but you can still walk — slowly. Eat something.', 'soup', 3200) }
+    if (!warnedLow && before > En.LOW && S().energy <= En.LOW) { warnedLow = true; toast('Low energy · Eat a snack', 'onigiri', 2800) }
+    if (!warnedEmpty && before > 0 && S().energy <= 0) { warnedEmpty = true; toast('Worn out · Eat to recover', 'soup', 3200) }
   }
   // eating (and any other restore) happens outside this loop; re-arm the toasts once she is back up
   if (S().energy > En.LOW) warnedLow = false

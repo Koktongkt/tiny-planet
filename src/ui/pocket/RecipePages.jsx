@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { newPlan, openPlan } from '../../collections/fieldLessons.js'
 import { book, checklist, name, fieldGuide, recipeById, relatedTo, unlock } from '../bag/inventory.js'
 import { worksite } from '../../making/projects.js'
 import { standing } from '../../making/ready.js'
@@ -26,7 +27,9 @@ function Cards({ s, rows, making, pick, roomy, here, uses }) {
   const tracked = recipeById(s.satchel.tracked), list = sorted(s, rows, making)
   const best = !roomy && making && list.find(x => x.j.ready && x.j.here)
   return <div className="pp-cards">{list.map(({ r, j }) => <div className="pp-card" key={r.id} data-best={best?.r === r || undefined} data-locked={j.locked || undefined}>
-    <button className="pp-open" data-id={r.id} aria-label={r.name} aria-current={roomy && here.id === r.id || undefined} onClick={() => pick({ sec: 'recipes', page: 'recipe', id: r.id, uses })}><Art id={r.icon}/>{perfected(s, r.icon) && <i className="pp-perfect" title="Cooked perfectly">✦</i>}<b>{r.name}</b>
+    <button className="pp-open" data-id={r.id} aria-label={r.name} aria-description={newPlan(s, r.id) ? 'New recipe' : undefined} aria-current={roomy && here.id === r.id || undefined}
+      onClick={() => { openPlan(s, r.id); pick({ sec: 'recipes', page: 'recipe', id: r.id, uses }) }}>
+      <Art id={r.icon}/>{newPlan(s, r.id) && <i className="pp-new" title="New recipe"/>}{perfected(s, r.icon) && <i className="pp-perfect" title="Cooked perfectly">✦</i>}<b>{r.name}</b>
       {best?.r !== r && <small data-ready={j.ready || undefined}>{j.owned ? 'You have it' : j.locked ? 'Not learned yet' : j.ready ? 'Ready to make' : short(j.gaps) + ' more to find'}</small>}</button>
     {best?.r === r && <button className="pk-pill" onClick={() => making.make(r.id, 1)}>{verb(r)}</button>}
     {r === tracked && <em className="pk-tick" title="Tracking">✓</em>}
@@ -72,7 +75,7 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
   const r = recipeById(id), j = judge(s, r, making), tracked = recipeById(s.satchel.tracked) === r
   const n = j.ready ? Math.max(1, Math.min(wanted, j.max || 1)) : 1, first = j.gaps[0]
   const seek = k => fieldGuide.includes(k) ? { sec: 'guide', page: 'entry', id: k } : book.some(x => x !== r && x.icon === k) ? { sec: 'recipes', page: 'recipe', id: k } : relatedTo(k).some(x => x !== r) ? { sec: 'recipes', page: 'uses', id: k } : null
-  const track = () => { s.satchel.tracked = tracked ? '' : r.id; update() }
+  const track = () => { openPlan(s, r.id); s.satchel.tracked = tracked ? '' : r.id; update() }
   const place = isMeal(r) ? 'the stove' : worksite(r.station)
   const act = <div className="pp-acts">
       {j.ready && j.here ? <>{j.max > 1 && !j.single && <Batch value={n} max={j.max} onChange={amount} noun={isMeal(r) ? 'portions' : 'to make'}/>}<button className="pk-pill main" onClick={() => making.make(r.id, n)}>{verb(r)}</button></>

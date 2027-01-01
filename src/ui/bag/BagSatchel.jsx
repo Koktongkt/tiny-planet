@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { G, emit, setPanel, toast } from '../../game/store.js'
+import { G, emit, setPanel } from '../../game/store.js'
 import { startPlace } from '../../game/World.jsx'
 import { TALK } from '../../talk/state.js'
 import { thanks } from '../gifts/thanks.js'
@@ -16,6 +16,6 @@ export default function BagSatchel({ sbm, album, start = 'satchel', onReset }) {
   }
   return <Pocket key={start} start={start} s={G.s} change={emit} close={() => setPanel(null)} reset={onReset}
     eat={id => sbm.m.eatFood(id)} buff={id => sbm.m?.buffFor(id)} place={startPlace} neighbour={sbm.m && PROFILES[npc]?.name} gift={give}
-    release={G.releaseFly && (() => { if (G.releaseFly()) { setPanel(null); toast('Off it goes, blinking into the dusk.', 'firefly') } })}
+    release={G.releaseFly && (() => { if (G.releaseFly()) setPanel(null) })}
     preferences={() => setPanel('settings')} making={G.making} photos={() => album?.journal('photos') || []} removePhoto={id => album?.removePhoto(id)}/>
 }

@@ -1,4 +1,4 @@
-import {count,emit,G,toast} from '../game/store.js'
+import {count,emit,G} from '../game/store.js'
 import {HOME} from '../home/state.js'
 import {wind} from '../world.js'
 import {halts} from '../world/railReview.js'
@@ -61,7 +61,7 @@ export function startService(ride,ts){
     Object.assign(ride,{riding:false,from:null,to:null,progress:0,cost:0})
     if(G.ui.lock==='ride')G.ui.lock=null
     window.__snap=1
-    toast(stations[j.station].name+' · Arrived','leaf',2200)
+    emit()
   }
   j.prompt=id=>{
     const i=stopIds.indexOf(id)

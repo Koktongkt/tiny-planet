@@ -80,6 +80,26 @@ Neighbour portraits are drawn from the models in the game. Run `node studios/bak
 refresh `faces.webp` and `faces.json` after a character changes. `shoot fisherman` then `sheet fisherman=3` redoes one
 neighbour and keeps the rest. Rods and lines are left out, so nothing crosses a face.
 
+## Small cue · Milestone A
+
+KT chose Small cue on 1 January 2027. Keep the screen clear while walking. The clock carries the day change,
+the Journal already marks board requests, and the garden shows ripe plants. The phone quest stays tappable
+and changes in place. Only a tap expands it.
+
+- **Nearby actions** use [actionHint](../src/game/store.js) when blocked. The reason replaces the action wording
+  briefly at the same target, then clears on departure. Keep other actions and input bindings available.
+- **Ordinary pickups** use the existing animation and count. A bonus or return gift gets a 1.2 second picture
+  and amount under the Satchel at credit time. If honey also produces wax and a rarer find, show the rarer picture.
+  Credit every item even when a menu or scene transition hides feedback. Leave a reset save untouched.
+- **Discovery** uses session-only dots in Guide and Recipes. Mark learned recipes consistently in the Workshop
+  and Cookbook. Results stay at the place where she made the item. Check the keepsake shelf for story rewards.
+- **Reading and accessibility** keep deliberate reading, story lines and optional audio captions. An essential
+  warning without a target or a spoken line occupies a single space above the controls. Never schedule a train
+  of messages. Record activity for villagers at the action itself, independent of the wording.
+- **Review** with [unit cases](../tests/unit/small-cue.test.mjs) and the [phone well test](../tests/smoke/quiet.mobile.spec.js).
+  On a phone and desktop, verify a day change, missing tool, final tree shake and bonus pickup. Check that
+  collecting still advances the Guide and the Satchel total, and that reduced motion and captions work independently.
+
 ## Playful touches
 
 KT tried seven ideas in a playable copy and chose these (25 December 2026). Left out: each kind moving its own way, the

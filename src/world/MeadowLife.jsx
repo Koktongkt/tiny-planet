@@ -130,7 +130,7 @@ const KITE_INK = (() => { // the ink edge: a thin frame round the diamond (both 
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g })()
 const BOW_GEO = (() => { const g = new THREE.ConeGeometry(0.018, 0.03, 4); g.rotateZ(Math.PI / 2); const h = g.clone(); h.rotateZ(Math.PI); return merge([vcol(g, '#d9503f'), vcol(h, '#388c83')]) })()
 const STAKE_GEO = (() => { const g = new THREE.CylinderGeometry(0.012, 0.015, 0.3, 6); g.translate(0, 0.15, 0); const k = new THREE.SphereGeometry(0.02, 8, 6); k.translate(0, 0.3, 0); return merge([vcol(g, '#a8744c'), vcol(k, '#8a5a3c')]) })()
-const KITE = { on: false, L: 0, Lt: 0, el: 0.75, az: 0, azV: 0, loop: -1, low: false, hand: new THREE.Vector3(), pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), face: new THREE.Vector3() }
+const KITE = { on: false, L: 0, Lt: 0, el: 0.75, az: 0, azV: 0, loop: -1, hand: new THREE.Vector3(), pos: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), face: new THREE.Vector3() }
 const _hz = new THREE.Vector3()
 const KITE_MAX = 6, KITE_START = 2.2, KITE_WALK = 0.55 // line (world units), her pace while flying it
 // KT: fly it by moving. She keeps facing the kite and steps any way: backing away pulls it up and lets out line, walking
@@ -149,7 +149,7 @@ function Kite({ P }) {
       const { consider, pp } = ctx, sPos = posOf(KITE_STAKE, 0, _s)
       if (KITE.on) {
         if (ACT.kind !== 'kite' || P.target) { stopKite(); return }
-        if (!inField(P.n, 0.03)) { stopKite(); toast('The kite needs the open meadow: reeled in.', 'fluff', 2400); return }
+        if (!inField(P.n, 0.03)) { stopKite(); toast('Fly in the meadow', 'fluff', 1600); return }
         const at = atPlanet(KITE.hand.clone(), 0.06) // the bubble sits on her hands, where the line meets her
         const canLoop = KITE.loop < 0 && KITE.el > 0.45 && KITE.L > 2
         consider({ kind: 'ext', id: 'kite-' + (canLoop ? 'loop' : 'hold'), icon: 'fluff', verb: canLoop ? 'Loop' : 'Back away', name: canLoop ? 'the kite' : 'to lift it', at,
@@ -159,7 +159,7 @@ function Kite({ P }) {
       const d = pp.distanceTo(sPos); if (d > 0.6 || KITE.L > 0.05) return
       consider({ kind: 'ext', id: 'kite-fly', icon: 'fluff', verb: 'Fly', name: 'the kite', at: atPlanet(sPos, 0.32),
         act: () => { P.target = null; const f2 = WIND_DIR.clone().projectOnPlane(P.n).normalize(); P.fwd.copy(f2); if (P.face) P.face.copy(f2) // she faces downwind, the kite rises ahead of her
-          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: false }); KITE.on = true; KITE.Lt = KITE_START; KITE.el = 0.75; KITE.az = KITE.azV = 0; KITE.loop = -1; KITE.low = false
+          startAct('kite', { item: 'kite', dur: 1e6, lock: 0, ease: 0.45, sound: false }); KITE.on = true; KITE.Lt = KITE_START; KITE.el = 0.75; KITE.az = KITE.azV = 0; KITE.loop = -1
           KITE.face.copy(f2); KITE.prev.copy(P.n); window.__kiteMove = { face: KITE.face, speed: KITE_WALK }
           window.__camBehind?.(); window.__camShot = 'kite' } }, d, 0.6) // camera behind her, looking out past her at the kite
     }
@@ -188,7 +188,6 @@ function Kite({ P }) {
       const elT = Math.max(0.02, 0.62 + 0.18 * band + 0.32 * Math.max(0, pull) - 0.75 * Math.max(0, -pull) - 0.3 * Math.abs(KITE.az))
       KITE.el += (elT - KITE.el) * Math.min(1, dt * (elT < KITE.el ? 0.55 : 1.1)) // sinks slowly, climbs on a pull
       KITE.azV += (-lat * 1.1 - KITE.azV) * Math.min(1, dt * 2.5); KITE.az = Math.max(-1.1, Math.min(1.1, KITE.az + KITE.azV * dt - KITE.az * dt * 0.18)) // sideways steps swoop it; the breeze brings it back downwind
-      const low = KITE.el < 0.12; if (low && !KITE.low) toast('The kite dipped into the grass. Back away to lift it.', 'fluff', 2600); KITE.low = low
       if (KITE.loop >= 0) { KITE.loop += dt / 1.5; if (KITE.loop >= 1) KITE.loop = -1 }
       window.__kitePull = Math.max(-1, Math.min(1, pull)); window.__kiteLoop = KITE.loop >= 0 ? Math.sin(Math.PI * KITE.loop) : 0
     }
@@ -320,8 +319,8 @@ function Critters({ P }) {
         consider({ kind: 'ext', id: 'critter-' + i, icon: insect, verb: 'Catch', name: 'the ' + insect, at: atPlanet(c.pos, 0.08),
           act: () => { if (c.s !== 'rest') return; P.target = null; const f2 = _b.copy(c.n).sub(P.n).projectOnPlane(P.n); if (f2.lengthSq() > 1e-10) { P.fwd.copy(f2.normalize()); if (P.face) P.face.copy(P.fwd) }
             startAct('net', { dur: 1.05, item: 'net', spark: c.pos.clone(), sparkDelay: 420, sparkN: 10, sound: false }); c.s = 'caught'; c.t = 0
-            setTimeout(() => { const first = noteInsect(G.s, insect)
-              toast(`You caught a ${insect}! ${first ? 'It has a page in your field guide.' : `A quick look, then off it ${hopper ? 'hops' : 'flutters'}.`}`, insect, 2600); emit()
+            setTimeout(() => {
+              noteInsect(G.s, insect); emit()
               c.n.copy(P.n).addScaledVector(P.fwd, 0.12 / R).normalize(); launch(c, P, true); c.hops = 3; c.free = true }, 1050) } }, d, 0.55)
       })
     }

@@ -1,3 +1,4 @@
+import {openPlan} from '../collections/fieldLessons.js'
 import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {projects,stations,worksite,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
@@ -60,11 +61,12 @@ export default function Workshop({s,review=false,initial='bench',available=stati
     if(!preview&&!learned(s,p))return 'Not learned yet'
     return lacking(p)?more(lacking(p)):available.includes(p.station)?'Ready to make':'Make at '+worksite(p.station)
   }
-  function choose(id){if(run)return;select(id);amount(1);tell('');list(false)}
+  function choose(id){if(run)return;openPlan(s,id);select(id);amount(1);tell('');list(false)}
   function cancel(){clearJob();play(null);tell('Cancelled · materials kept')}
   useLayoutEffect(()=>clearJob,[])
   function make(sample){
     if(run||token.current||(!sample&&problem))return
+    openPlan(s,r.id)
     tell('')
     const done=()=>{
       token.current=null
@@ -104,7 +106,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
     list={<>
       <ListHead tabs={tabs||<Title>Workshop</Title>} hint="Find a pattern or a material" query={search} search={query} ready={ready} only={only}/>
       {search==null&&<div className="pp-line"><Rail label="Kinds" items={kinds} value={filter} onChange={k=>scope(k,'')}/><StationMenu stations={stations} value={station} select={k=>scope('All',k)}/></div>}
-      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(p=><Card key={p.id} id={p.id} name={p.name} note={standing(p)} ready={canMake(p)} locked={!preview&&!learned(s,p)} on={p.id===pick} count={s.tools[p.id]?0:have(p.id)} choose={()=>choose(p.id)}/>)}</div>
+      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(p=><Card s={s} key={p.id} id={p.id} name={p.name} note={standing(p)} ready={canMake(p)} locked={!preview&&!learned(s,p)} on={p.id===pick} count={s.tools[p.id]?0:have(p.id)} choose={()=>choose(p.id)}/>)}</div>
         {!results.length&&<p className="pp-none">Nothing like that here.<button className="pk-pill soft" onClick={clear}>Show everything</button></p>}</div>
     </>}
     page={<>

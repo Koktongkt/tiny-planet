@@ -10,7 +10,7 @@ import { LEAF } from '../art/trees/climbers.js'
 import { ACT, startAct } from '../act.js'
 import { GESTURE_DUR } from '../game/actItems.js'
 import { NEAR } from '../game/near.js'
-import { G, emit, toast } from '../game/store.js'
+import { G, emit } from '../game/store.js'
 import { TALK } from '../talk/state.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { SHAKE, treeLean } from '../beefarm/rhythm.js'
@@ -39,7 +39,6 @@ export function shaker({ id, icon, name, item, trees, left, shake, dropped }) {
     startAct('pick', { item, dur: GESTURE_DUR.shake, sound: false })
     window.__tpAudio?.fx?.('tree_rustle', { delay: SHAKE.grip })
     dropped(got, t, P)
-    if (!got.left) setTimeout(() => toast('This tree needs a rest until tomorrow.', 'leaf'), 1900)
     emit()
   }
   function offer({ P, consider }) {

@@ -1,4 +1,4 @@
-// round7: her home life. Activities at the house (E / touch Action), each with a pose for her, a short toast and a
+// round7: her home life. Activities at the house (E / touch Action), each with a pose for her and a
 // little particle flourish: sleep in bed (till morning or a nap, with a fade, on the day clock), cook at the stove
 // (Food recipes from the crafting system, using what she gathered), a soak in the tub (steam), make tea
 // (kettle + teapot + cup), read in the armchair, water the indoor plants (they perk up), feed Mochi (his bowl by the
@@ -26,7 +26,8 @@ import { T, q } from '../common.jsx'
 import { makeWalk, stepWalk, makeIdle, stepIdle, pickSpot, pickGlance, homeState, fireFlare, tossVel } from './homeLife.js'
 import { GLOW, MAT, RAMP } from '../props/kit.js'
 import { books } from './personal.js'
-import { G, setPanel, emit, toast, newDay, save } from '../game/store.js'
+import { noteActivity } from '../talk/state.js'
+import { G, setPanel, emit, toast, actionHint, newDay, save } from '../game/store.js'
 import { haveFor, RECIPES, ITEMS, playFood, finishDish } from '../game/craft.js'
 import { blip, startAct, POSES, ACT } from '../act.js'
 import { CAT } from '../pets/catState.js'
@@ -339,19 +340,24 @@ function sleep(full, entry = bedEntry(HOME.hp, [...BED_ENTRIES, BED_FOOT], (x, z
     await wait(full ? 1500 : 1300)
     await fadeTo(1, 900)
     skipTime(full)
+    if (!full) emit() // A nap can shift the clock without starting a new day.
     HOME.fire = HOME.heat = 0
     await wait(full ? 700 : 300)
     await fadeTo(0, 900)
-    toast(full ? `Good morning! Day ${G.s.day + 1} — the light is soft through the window.` : 'A short, cosy nap. You wake up rested.', full ? 'sun' : 'moon', 3400)
   })
 }
 const FOODS = () => RECIPES.filter(r => r.cat === 'Food' && r.id !== 'teacup')
 const dish = () => FOODS()[A.dish % FOODS().length]
-const need = (r) => haveFor(r).filter(h => !h.ok).map(({ need: [id, n], have: h }) => `${n - h} ${typeof id === 'string' ? ITEMS[id].name : 'Herbs or Tea'}`).join(', ')
 async function cook() {
   // pick the chosen dish, or the first one she has the ingredients for
   let r = dish(); if (!haveFor(r).every(h => h.ok)) { const ok = FOODS().find(x => haveFor(x).every(h => h.ok)); if (ok) r = ok }
-  if (!haveFor(r).every(h => h.ok)) { toast(`To cook ${ITEMS[r.makes].name} you need ${need(r)}.`, r.makes, 3000); return }
+  const short = haveFor(r).find(h => !h.ok)
+  if (short) {
+    const [id, n] = short.need
+    const item = typeof id === 'string' ? id : id.any[0]
+    actionHint(`Need ${n - short.have} ${typeof id === 'string' ? ITEMS[item].name.toLowerCase() : 'herbs or tea'}`, item)
+    return
+  }
   if (HOME.busy || A.doing) return
   HOME.busy = true
   A.doing = 'cook'
@@ -365,11 +371,7 @@ async function cook() {
   }
 }
 function bath() {
-  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.66, .8, .04], l: [TUB.x, .24, TUB.z] }, follow: 3.4, cut: true }, async () => {
-    toast('Ahh… a warm soak, with far too many bubbles. ♨', 'water', 3200)
-    await wait(5400)
-    toast('Warm and rosy-cheeked.', 'leaf', 2000)
-  })
+  return furniture('bath', bathAnchor, BATH_STAND, { cam: { p: [.66, .8, .04], l: [TUB.x, .24, TUB.z] }, follow: 3.4, cut: true }, () => wait(5400))
 }
 function sitAtTable(seat) {
   const { x, z, yaw } = HOME.hp
@@ -386,10 +388,7 @@ function drinkTea() {
 function tea() {
   return furniture('tea', teaAnchor, [TABLE.x, TABLE.z - .32], {}, async () => {
     const r = RECIPES.find(x => x.id === 'teacup')
-    if (!r || !haveFor(r).every(h => h.ok)) {
-      toast('A cup of warm barley tea. The kettle sings softly.', 'teacup', 3000)
-      return
-    }
+    if (!r || !haveFor(r).every(h => h.ok)) return
     const result = await playFood(r)
     if (result) finishDish(r, result)
   })
@@ -428,17 +427,16 @@ async function water(pl) {
   await wait(1700) // the can tips back: a thank-you from the leaves
   FX?.heart.emit(pl.x, pl.y + pl.soil + .13, pl.z, first ? 3 : 1, { spread: .13, up: .1, vx: .05, size: .062, life: 1.5 })
   if (first) FX?.spark.emit(pl.x, pl.y + pl.soil + .1, pl.z, 5, { spread: .16, up: .14, size: .032, life: .95 })
-  toast(first ? 'The leaves lift and brighten — thank you, they seem to say.' : 'Still happy from earlier. A little sip anyway.', 'can', 2600)
   await wait(800)
   end()
 }
 async function feedCat() {
-  if (CAT.bowl > 0) { toast(`${CAT.name}'s bowl is still full.`, 'fish', 2000); return }
+  if (CAT.bowl > 0) { actionHint('Bowl already full', 'fish'); return }
   if (!await begin('feed', 1.3)) return
   handContact('feed', 430)
   const [fx0, fz0] = FEED_STAND; placeAt(fx0, fz0, Math.atan2(BOWL.x - fx0, BOWL.z - fz0)); pose({ x: fx0, z: fz0, yaw: Math.atan2(BOWL.x - fx0, BOWL.z - fz0), rate: 8 })
   setTimeout(() => { CAT.bowl = 1; FX && FX.spark.emit(BOWL.x, 0.08, BOWL.z, 5, { spread: 0.06, up: 0.2, size: 0.035, life: 0.8 }) }, 700)
-  toast(`You fill ${CAT.name}'s bowl. She trots over, tail up.`, 'fish', 2600)
+  noteActivity('cat')
   await wait(1300); end()
 }
 if (typeof window !== 'undefined') window.__homeAct = { sleep: () => sleep(true), nap: () => sleep(false), rest: () => sleep(null), sit: () => read(true), cook, bath, tea, read, water: (i = 0) => water(PLANTS[i]), feed: feedCat, A }
@@ -591,7 +589,7 @@ async function curtains() {
   handContact('curtain', 355)
   A.opening = !H().curtains
   placeAt(CURT.stand[0], CURT.stand[1], CURT.face)
-  setTimeout(() => { const h = H(); h.curtains = A.opening; save(); emit(); toast(h.curtains ? 'Sunlight spills back across the floor.' : 'The room goes soft and dim behind the curtains.', h.curtains ? 'sun' : 'moon', 2200) }, 450)
+  setTimeout(() => { const h = H(); h.curtains = A.opening; save(); emit() }, 450)
   await wait(1500); end()
 }
 function approachStove(stack = false) {
@@ -620,7 +618,6 @@ async function stoveLog(stack = false) {
   await wait(2350)
   A.stacked = false
   HOME.fire = 1
-  toast('The log catches. Warm light spills across the floor.', 'leaf', 2300)
   if (CAT.state !== 'nap' && CAT.state !== 'petted' && CAT.state !== 'eat' && !CAT.hop) Object.assign(CAT, { state: 'hearth', t: 0, dur: 28 + Math.random() * 10, target: null, sub: 0, sitT: null, forced: false })
   await wait(650); end()
 }

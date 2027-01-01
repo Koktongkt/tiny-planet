@@ -1,3 +1,4 @@
+import {openPlan} from '../collections/fieldLessons.js'
 import {useJobKeys} from '../making/useJobKeys.js'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {meals,dishFor,ingredients,steps,benefit,blocked,learnedMeal,beginMeal,portions} from './meals.js'
@@ -28,7 +29,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
     (!search||[d.name,d.station,...ingredients(s,d).map(label)].join(' ').toLowerCase().includes(search.trim().toLowerCase())))
   const count=d=>(s.inv[d.makes]||0)+(s.inv[d.makes+'_perfect']||0)
   const effect=benefit(plate?.id||r.makes)
-  function choose(d){if(job.current)return;select(d.id);amount(1);setPlate(null);tell('');show(false)}
+  function choose(d){if(job.current)return;openPlan(s,d.id);select(d.id);amount(1);setPlate(null);tell('');show(false)}
   function clear(){scope('All');query(null);only(false)}
   function stop(){
     const current=job.current
@@ -54,6 +55,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
     if(job.current||problem)return
     const session=beginMeal(s,r,access,batch)
     if(!session)return
+    openPlan(s,r.id)
     tell('');setPlate(null)
     const calm=calmer(s.settings)||s.settings.gentleTiming
     const j=job.current={session,begin:clock(),duration:session.auto?2550:calm?9500:6400,step:-1,perfect:false}
@@ -109,7 +111,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
       <ListHead tabs={tabs||<Title>Cookbook</Title>} hint="Find a dish or an ingredient" query={search} search={query} ready={ready} only={only}/>
       {search==null&&<div className="pp-line"><Rail label="Kinds" items={shelves} value={filter} onChange={k=>{scope(k);only(false);document.querySelector('.kt .pk-scroll')?.scrollTo(0,0)}}/>
         <label className="kt-auto">Auto-cook<input type="checkbox" checked={!!s.settings.autoCook} onChange={e=>{s.settings.autoCook=e.target.checked;change()}}/></label></div>}
-      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(d=><Card key={d.id} id={d.id} name={d.name} note={standing(d)} ready={!blocked(s,d,access)} locked={!sample&&!learnedMeal(s,d)} on={r===d} count={count(d)} choose={()=>choose(d)}/>)}</div>
+      <div className="pk-scroll"><div className="pp-cards mk-list">{results.map(d=><Card s={s} key={d.id} id={d.id} name={d.name} note={standing(d)} ready={!blocked(s,d,access)} locked={!sample&&!learnedMeal(s,d)} on={r===d} count={count(d)} choose={()=>choose(d)}/>)}</div>
         {!results.length&&<p className="pp-none">Nothing like that here.<button className="pk-pill soft" onClick={clear}>Show everything</button></p>}</div>
     </>}
     page={<>

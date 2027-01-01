@@ -1,4 +1,5 @@
 import React from 'react'
+import { newFind, openFind } from '../bag/records.js'
 import { SUMMER_ONLY } from '../../systems/seasonMode.js'
 import { catalogue, species } from '../../collections/catalogue.js'
 import { FISH_TEXT } from '../../game/itemsC.js'
@@ -38,7 +39,10 @@ export function GuideList({ s, view, look, pick, roomy, here, update }) {
       {!shown.length && <p className="pp-none">{view.query != null ? 'Nothing found by that name.' : view.found === 'Missing' ? 'You have found them all!' : 'Nothing found here yet.'}</p>}
       <div className="pk-grid pp-finds">{shown.map((id, i) => {
         const seen = known(s, id), label = seen ? brief(id) : 'Not found yet'
-        return <button className="pk-item" key={id} style={turn(i, roomy ? 6 : 5)} data-id={id} title={label} aria-label={label} aria-current={roomy && here.id === id || undefined} onClick={() => pick({ sec: 'guide', page: 'entry', id })}><Art id={id} hidden={!seen}/></button>
+        return <button className="pk-item" key={id} style={turn(i, roomy ? 6 : 5)} data-id={id} title={label} aria-label={label} aria-current={roomy && here.id === id || undefined} aria-description={seen && newFind(s, id) ? 'Just found' : undefined}
+          onClick={() => { openFind(s, id); pick({ sec: 'guide', page: 'entry', id }) }}>
+          <Art id={id} hidden={!seen}/>{seen && newFind(s, id) && <i className="pp-new" title="Just found"/>}
+        </button>
       })}</div>
       {view.query == null && view.kind === 'Wildlife' && <div className="pp-seen"><b>Have you seen them?</b>{sightings.map(n => <button key={n} aria-pressed={notes[n] != null}
         onClick={() => { if (notes[n] != null) delete notes[n]; else notes[n] = s.day; update() }}>{n}{notes[n] != null && <small>Day {notes[n] + 1}</small>}</button>)}</div>}

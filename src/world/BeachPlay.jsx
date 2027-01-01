@@ -12,7 +12,7 @@ import { activity } from '../collections/activity.js'
 import { NEAR } from '../game/near.js'
 import { atPlanet } from '../game/prompt/anchors.js'
 import { ITEMS } from '../game/items.js'
-import { G, emit, toast } from '../game/store.js'
+import { G, emit } from '../game/store.js'
 import { Growing, findsAt, gather } from './growing.jsx'
 import { handsFree } from './shakeTrees.jsx'
 import { BEACH_PICKS, castles } from './coastFinds.js'
@@ -75,7 +75,7 @@ function Castle({ c }) {
     if (!mine) return
     const P = now.P, k = THREE.MathUtils.smoothstep(e, .02, .45); if (P) P.n.copy(now.from).lerp(now.to, k).normalize()
     while (now.pats < CASTLE.pats.length && e >= CASTLE.pats[now.pats]) { now.pats++; activity('sand', .8, 'Sand pats') }
-    if (e >= CASTLE.flag && !now.told) { now.told = true; activity('twig', .5, 'Flag goes in'); toast('A fine castle! The tide will take it tonight.', 'shell') }
+    if (e >= CASTLE.flag && !now.told) { now.told = true; activity('twig', .5, 'Flag goes in') }
     if (e >= CASTLE.dur) now.site = now.P = null
   })
   return <Cull n={c.n} d={NEARBY}><group position={at.pos} quaternion={at.q} scale={c.s}>
