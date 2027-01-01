@@ -55,7 +55,8 @@ export function zonesAt(L) {
   const riverPan = spill?.gain > current ? spill.pan : river ? spatial(u, streamDir(s.t), L.right, R).pan : 0
   const [x,y,z,force] = forestWind.value
   const gust = force ? spatial(u, {x,y,z}, L.right, R, 3.2) : null
-  const forest = Math.max(OLD_WORLD ? 0 : canopyCover(u), near(u, ZONES.forest, ZONES.forest.r, 2.5), near(u, ZONES.giant, ZONES.giant.r, 2))
+  const canopy = OLD_WORLD ? 0 : canopyCover(u)
+  const forest = Math.max(canopy, near(u, ZONES.forest, ZONES.forest.r, 2.5), near(u, ZONES.giant, ZONES.giant.r, 2))
   const village = near(u, VILLAGE, 0.1, 3)
   const field = OLD_WORLD ? near(u, ZONES.meadow, ZONES.meadow.r, 2.5) : meadowGrass(u)
   const meadow = Math.max(field, .7 * near(u, ZONES.terraces, ZONES.terraces.r, 2))
@@ -90,7 +91,7 @@ export function zonesAt(L) {
     breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
     bees, beePan: bees ? beePan(u,L.right) : 0,
     ...marketCrowd(L, globalThis, VILLAGE, R, OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), night, rain),
-    river, lake, forest, village, meadow, hill, peak, sea, night, rain,
+    river, lake, forest, canopy, village, meadow, hill, peak, sea, night, rain,
     ...nightInsects(u, L, night, rain, wind.time.value), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 7), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */

@@ -242,7 +242,7 @@ export function mixFor(L, Z, attention = 1) {
     attention,
     birds: attention * dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     insects: attention * out * (Z.insects || 0), insectsPan: Z.insectsPan || 0, phrase: Z.phrase,
-    rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1 - .64 * cover - .14 * out * Z.forest),
+    rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1 - .64 * cover - .14 * (Z.canopy || 0)),
     roof: house ? rain * 0.32 : rain * (inside + .46 * cover),
     quietRain: house,
     river: current, bubbles: current * .9, lake: water * Z.lake,
