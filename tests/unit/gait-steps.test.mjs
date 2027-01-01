@@ -21,11 +21,11 @@ test('gait: she sets off slower than she stops', () => {
 })
 
 const run = (rate, surfaceW = {}, Z = { village: 0, rain: 0 }) => {
-  const played = [], synth = [], w = { __player: { phase: 0, move: 1, h: 0 }, __game: { G: { ui: { panel: null, fish: null }, s: { inv: {}, tutorial: { done: {} } } } }, ...surfaceW }
-  const S = { play: (n, o) => { synth.push([n, o && o.at]); return true }, steps: { play: (s, o) => { played.push([s, o.at]); return true } } }
+  const played = [], damp = [], w = { __player: { phase: 0, move: 1, h: 0 }, __game: { G: { ui: { panel: null, fish: null }, s: { inv: {}, tutorial: { done: {} } } } }, ...surfaceW }
+  const S = { play: n => assert.fail(n), steps: { play: (s, o) => played.push([s, o.at]), wet: o => damp.push(o.at) } }
   const H = hookGame(S, w), L = { mode: 'follow' }
   let t = 0; for (let i = 0; i < 40; i++) { t += 0.1; w.__player.phase += rate * 0.1; H.tick(L, Z, t) }
-  return { played, synth }
+  return { played, damp }
 }
 
 test('footsteps: one recorded step per footfall (phase pi/2 + k pi), following her cadence', () => {
@@ -41,7 +41,8 @@ test('footsteps: one recorded step per footfall (phase pi/2 + k pi), following h
 test('footsteps: surface by place; rain on grass adds the wet layer', () => {
   assert.ok(run(7.4, { __home: { inside: true } }).played.every(p => p[0] === 'wood'))
   assert.ok(run(7.4, {}, { village: 1, rain: 0 }).played.every(p => p[0] === 'stone'))
-  const wet = run(7.4, {}, { village: 0, rain: 1 }); assert.ok(wet.played.length && wet.synth.some(s => s[0] === 'step_wet'))
+  const wet = run(7.4, {}, { village: 0, rain: 1 }); assert.ok(wet.played.length)
+  assert.deepEqual(wet.damp,wet.played.map(([,at])=>at))
   assert.equal(run(7.4, { __bike: { RIDE: { mounted: true } } }).played.length, 0, 'no footsteps on the bicycle')
 })
 

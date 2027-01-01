@@ -13,7 +13,7 @@ import { SPAWNS } from '../../src/game/recipes.js'
 import { ZONES, zv } from '../../src/world.js'
 import { byOutput, finish, output, projects } from '../../src/making/projects.js'
 import { menu, portions } from '../../src/kitchen/meals.js'
-import { DEF, render } from '../../src/audio/sfx.js'
+import { materials } from '../../src/audio/objects.js'
 import { GESTURE_DUR } from '../../src/game/actItems.js'
 import { BIRCH_IDS } from '../../src/art/trees/birch.js'
 import { treeGeo } from '../../src/art/trees/kit.js'
@@ -40,8 +40,8 @@ test('the tree, the sound and her swing meet at the same three moments', () => {
   let most = 0; for (let t = 0; t < 6; t += .01) { const l = birchLean(t); assert.ok(Number.isFinite(l)); most = Math.max(most, Math.abs(l)) }
   assert.ok(most > .008 && most < .04, `lean ${most}`); assert.equal(birchLean(5), 0); assert.equal(birchLean(0), 0)
   assert.equal(swingAt(CHOP.dur).rest, 1)
-  let peak = 0; for (const v of render('chop', 24000, 1)) { assert.ok(Number.isFinite(v)); peak = Math.max(peak, Math.abs(v)) }
-  assert.ok(DEF.chop && peak > .05 && peak <= 1)
+  assert.equal(materials.chop[0], 'chop')
+  assert.ok(materials.chop[1] > 0 && materials.chop[1] < .4)
 })
 test('the grove stands on dry lawn, and there is room to reach every tree', () => {
   assert.equal(BIRCHES.length, 9); assert.equal(BOULDERS.length, 6); assert.deepEqual(BIRCHES.map(t => t.i), [0, 1, 2, 3, 4, 5, 6, 7, 8])

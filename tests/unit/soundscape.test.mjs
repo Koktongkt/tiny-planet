@@ -27,10 +27,10 @@ test('speech takes precedence over fishing and footsteps cannot displace dialogu
 
 test('effect cache evicts the least recently used variant and releases on disposal', () => {
   const bank = createSfx({createBuffer: (_,length) => ({length, getChannelData: () => new Float32Array(length)})}, {})
-  const first = bank.get('keeper_resonance')
-  for (let i = 1; i <= 19; i++) bank.get('keeper_resonance', i)
+  const first = bank.get('relic')
+  for (let i = 1; i <= 28; i++) bank.get('relic', i)
   assert.ok(bank.cacheBytes <= 5*1024*1024)
-  assert.notEqual(bank.get('keeper_resonance'), first)
+  assert.notEqual(bank.get('relic'), first)
   bank.dispose()
   assert.equal(bank.cacheBytes, 0)
   assert.equal(bank.play('bite'), false)

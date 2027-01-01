@@ -15,12 +15,14 @@ Tiny Planet uses **no third-party 3D models, textures or images**. Every mesh (t
 
 - All loader art is inline SVG made in code.
 
-## Ambient audio & music (Stage B, first-party, no third-party sounds)
-- Wind, river/stream, lake lapping, night insects, birdsong and river bubbles (`src/audio/engine.js`): synthesised live in the browser with WebAudio (filtered white/brown noise, oscillators, LFOs). No sample files, no downloads.
-- The 20 original instrumental MP3s in `src/audio/music/volume-01/` and `volume-02/` were generated with Sound for Tiny Planet. See the [music catalogue](docs/living-soundscape.md) for titles and levels. The older recordings in `tracks/` are inactive. Nothing else plays as music.
-- Fishing water, reel and line (`src/audio/fishing.js`): made in code, over the recorded water in the effects bank.
-- Activity SFX (`src/audio/sfx.js`): footsteps, foraging, digging, camera, journal, donations, dialogue voices, doors, coins, train bell, jingles, pet meow — all synthesised once in the browser (first-party).
-- `src/audio/ruins.mp3` contains five original activation effects and one column reply. `hearth.mp3`, `lapping.mp3` and `shorebreak.mp3` are isolated, crossfaded recordings. These first-party effects were created with Sound for Tiny Planet and edited separately from music. The river and rain use the existing synthesizer.
-- The village calico shares Mochi’s original recorded sprite in `src/audio/mochi/mochi.mp3`. Each cat owns her own playback.
-- Pip's voice (`src/audio/pip/pip.mp3`, 71 KB): three gentle woofs, seven happy barks and a panting loop cut by `tools/pipsounds.py` from KT's three supplied dog recordings. The synthesised bark in `sfx.js` is the fallback until the sprite has loaded.
-- UI blips (`src/act.js`): synthesised WebAudio tones (first-party); a fallback until the audio chunk's SFX are loaded.
+## Audio and music
+
+All runtime sounds are first-party. See the [soundscape guide](docs/living-soundscape.md) for playback and the music catalogue.
+
+- The 20 instrumental MP3s in `src/audio/music/volume-01/` and `volume-02/` were generated with Sound for Tiny Planet. The older recordings in `tracks/` are inactive.
+- The 11 mono loops in [field](src/audio/field/) are original Sound effects for air, leaves, grass, river, falls, dock, rain, roof, bees, crickets and rails. Each has 120 ms of repeated audio at both ends to keep MP3 padding outside the loop.
+- `field/objects.mp3` contains short original Sound effects edited for Tiny Planet and one bell made by pitching down the game's own forge knock from `contacts.mp3`. [objectIndex.js](src/audio/objectIndex.js) lists all 19 slices with 100 ms guards.
+- `ruins.mp3` contains five original activation effects and one column reply. `hearth.mp3`, `lapping.mp3` and `shorebreak.mp3` are isolated, crossfaded recordings. These effects were created with Sound separately from music.
+- KT supplied the source walks, dog and cat recordings for `steps/footsteps.mp3`, `pip/pip.mp3` and `mochi/mochi.mp3`. See the [editing tools and inputs](src/audio/README.md). The cats share the same recordings with separate playback.
+- Movement, work, fishing impacts and wildlife share `contacts.mp3`, `activities.mp3`, `village.mp3` and `fauna.mp3`. The [29 residents](src/audio/reactionIndex.js) have their own recorded reactions.
+- Original code still creates interface and reward accents, fishing droplets, reel and line sounds, and 51 [character and prop effects](src/audio/hobbyClips.js). Another 22 animated cues reuse recordings.

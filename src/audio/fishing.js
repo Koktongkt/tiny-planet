@@ -1,6 +1,6 @@
 // The sound of a fish on the line: water, reel and running line. The picture decides when (art/fish/waterView.js calls `hit`
 // in the same frame as it draws each splash) and Handline.jsx tells `drive` how fast the reel turns, so nothing here
-// keeps its own time. Recorded water lies underneath when its bank is loaded; the rest is made in code when first heard.
+// keeps its own time. Water contacts use one recording. The reel, spray and moving line follow the simulation.
 import { noise, tone, partial, norm, tail, rng } from './dsp.js'
 
 export const SR = 24000
@@ -19,27 +19,10 @@ const pawl = (x, at, a, v) => {
   partial(x, SR, 410 + 14 * v, .45 * a, .016, { at, att: .001 })
   noise(x, SR, at, .009, .7 * a, 'bp', 3300, 2500, 1.2, { att: .0004, dk: 7, seed: 5 + v })
 }
-// takes, seconds, level, what goes in it, and the recording that lies under it
+// A single source per contact. The same banks already serve animals and wet steps.
+const contacts = { plunge: ['splash', .46], breach: ['splash', .38], slap: ['wet', .31] }
+// Number of takes, seconds, gain and renderer for the remaining moving details.
 export const RECIPES = {
-  // a body going into the water: the clap, the hollow under it, then what it threw up coming down
-  plunge: [2, 1.25, .5, (x, v) => {
-    tone(x, SR, 150 - 12 * v, 52, 0, .26, .8, { att: .006, dk: 4 })
-    noise(x, SR, 0, .5, .95, 'lp', 3600, 520, .7, { att: .005, dk: 5, grit: .3, seed: 13 + v })
-    noise(x, SR, .07, .6, .32, 'bp', 2100, 900, .8, { att: .07, dk: 4, grit: .6, seed: 23 + v })
-    patter(x, .16, 1.15, 26, .26, 31 + v)
-  }, 'splash'],
-  // coming out: water dragged up and shaken off
-  breach: [2, 1, .4, (x, v) => {
-    noise(x, SR, 0, .34, .9, 'bp', 520, 2500 + 200 * v, .8, { att: .09, dk: 3, grit: .4, seed: 43 + v })
-    noise(x, SR, .1, .42, .35, 'lp', 2600, 900, .7, { att: .05, dk: 4, grit: .5, seed: 53 + v })
-    patter(x, .12, .95, 24, .3, 61 + v)
-  }, 'splash'],
-  // one beat of the tail
-  slap: [3, .42, .34, (x, v) => {
-    tone(x, SR, 230 + 22 * v, 105, 0, .07, .5, { att: .002, dk: 5 })
-    noise(x, SR, 0, .17, .95, 'lp', 3100 + 260 * v, 850, .8, { att: .003, dk: 6, grit: .35, seed: 71 + v })
-    patter(x, .05, .38, 7, .24, 81 + v)
-  }, 'wet'],
   drops: [3, .5, .2, (x, v) => patter(x, 0, .44, 7 + v, .7, 91 + v)],
   drip: [3, .12, .11, (x, v) => { const f = 940 + 270 * v; tone(x, SR, f, f * 1.55, 0, .055, .8, { att: .002, dk: 4 }) }],
   click: [3, .06, .2, (x, v) => { pawl(x, 0, 1, v); pawl(x, .017, .28, v + 1) }],
@@ -82,13 +65,22 @@ export function fishingSounds(ctx, out, on, recorded = () => null) {
   }
   /** One sound, now. `size` 0..1 is how much water or how big a fish: larger is louder, lower and longer. */
   function hit(name, size = .5, vol = 1, pan = 0) {
-    const r = RECIPES[name]
-    if (!r || LOOPS.includes(name) || !on() || ctx.state !== 'running' || vol <= .01) return false
-    if (live.size >= (r[1] < .6 ? MOST - 2 : MOST)) return false
-    const take = last[name] = ((last[name] ?? -1) + 1) % r[0], water = name !== 'click'
-    const rate = (water ? 1.32 - .5 * size : 1) * (.96 + .08 * Math.random()), level = r[2] * vol * (water ? .45 + .55 * size : 1), under = r[4] && recorded(r[4])
-    voice(clip(name, take), level, rate, pan)
-    if (under) voice(under.buffer, level * 1.1, rate, pan, under)
+    if (!on() || ctx.state !== 'running' || vol <= .01 || LOOPS.includes(name)) return false
+    const big = name === 'plunge' || name === 'breach'
+    if (live.size >= (big ? MOST : MOST - 2)) return false
+    const water = name !== 'click'
+    const rate = (water ? 1.32 - .5 * size : 1) * (.96 + .08 * Math.random())
+    const level = vol * (water ? .45 + .55 * size : 1)
+    if (Object.hasOwn(contacts, name)) {
+      const [id, gain] = contacts[name], span = recorded(id)
+      if (!span) return false
+      voice(span.buffer, level * gain, rate, pan, span)
+    } else {
+      const recipe = RECIPES[name]
+      if (!recipe) return false
+      const take = last[name] = ((last[name] ?? -1) + 1) % recipe[0]
+      voice(clip(name, take), level * recipe[2], rate, pan)
+    }
     return true
   }
   function loop(name, gain, rate) {
@@ -112,8 +104,9 @@ export function fishingSounds(ctx, out, on, recorded = () => null) {
     loop('rush', k * rush, .8 + .45 * rush)
   }
   function stop() {
+    for (const one of [...live]) { one.source.stop(); one.end() }
     for (const n in loops) { loops[n].source.stop(); loops[n].source.disconnect(); loops[n].g.disconnect(); delete loops[n] }
   }
   return { hit, drive, stop, get voices() { return live.size + Object.keys(loops).length },
-    dispose() { stop(); for (const one of [...live]) { one.source.stop(); one.end() } made.clear() } }
+    dispose() { stop(); made.clear() } }
 }

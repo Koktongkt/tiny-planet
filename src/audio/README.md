@@ -1,20 +1,12 @@
-# src/audio: ambience, the score and activity SFX (Stage B + audio-d)
+# Tiny Planet audio runtime
 
-See the [cross-platform audio contract](../../docs/living-soundscape.md) for routing, preferences and listening checks.
+See the [cross-platform audio contract](../../docs/living-soundscape.md) for routing, preferences and listening checks. The first eligible gesture unlocks the graph. Short recordings share session banks. Music streams on demand.
 
-The UI arms audio lazily. Area recordings load on demand.
+## Field recordings
 
-| chunk | gz | loads |
-|---|---|---|
-| `arm.js` and `music/slots.js` | part of UI | first eligible pointer, touch or key event |
-| `ambient` (runtime, engine, zones, sfx, hooks, dsp) | ~12.4 KB | on the first gesture |
-| `player` (director, streams, player) | ~2.7 KB | 3 s later (only if Music > 0) |
-| `bees` (in `ambient`) | ~0.6 KB | the bee farm's hum: six soft wing tones, live only within earshot (`zones.js` `bees`, `beefarm/rhythm.js`) |
-| `chip` | ~1.5 KB | only with `chip: true` (the SettingsPanel replaces it in the game) |
+[engine.js](engine.js) mixes air, leaves, grass, river, falls, dock, rain, roof and rolling wheels on Ambience. Roof rain bypasses the exterior filter. [Bees](bees.js) and [local cricket colonies](habitats.js) use Animals. Each [field loop](fieldLoop.js) starts at a random point between 120 ms seam handles. Keep those handles when re-editing [field](field/) files. Fade and release the loop when inaudible and abort stale requests.
 
-The [adaptive score](../../docs/living-soundscape.md) streams 20 instrumental tracks on demand. The director selects music from player location, activity, weather and world time. A finished stream releases its media element during musical rests. Nothing else stands in for a recording. Ambience and effects have separate controls.
-
-The [district resolver](music/districts.js) covers the expanded world. The [ruin bank](ruins.js) plays on the effects bus and never calls the director. [Close ambience](localAmbience.js) owns one active recording for the stove, lakeshore or sea. [Kinako](kinako.js) uses Mochi’s decoded slices on her own animal voice. See the [selection and trigger checks](../../docs/living-soundscape.md).
+[Close ambience](localAmbience.js) separately selects the stove, lakeshore or sea. [Ruin responses](ruins.js) use Sounds. [Music districts](music/districts.js) select the score independently of these sources.
 
 ## Mount (done in `src/game/UI.jsx`)
 ```js
@@ -29,30 +21,31 @@ A.setVolume(0..1); A.setMusic(0..1); A.setSfx(0..1); A.mute(bool); A.sfx(name, o
 getAudioSettings(); onAudioSettings(fn)          // persisted in localStorage 'tp-audio'
 window.__tpAudio = { ctx, sfx /* bus */, play(kind) /* act.js kinds */, fx(name, { delay, at, vol, rate, pan, source, range }) }
 ```
-Gains: `master` (Volume, mute) → `amb` / `music` (Music × 1.4) / `sfx` (Sounds × 1.8) → soft limiter. Settings: `live.js applySettings` now also persists and applies `sfx` (save schema default `sfx: 0.8`, so the SettingsPanel shows its "Sounds" slider).
+The master applies Volume × 0.9 and mute before the limiter. Music uses Music × 1.4 and effects use Sounds × 1.8. See [layers.js](layers.js) for the independent device controls.
 
-Browser playback streams long recordings through the music bus. See [B5–B7](../../docs/living-soundscape.md#b5b7-runtime-behaviour) for ownership, source positions, cache limits, priorities and fallback behaviour.
+Browser playback streams long recordings through the music bus. See [B5–B7](../../docs/living-soundscape.md#b5b7-runtime-behaviour) for ownership, source positions, cache limits, priorities and stream retries.
 
 ## Music (`music/`)
 Recordings only. `player.js` asks the director for a song, crossfades between two decks and rests between songs. When a song cannot start, the place stays quiet and is asked again later. The first score, made in code, was removed on 29 December 2026: it played whenever a recording failed to start.
 
 ## SFX (`sfx.js` + `hooks.js`)
-- 52 recipes. Each is rendered into a cached mono AudioBuffer (24 kHz, ≤ 3 s) when it's first used, and all of them are pre-warmed in ≤ 4 ms idle slices after start.
-- Playback is one buffer source plus one gain, with at most 12 at once (the oldest lowest-priority eligible effect is replaced first).
-- Recorded footsteps rotate takes. Procedural fallback steps and talk chirps use seeded variants.
 
-Trigger locations include the audio hooks and the activity components.
+[objects.js](objects.js) maps each physical action to a recording, level and optional rate. [ambient.js](ambient.js) looks up the slice in object, contact, activity, then fauna or village banks. Keep the 100 ms guards between the 19 slices of `field/objects.mp3` and update [objectIndex.js](objectIndex.js) after edits. The bell is a pitched-down forge knock from `contacts.mp3`.
+
+Physical actions and interface or reward accents share a 12-voice limit. The latter are rendered at 24 kHz in small warm-up batches and cached up to 5 MiB. A missed contact stays quiet. The old action blip is gone. Speech, footsteps, pets, birds and embers no longer have synthetic substitutes.
 
 | event | sound | hook |
 |---|---|---|
-| any `startAct` / `blip(kind)` | pick, spark, craft, water, door, place, feed (kibble), cook, bath, tea, read → page, sleep (music box), cast (whoosh + line), reel → splash | `act.js blip` asks `__tpAudio.play(kind)` first; the old blip is the fallback |
-| petting | Pip's recorded `woof` (when `Dog.jsx` sets `__lastAct.kind = 'dog'`; synthesized `bark` until the sprite loads) or `meow` (Kinako; Mochi voices her own reply, below) | `act('pet')` |
+| `startAct` / `blip(kind)` | e.g. pick, craft, water, place, feed, cook, bath, tea, read → page, reel → splash | [act.js](../act.js) forwards the requested sound to `__tpAudio.play` |
+| doors and gate | separate opening and closing takes, slower at the museum and squeak-free after gate repair | [doors.js](../home/doors.js) shares cottage state with Pip and delays opening until hand contact |
+| petting | Pip's soft recorded woof after a dog interaction. Each cat owns her reply. | `act('pet')` and [kinako.js](kinako.js) or `Cat.jsx` |
 | Pip's barks | recorded `woof` / `bark` (`pip.js`), called by `Dog.jsx` as `__tpAudio.pip(kind)` on the frame his mouth opens; level from his distance to her (`pipNear`) | direct call |
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| fishing | `fishing.js`: splashes over recorded water, the reel's ratchet and hum, line running out and rushing. Quiet mode retains captions, reduces gain and skips reel clicks. | waterView.js calls `hit` as it draws each splash, Handline.jsx calls `drive` every frame; the cast, strike and landing are activity sounds in fishingCue.js |
-| dialogue | Wordless character profiles and reactions on the Villagers bus. See [Milestone G](../../docs/living-soundscape.md#milestone-g--villager-voices). | open, page, gift, completion |
+| [fishing](../../docs/fishing.md#sound) | recorded plunge, breach and slap, procedural droplets, reel and line | `waterView.js` calls `hit` for each visible contact and `Handline.jsx` calls `drive` every frame |
+| dialogue | Recorded reactions on Villagers. Skip a cue if it takes over 350 ms to load. | [dialogueVoice.js](dialogueVoice.js) handles opening, page changes, gifts and completion |
+| village moments | 22 cues using shared recordings and 51 custom procedural cues. Animal clips use Animals and other cues use Villagers. | [hobbyClips.js](hobbyClips.js) follows the pose clock |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
 | tutorial step | `tut` | diffs `G.s.tutorial.done` |
@@ -61,19 +54,11 @@ Trigger locations include the audio hooks and the activity components.
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
 | gift / errand delivered | `gift` (or `slip` for a disliked gift), `quest` | wraps `SB.giveGift`, `SB.deliverErrand` |
-| footsteps | grass, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js plays recordings with fallback |
+| footsteps | grass, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js rotates recorded takes |
 
-## Cost
-- Main thread:
-  - SFX warm-up runs in ≤ 4 ms slices.
-- Audio thread, measured offline on the box:
-  - Ambience alone: ~7% of real time.
-- The context suspends when muted or hidden; a song carries on from where it paused.
+## Checks
 
-## Previews / tests
-- `node --test tests/unit/audio-d.test.mjs`: SFX renders and the hooks. `music-crossfade.test.mjs` covers the player, `fishing-sound.test.mjs` the fishing sounds.
-- Offline renders through the real graph: `/workspace/tiny-planet-perf/audio-d/render.mjs` (dev server).
-- Live probe: `/workspace/tiny-planet-perf/audio-d/probe.mjs`.
+Run `node --test tests/unit/{audio-d,audio-habitats,audio-rail,door-contacts,fishing-sound,foley,music-crossfade}.test.mjs`. Follow the [listening checks](../../docs/living-soundscape.md#four-listening-checks) with Music off. Confirm that muting or hiding stops the field loops and pauses the song.
 
 ## Her footsteps (`steps.js`, `steps/footsteps.mp3`)
 KT's three recordings (grass, pavement, house floor) are continuous walks at someone else's pace (grass ~0.33 s a step, pavement ~0.5 s heel + toe, house floor ~0.55 s in boots), so they are never looped under her. `tools/footsteps.py` cleans each surface (grass: wind rumble and hiss removed; house floor: some boom removed), cuts six isolated single steps per surface and lays them out one per 0.5 s slot in a 57 KB mono sprite. At start-up `steps.js` decodes it and cuts each slice from its first sample, so mp3 encoder padding can't shift the hit. Each footfall plays one slice: no repeats in a row, ±3% pitch, a small level spread, and the left and right feet a hair apart in pitch and pan. Each surface is pitched up a little (wood ×1.14, pavement ×1.1) so it sounds like a small girl in soft shoes, not an adult in boots, and it lands harder as she speeds up. Rebuild: `python3 tools/footsteps.py GRASS.mp3 PAVEMENT.mp3 FLOOR.mp3`.
@@ -86,7 +71,7 @@ KT's four cat recordings (two single meows, a 'playful cat meowing' take with on
 
 ### Windmill axle
 
-The meadow mill calls the `mill_axle` recipe once per half rotation. The shared Sounds slider and mute control apply. The nearby player hears a filtered wooden rub and a soft knock. Pitch follows wheel speed. Position and indoor checks live with the axle in `src/world/MeadowField.jsx`.
+[MeadowField.jsx](../world/MeadowField.jsx) plays one soft `mill_axle` recording on Sounds per half-turn, following actual speed and distance. The separate grass recording tapers around the yard. Suzu’s listening pose leaves the mill in charge of the sound.
 
 ## Collections · Milestone K
 
@@ -96,7 +81,7 @@ The effects bus limits this bank to four simultaneous voices. Muting or hiding t
 
 ### Travel
 
-The railway clock drives engine.js. spatial.js resolves carriage distance and camera pan. voyage.js reads the rowboat and skiff from the player at the audio tick. lakeRide.js owns voluntary landing contact. harbourGulls.js and Lakeside.jsx trigger the two close encounters. See tests/unit/audio-j.test.mjs for the transport contract.
+The railway clock drives [railAudio.js](railAudio.js). Rolling wheels, brake, whistle, chuffs, bell and doors share a distance filter and pan from the nearest carriage. The wheel recording stops at the platform. voyage.js reads the rowboat and skiff from the player at the audio tick. lakeRide.js owns voluntary landing contact. harbourGulls.js and Lakeside.jsx trigger the two close encounters. See tests/unit/audio-j.test.mjs for the transport contract.
 
 ### Device output
 

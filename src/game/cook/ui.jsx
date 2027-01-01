@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { _roots, invalidate } from '@react-three/fiber'
 import { createStep, tickStep, resolveCook, calmMotion } from './logic.js'
-import { fx } from './sfx.js'
+import { fx, stepFx } from './sfx.js'
 import './cook.css'
 
 // The overlay must not import game modules. Those are shared with the startup
@@ -83,7 +83,7 @@ export function CookOverlay() {
     const calm = calmMotion() || !!(game().G.s.settings && game().G.s.settings.reduceMotion)
     const step = createStep(sess.step || 'stir', calm)
     const input = { space: false, down: false, taps: 0, dRevs: 0, ang: null }
-    let raf = 0, last = performance.now(), stop = false, lastFx = 0, ending = false, pending = null
+    let raf = 0, last = performance.now(), stop = false, ending = false, pending = null
     const api = window.__tpCook || (window.__tpCook = {})
     const pub = () => {
       api._state = { step: step.kind, t: step.t, fill: step.fill || 0, rate: step.rate || 0, bubble: step.bubble || 0, progress: step.progress || 0, gold: !!step.gold, hot: !!step.hot, hits: step.landed || 0, level: step.level || 0, band: !!step.band, done: step.done, calm }
@@ -187,7 +187,6 @@ export function CookOverlay() {
     document.addEventListener('gesturechange', block, { passive: false })
     const el = pad.current
     if (el) { el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) }
-    if (step.kind === 'flip' || step.kind === 'pour') fx(step.kind === 'flip' ? 'cook_sizzle' : 'cook_pour')
     const loop = (now) => {
       if (stop || sess.settled) return
       const scale = Number.isFinite(+api.scale) ? +api.scale : 1
@@ -198,10 +197,11 @@ export function CookOverlay() {
       const hold = input.down || input.space
       const release = step.kind === 'pour' && step._held && !hold
       step._held = hold
-      if (!step.done) tickStep(step, dt, { space: input.space, dRevs, tap, hold, release })
-      if (step.kind === 'stir' && (input.space || dRevs > 0) && now - lastFx > 420) { lastFx = now; fx('cook_stir') }
-      if (step.kind === 'press' && tap) fx('craft')
-      if (step.kind === 'flip' && step.done && step.flipped != null && !step._fx) { step._fx = 1; fx('cook_sizzle') }
+      const controls = { space: input.space, dRevs, tap, hold, release }
+      if (!step.done) {
+        tickStep(step, dt, controls)
+        stepFx(step, controls, now)
+      }
       paint()
       if (step.done) { finish('play'); return }
       raf = requestAnimationFrame(loop)

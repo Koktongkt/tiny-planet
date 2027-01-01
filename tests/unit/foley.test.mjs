@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {nextTake,foley} from '../../src/audio/foley.js'
 import {villageLife,contact,expressionFor} from '../../src/audio/villageLife.js'
 import {cues} from '../../src/audio/foleyIndex.js'
+import {hobbyClips} from '../../src/audio/hobbyClips.js'
 const n={x:0,y:1,z:0},L={n,right:[1,0,0]}
 test('all slices are separated and rotation never repeats a multivariant clip',()=>{
   for(const bank of Object.values(cues)){
@@ -82,4 +83,86 @@ test('harbour stock, greetings and notebook follow visible gestures',()=>{
   assert.equal(expressionFor(st),'chat')
   assert.equal(expressionFor({act:'hop',greeting:true}),'happy')
   assert.deepEqual(contact({life:{fid:'notebook',book:1,fu:1.3}}),['write',1])
+})
+
+test('the fishing splash comes from fauna and work contacts still come from village',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>({ok:true,arrayBuffer:async()=>url.pathname.split('/').at(-1)}))
+  const f=foley({decodeAudioData:file=>file},{},10.4,()=>true)
+  assert.equal(f.sample('splash'),undefined)
+  await f.ready
+  for(const [name,bank] of [['splash','fauna'],['song','fauna'],['pour','village'],['crate','village']]){
+    const take=f.sample(name)
+    assert.equal(take.buffer,bank+'.mp3')
+    assert.ok(cues[bank][name].some(([at,len])=>at===take.offset&&len===take.duration))
+    if(cues[bank][name].length>1)assert.notEqual(f.sample(name).offset,take.offset)
+  }
+  assert.equal(f.sample('missing'),undefined)
+  f.dispose()
+  assert.equal(f.sample('splash'),undefined)
+})
+
+test('village moments borrow the correct recordings once per contact and miss silently',()=>{
+  const clock={currentTime:1},played=[]
+  const npc={key:'baker',n,st:{hobby:{pose:'read',heard:h=>[h.id,0]}}}
+  const sounds={enabled:()=>true,play(...args){played.push(args)}}
+  let ready=false
+  const life=villageLife(clock,sounds,{},10.4,id=>ready?{buffer:id,offset:.1,duration:.2}:undefined)
+  const tick=()=>life.tick(L,{__npcs:[npc]})
+  npc.st.hobby.id='page'
+  tick();ready=true;tick()
+  assert.equal(played.length,0,'a missed page cannot play late')
+  for(const [id,recording,animal] of [
+    ['chirp','song',true],['mew','gull',true],['croak','croak',true],['peep','peep',true],
+    ['caw','caw',true],['buzz','buzz',true],['hive','hive',true],
+    ['nibble','nut',true],['wing','wing',true],['meow','meow',true],['purr','purr',true],
+    ['splash','splash',false],['slap','wet',false],['dip','wet',false],['brush','write',false],
+    ['munch','munch',false],['crunch','munch',false],['glass','cup',false],
+    ['whisk','stir',false],['fizz','sizzle',false],
+    ['shuffle','paper',false],['page','paper',false],
+  ]){
+    npc.st.hobby.id=id
+    tick();tick()
+    assert.equal(played.length,1)
+    const [name,at,actor,active,clip]=played.pop()
+    assert.equal(name,id)
+    assert.equal(actor,npc)
+    assert.equal(at,n)
+    assert.ok(active())
+    assert.equal(clip.buffer,recording)
+    assert.equal(!!clip.animal,animal)
+    assert.equal(clip.offset,.1)
+    assert.equal(clip.duration,.2)
+  }
+})
+
+test('a villager singing and birdsong have separate controls and cooldowns',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(8)}))
+  const buses={villagers:{},animals:{}},node={connect(out){this.out=out},disconnect(){}},played=[]
+  const ctx={state:'running',currentTime:0,decodeAudioData:()=>({}),
+    createGain:()=>({...node,gain:{setTargetAtTime(v){this.level=v}}}),
+    createBufferSource:()=>({...node,playbackRate:{},start(){played.push(this)},stop(){}})}
+  const f=foley(ctx,buses,10.4,()=>true)
+  await f.ready
+  f.tick(L,false)
+  const clip={buffer:{},offset:0,duration:.4,level:.13}
+  assert.equal(f.play('song',n,{},null,clip),true)
+  assert.equal(f.play('song',n,{}),true)
+  assert.equal(f.play('meow',n,{},null,{...clip,animal:true}),true)
+  assert.equal(played[0].out.out,buses.villagers)
+  assert.equal(played[1].out.out,buses.animals)
+  assert.equal(played[2].out.out,buses.animals)
+  assert.equal(played[2].out.gain.level,.13)
+  f.dispose()
+})
+
+test('long clips borrowed as single contacts fade before the next animation beat',()=>{
+  const recording={offset:.1,duration:10,buffer:{}}
+  const clips=hobbyClips({},()=>recording)
+  for(const [key,span] of [['purr',1.9],['wing',.52],['hive',2.3],['buzz',1.1],['caw',1.05],['whisk',.445]]){
+    const take=clips.take(key)
+    assert.equal(take.fade,true)
+    assert.equal(take.duration,span)
+    assert.equal(take.buffer,recording.buffer)
+    assert.equal(recording.duration,10)
+  }
 })

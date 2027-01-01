@@ -1,0 +1,22 @@
+// Start and length in seconds in field/objects.mp3. Each cut has a 100 ms guard.
+export const objects = {
+  door_open: [0.1, 0.505],
+  door_close: [0.705, 0.859],
+  gate_open: [1.664, 0.673],
+  gate_close: [2.437, 0.577],
+  gate_fixed_open: [3.114, 0.301],
+  gate_fixed_close: [3.515, 0.375],
+  place: [3.99, 0.208],
+  mill_axle: [4.299, 1.465],
+  bag: [5.864, 0.578],
+  shutter: [6.542, 0.437],
+  feed: [7.079, 1.34],
+  munch: [8.519, 0.395],
+  whistle: [9.014, 1.298],
+  brake: [10.412, 1.22],
+  chuff: [11.732, 0.368],
+  caw: [12.2, 1.143],
+  hive: [13.443, 2.835],
+  buzz: [16.378, 1.221],
+  bell: [17.699, 1.114],
+}

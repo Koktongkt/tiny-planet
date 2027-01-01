@@ -9,7 +9,7 @@ import { BENCH, FARM_BLOCKERS, HIVES, TREES, facing, pt } from '../../src/beefar
 import { beesAwake, humAt, HUM_FAR, SHAKE, treeLean } from '../../src/beefarm/rhythm.js'
 import { beeHum } from '../../src/audio/bees.js'
 import { GESTURE_DUR, gestureOf } from '../../src/game/actItems.js'
-import { DEF, render } from '../../src/audio/sfx.js'
+import { materials } from '../../src/audio/objects.js'
 addBlockers('beeFarm', FARM_BLOCKERS)
 const src = (p) => fs.readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
 
@@ -31,8 +31,8 @@ test('a shaken tree stays still until she has hold, leans gently and settles', (
 test('shaking is its own gesture and sound', () => {
   assert.equal(gestureOf('farm_tree'), 'shake'); assert.equal(GESTURE_DUR.shake, SHAKE.dur)
   assert.match(src('characters/player/acts.js'), /\n {2}shake\(B, mix/)
-  const x = render('tree_rustle', 24000, 1); let peak = 0; for (const v of x) { assert.ok(Number.isFinite(v)); peak = Math.max(peak, Math.abs(v)) }
-  assert.ok(DEF.tree_rustle && peak > .05 && peak <= 1)
+  assert.equal(materials.tree_rustle[0], 'leaf')
+  assert.ok(materials.tree_rustle[1] > 0 && materials.tree_rustle[1] < .4)
 })
 test('she can sit on the bench facing the hives, and get up onto clear ground', () => {
   const b = FARM_BLOCKERS.find(x => x.what === 'farmBench'); assert.ok(b.usable)
@@ -46,12 +46,24 @@ test('she can reach every trunk she can shake', () => {
     for (let a = 0; a < 24; a++) { const p = pt(t.x + .29 * Math.cos(a / 24 * 6.283), t.y + .29 * Math.sin(a / 24 * 6.283)); if (!insideBlocker(p, { list: BLOCKERS, grow: bodyRadius.player })) open++ }
     assert.ok(open >= 8, `${t.x},${t.y}: ${open}`) }
 })
-test('the hum runs only while it can be heard', () => {
-  const made = [], param = (v = 0) => ({ value: v, setTargetAtTime(x) { this.value = x } })
-  const node = (x) => { const n = { connect() {}, disconnect() { n.off = true }, ...x }; made.push(n); return n }
-  const ctx = { currentTime: 0, createGain: () => node({ gain: param(1) }), createBiquadFilter: () => node({ frequency: param(), Q: param() }), createStereoPanner: () => node({ pan: param() }),
-    createOscillator: () => node({ osc: true, frequency: param(), detune: param(), start() { this.on = true }, stop() { this.on = false } }) }
-  const hum = beeHum(ctx, node({})), live = () => made.filter(n => n.osc && n.on).length
-  hum.update(0); assert.equal(live(), 0); hum.update(.5); const n = live(); assert.ok(n > 3 && n < 24); hum.update(.9); assert.equal(live(), n)
-  hum.update(0); ctx.currentTime = 5; hum.update(0); assert.equal(live(), 0); hum.update(.5); assert.equal(live(), n); hum.dispose(); assert.equal(live(), 0)
+test('the hum decodes once in range, fades on departure and releases on disposal', async () => {
+  const live = new Set(), param = () => ({ setTargetAtTime(v) { this.value = v } })
+  const node = {connect(){},disconnect(){}}
+  const ctx = {currentTime:0,createGain:()=>({...node,gain:param()}),
+    createBufferSource:()=>({...node,playbackRate:param(),start(){live.add(this)},stop(){live.delete(this);this.onended()}})}
+  let loads=0
+  const hum=beeHum(ctx,node,async()=>{loads++;return {duration:3,length:144000}})
+  await hum.update(0)
+  assert.equal(loads,0)
+  await hum.update(.5)
+  await hum.update(.9)
+  assert.equal(live.size,1)
+  assert.equal(loads,1)
+  hum.update(0)
+  assert.equal(live.size,0)
+  await hum.update(.5)
+  assert.equal(live.size,1)
+  hum.dispose()
+  assert.equal(live.size,0)
+  assert.equal(hum.bytes,0)
 })

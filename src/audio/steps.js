@@ -31,7 +31,7 @@ export function createSteps(ctx, out, url = STEP_SPRITE.url, contacts) {
         const a = Math.round((S.first + i) * STEP_SPRITE.slot * sr), on = firstAbove(x, a, a + Math.round(0.2 * sr), 0.003); if (on < 0) continue
         const n = Math.min(Math.round(S.len * sr), x.length - on), c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(on, on + n)); bufs[k].push(c) } }
     ready = true
-  }).catch(() => {}) // no sprite (offline, old browser): hooks.js keeps the synthesized steps
+  }).catch(() => {}) // Missed footsteps stay quiet.
   /** play one step on `surface` at ctx time `at`; o.vol 0..~1.3 (how hard the step lands), o.rate extra pitch; false if not ready */
   function play(surface, o = {}) {
     if(disposed)return false

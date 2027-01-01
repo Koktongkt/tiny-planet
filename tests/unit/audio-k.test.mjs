@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {applyOutput,crowdBalance,outputOptions,getOutput,setOutput,setLayer,getLayers,resetLayers,effectLayer} from '../../src/audio/layers.js'
 import {voyage} from '../../src/audio/voyage.js'
 import {pickupSound} from '../../src/collections/activity.js'
-import {render} from '../../src/audio/sfx.js'
+import { materials } from '../../src/audio/objects.js'
 
 test('busy areas leave space for dialogue and fishing without muting the market',()=>{
   const at=(talk,fish,gentle=false)=>crowdBalance(1,talk,fish,gentle)
@@ -30,7 +30,7 @@ test('all nine nature finds have material feedback and springy landings follow f
   for(const [name,sound] of Object.entries({hay:'grass',apple:'wool',gold_apple:'wool',bonnet:'soil',shelf_mushroom:'twig',ring_dust:'sand',heather:'grass',white_heather:'grass',cloudberry:'leaf'}))
     assert.equal(pickupSound('pick',name),sound)
   assert.equal(effectLayer('step_cap'),'footsteps')
-  assert.ok(render('step_cap').some(x=>Math.abs(x)>.1))
+  assert.equal(materials.step_cap[0],'dough')
 })
 test('boat bank waits for water, shares a request and releases on departure or mute',async t=>{
   const signals=[]

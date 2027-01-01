@@ -36,6 +36,7 @@ export function foley(ctx,buses,radius,enabled){
     if(p.gain>.035)return p
   }
   function move(v,p){
+    if(v.fadeAt!=null&&ctx.currentTime>=v.fadeAt)return
     const gain=v.level*(v.social?1:scale)*p.gain*(quiet ? .38 : 1)
     v.g.gain.setTargetAtTime(gain,ctx.currentTime,.016)
     v.pan?.pan.setTargetAtTime(p.pan,ctx.currentTime,.04)
@@ -50,12 +51,15 @@ export function foley(ctx,buses,radius,enabled){
     }
   }
   function play(id,n,owner,active,clip){
-    const made=clip?.made,social=!!clip&&!made,wild=Object.hasOwn(limits,id),bank=wild?'fauna':'village'
+    // A neighbour's gesture has its own clock. Sachi singing must never
+    // consume the cooldown, take or speaker channel of a nearby songbird.
+    const social=id==='social',wild=clip?!!clip.animal:Object.hasOwn(limits,id),bank=wild?'fauna':'village'
+    const key=clip?.level?'moment:'+id:id
     const range=social?2.15:['graze','nut','write','brush','dip','page','tap'].includes(id)?1.35:wild?3.45:2.55
     const t=ctx.currentTime,buffer=clip?.buffer||buffers[bank]
     if(!buffer||!owner||controller.signal.aborted||social&&(quiet||t<voiceUntil))return false
     const p=place(n,range)
-    if(!p||t<next[id]||t<actors.get(owner)?.[id])return false
+    if(!p||t<next[key]||t<actors.get(owner)?.[key])return false
     if(live.size>=4){
       if(!social)return false
       stop(live.values().next().value)
@@ -69,20 +73,27 @@ export function foley(ctx,buses,radius,enabled){
     g.gain.value=0;s.connect(g)
     if(pan)g.connect(pan)
     ;(pan||g).connect(wild?buses.animals:buses.villagers)
-    const v={s,g,pan,n,range,active,social,level:social ? .33 : wild ? .42 : made || .32}
+    const v={s,g,pan,n,range,active,social,level:clip?.level ?? (social ? .33 : wild ? .42 : .32)}
     s.onended=()=>{live.delete(v);s.disconnect();g.disconnect();pan?.disconnect()}
-    move(v,p);live.add(v);s.start(t,offset,duration)
-    last[id]=take
-    const [group,individual]=limits[id]||[.28,.38]
-    next[id]=t+group
+    move(v,p)
+    if(clip?.fade){
+      v.fadeAt=t+duration/s.playbackRate.value-.065
+      g.gain.setTargetAtTime(0,v.fadeAt,.012)
+    }
+    live.add(v);s.start(t,offset,duration)
+    if(!clip)last[id]=take
+    const [group,individual]=limits[key]||[.28,.38]
+    next[key]=t+group
     const cool=actors.get(owner)||{}
-    cool[id]=t+individual;actors.set(owner,cool)
+    cool[key]=t+individual;actors.set(owner,cool)
     if(social)voiceUntil=t+Math.max(1.55,duration+.35)
     return true
   }
   function sample(name){
-    const spans=cues.village[name],buffer=buffers.village
-    if(!spans||!buffer)return
+    const bank=Object.hasOwn(cues.fauna,name)?'fauna':'village'
+    if(!Object.hasOwn(cues[bank],name))return
+    const spans=cues[bank][name],buffer=buffers[bank]
+    if(!buffer)return
     const [offset,duration]=spans[last[name]=nextTake(spans.length,last[name])]
     return {buffer,offset,duration}
   }

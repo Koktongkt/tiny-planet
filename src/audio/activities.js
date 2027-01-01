@@ -17,6 +17,10 @@ export function activityBank(ctx,bus,enabled,load=async signal=>{
   const controller=new AbortController(),voices=new Set(),recent=new Map()
   let buffer=null,disposed=false
   const ready=load(controller.signal).then(decoded=>{if(!disposed)buffer=decoded}).catch(()=>{})
+  function take(name){
+    const clip=clips.get(name)
+    if(buffer&&clip)return {buffer,...clip}
+  }
   function play(name,level=1,owner){
     if(disposed||!enabled()||ctx.state!=='running'||voices.size>=4)return false
     const now=ctx.currentTime
@@ -47,5 +51,5 @@ export function activityBank(ctx,bus,enabled,load=async signal=>{
     stop()
     recent.clear()
   }
-  return {play,ready,stop,silence,dispose(){disposed=true;controller.abort();silence();buffer=null}}
+  return {play,take,ready,stop,silence,dispose(){disposed=true;controller.abort();silence();buffer=null}}
 }

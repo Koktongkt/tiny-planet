@@ -12,7 +12,7 @@ const FLOOR = MARKET_SEAT_TOP - .063 // the seat height that leaves her feet whe
 const smooth = THREE.MathUtils.smoothstep, _c = new THREE.Vector3(), _hop = {}
 const signed = (a, b, n) => Math.atan2(_c.crossVectors(a, b).dot(n), a.dot(b))
 /** a soft rustle underfoot */
-export const rustle = (vol = .8) => { for (const d of [0, .09, .2]) window.__tpAudio?.fx?.('step_grass', { delay: d, vol: vol - d * 2 }) }
+export const rustle = (vol = .8) => { window.__tpAudio?.fx?.('step_grass', { vol }) }
 
 /**
  * landed(spot, bounce): she has come down on it; bounce is its number, or -1 when she settles to sit.

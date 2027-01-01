@@ -82,7 +82,7 @@ const windows = {
   flute: [['flute', 0.6, 0.9, 6.4]],
   onigiri: [['munch', 1.7, 1.9, SLURP]],
   frog: [['croak', 0.8, 1, 4]],
-  crow: [['flap', 0.9, 1.1], ['flap', 1.5, 1.7], ['caw', 3.4, 3.6, 6]],
+  crow: [['wing', 0.9, 1.1], ['wing', 1.5, 1.7], ['caw', 3.4, 3.6, 6]],
   sing: [['song', 0.05, 0.25, 4]],
   weave: [['rustle', 0.9, 1.1, 4]],
   weed: [['rustle', 0.2, 0.4], ['rustle', 1.4, 1.6], ['pop', 2.4, 2.6]],
@@ -92,7 +92,7 @@ const windows = {
   loaf: [['crackle', 0.3, 0.5, SLURP * 4], ['crunch', 1.55, 1.75, SLURP]],
   cloud: [['poof', 1.08, 1.3], ['choo', 2.35, 2.55]],
   strong: [['huff', 0.3, 0.5, 6], ['creak', 2, 2.2, 6]],
-  listen: [['sails', 0.6, 0.8, 7], ['sails', 2.8, 3, 7]],
+  // Suzu listens to the turning mill. Its axle owns the sound even during this pose.
   kite: [['flap', 0.3, 0.5, 2.6]],
   dizzy: [['swish', 0.2, 0.4], ['swish', 1, 1.2], ['swish', 1.8, 2]],
   ghost: [['boo', 1.2, 1.4, 5]],

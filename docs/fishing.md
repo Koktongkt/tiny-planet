@@ -81,7 +81,7 @@ KT asked for the rest of the first ideas on 29 December 2026. While a small fish
 
 ## Sound
 
-KT asked for real splashes in time with the water, and for the reel and line (29 December 2026). [fishing.js](../src/audio/fishing.js) makes them and keeps no time of its own:
+[fishing.js](../src/audio/fishing.js) follows the water and handle animations. A plunge or breach uses a `splash` take from `fauna.mp3`. A tail slap uses `wet` from `contacts.mp3`. Each impact plays one recording and stays quiet if it is unavailable. Small droplets, the reel and running line remain procedural.
 
 - `waterView.js` calls `hear(name, size, side)` in the frame it draws each splash, including every group of drops landing. A new splash must call it too. Size sets loudness and pitch, side sets left and right.
 - `fishingFlow` in [fishingCue.js](../src/ui/fish/fishingCue.js) gives the reel's speed, the line running out and its rush through the water each frame. The ratchet clicks on `session.clicks`, the same count that turns the drawn handle.

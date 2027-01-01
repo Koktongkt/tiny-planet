@@ -5,7 +5,8 @@ import {roomActors} from '../physics/actorSpace.js'
 // The room is built in planet-local space at the planet's centre. While she is inside, the camera only renders
 // layer 5 (room + her + lights), so the outside world costs nothing and can never show through.
 import * as THREE from 'three'
-import { actLocked, startAct } from '../act.js'
+import { actLocked } from '../act.js'
+import { cottageDoor, reachDoor, swingGate } from './doors.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, resolve, freeAt, clearFloorLine, roomToWorld } from './state.js'
@@ -60,11 +61,14 @@ const irisClose = () => { HOME.iris = 'door'; HOME.fade = Math.max(HOME.fade, 0.
 const irisOpen = () => { HOME.fade = IRIS_V_ZERO; return fadeTo(IRIS_V0, (REDUCED ? 250 : 700) * IRIS_K_ZERO, IRIS_OPEN).then(() => { if (HOME.fade === IRIS_V0) { HOME.fade = 0; HOME.iris = null } }) }
 const fading = () => HOME.fade > 0.02
 HOME.enter = async () => {
-  if (HOME.busy || HOME.inside || fading()) return; HOME.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
+  if (HOME.busy || HOME.inside || fading()) return
+  HOME.busy = true
+  await reachDoor()
+  cottageDoor(HOME, 1)
   await irisClose()
   HOME.inside = true; Object.assign(HOME.hp, { x: DOOR.x, z: DOOR.z - 0.3, yaw: Math.PI, target: null }); snapFrames = 3; HOME.inYaw = 0 // the indoor orbit starts at the front
   HOME.onEnter && HOME.onEnter()
-  setTimeout(() => { HOME.doorOpen = 0 }, 350)
+  setTimeout(() => cottageDoor(HOME, 0), 350)
   HOME.busy = false // lock ends with the cut; the iris reopening must not wait on the next stalled frame
   await irisOpen()
 }
@@ -74,13 +78,14 @@ HOME.exit = async () => {
   HOME.busy = true
   // Use the door gesture and closing iris to finish nearby models first.
   const walkersReady = prioritizeExit() ? () => visibleWalkersReady(HOME.cam, NPCS, BOOT.done) : null
-  startAct('door'); await new Promise(r => setTimeout(r, 300)); HOME.doorOpen = 1
+  await reachDoor()
+  cottageDoor(HOME, 1)
   await irisClose(); clearWalk()
   const P = HOME.P; HOME.inside = false; roomActors.clear()
   if (P && HOME.outN) { P.n.copy(HOME.outN); const f = HOME.outN.clone().sub(HOME.homeN); P.fwd.copy(f.addScaledVector(P.n, -f.dot(P.n)).normalize()); /* she faces straight out from the door; camFront puts the camera in front of her looking back at the house: a front view of her and her cottage */ P.target = null; P.h = 0; P.vy = 0; if (HOME.camFront) HOME.camFront() /* the camera lands in front of her, looking at her */ }
   const outside = new Promise(resolve => { HOME.exitFrame = { resolve, culled: false, walkersReady } })
   HOME.onExit && HOME.onExit()
-  setTimeout(() => { HOME.doorOpen = 0 }, 300)
+  setTimeout(() => cottageDoor(HOME, 0), 300)
   await outside
   HOME.busy = false
   await irisOpen()
@@ -258,9 +263,7 @@ function toggleGate() {
   if (HOME.gateOpen && (gateHasBody(HOME.P?.n, PLAYER_RADIUS) || gateHasBody(HOME.dogN, DOG_RADIUS))) {
     toast('Move clear of the gate before closing it.', 'leaf', 1800); return
   }
-  startAct('door', { sound: G.s.stories?.['gate-letter']?.ch >= 2 ? 'place' : 'door' }) // it stops squeaking once she has mended it (stories/tanabe.js)
-  HOME.gateOpen = !HOME.gateOpen
-  if (!HOME.gateOpen) HOME.gatePassable = false
+  swingGate(HOME, G.s.stories?.['gate-letter']?.ch >= 2) // the new peg stops the squeak (stories/tanabe.js)
   emit()
 }
 const _door = new THREE.Vector3(), _doorL = new THREE.Vector3()

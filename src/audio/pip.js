@@ -37,7 +37,7 @@ export function createPip(ctx, out, url = PIP_SPRITE.url) {
     const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(a, a + n))
     voice.setLoop(c)
     ready = true
-  }).catch(() => {}) // no sprite (offline, old browser): hooks.js keeps the synthesized bark
+  }).catch(() => {}) // Missed calls stay quiet.
   /** one woof / bark; o.vol (0..1, distance already applied), o.rate, o.at / o.delay; false if not ready */
   function play(kind, o = {}) {
     const S = PIP_SPRITE[kind], list = bufs[kind]; if (!ready || !S || !list || !list.length) return false

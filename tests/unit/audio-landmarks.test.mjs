@@ -132,14 +132,14 @@ test('stove follows heat, proximity and room, with one loop and no synthetic dou
   local.dispose()
 })
 
-test('a failed hearth load leaves the quiet ember fallback available', async () => {
+test('a failed hearth load does not revive synthesized embers', async () => {
   const {ctx}=mock(), local=localAmbience(ctx,{},async()=>{ throw Error('offline') })
   const home={inside:true,fire:1,heat:.8,stoveFire:[0,0],hp:{x:0,z:0}}
   const listener={loc:'house',inside:true}, heard=[]
   const h=hookGame({local,play:k=>heard.push(k)}, {__home:home})
   await local.tick(listener,home,{attention:1},true)
   h.tick(listener,{},1)
-  assert.deepEqual(heard,['ember'])
+  assert.deepEqual(heard,[])
   local.dispose()
 })
 
