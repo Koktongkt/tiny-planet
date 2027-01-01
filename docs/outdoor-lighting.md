@@ -8,6 +8,32 @@ The sunlight follows the local ground normal and clock. Turning the walking came
 
 The approved cloud set uses twelve fair-weather cumulus (A), five windswept layers (B), and one towering cumulus (C) across eighteen placements. The three baked meshes retain their studio silhouettes and painted undersides. Walking mode distributes them at varied heights and distances around the local sky; an upward camera drag reveals more sky. Overview places them in a shell above the surface and reduces their size near the centre of the visible hemisphere. The cloud pass uses three instanced draws and sits outside the ground-shadow pass.
 
+## Shadows during a walk
+
+[Lights](../src/world/sky.jsx) uses one 1024 × 1024 depth map on desktop and
+touch. A continuous sunlit walk redraws it every fifth rendered frame. A view
+change, a jump of more than one world unit in a frame, or the return of daylight
+starts with a fresh map. The strength, filtering and normal bias stay the same.
+
+The [shadow grid](../src/world/shadowMotion.js) carries its up direction forward
+as the sun turns. This keeps a nearly vertical world-space sun from spinning the
+grid. It snaps in whole texels relative to the previous local centre. A new
+location or view starts from world axes.
+
+Between redraws, the terrain and market paving use a small offset in the vertex
+shader. It estimates how far a shadow from a 0.4-unit obstacle has moved as
+the local horizon changes. The shift is relative to the last depth pass and
+stays within one texel. It adds no texture samples or render targets. Use
+`groundShadows(material)` only on ground that receives shadows. Keep objects
+that cast onto themselves on the original depth coordinates so their contact
+edges stay put. Moving silhouettes still update on the full pass.
+
+Run `node --test tests/unit/{shadow-motion,shadow-ranges,outdoor-light}.test.mjs`.
+For a clear 08:00 walk use `?enter&nosave&out&at=home&phase=24.0855436775`,
+then change `at` to `village`. Check the cottage fence, tree shadows, roofs
+and paving on desktop and touch. Compare complete five-frame cycles, counting
+the actual shadow draws and triangles separately from the colour pass.
+
 ## Adding outdoor assets
 
 Place architectural or landscape groups under OutdoorScenery so solid meshes receive shadows and larger pieces cast. Lazy additions are registered when attached. Use the shadows prop on Instanced for a tree or another important silhouette across all its geometry tiers. Leave small grass blades, outline hulls, particles and decorative glows out of the caster pass. Use a shadow receiver for painted unlit surfaces, as in the market paving. Existing foot and paw contact marks provide grounding at night or in rain.

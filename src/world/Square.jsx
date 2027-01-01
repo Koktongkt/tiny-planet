@@ -1,4 +1,5 @@
 import { woodland } from './forestLayout.js'
+import { groundShadows, groundShadowShader } from './shadowMotion.js'
 import { enableOutdoorShadows } from './outdoorLight.js'
 import * as THREE from 'three'
 import { mergeStaticParts } from '../memory/staticBatch.js'
@@ -42,7 +43,7 @@ function tileGeo(raised) {
 function Tiles({ items, raised = false }) {
   const ref = useRef()
   const geo = useMemo(() => tileGeo(raised), [raised])
-  const mat = useMemo(() => paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: raised, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 }), 0.05, false, 9), [raised]) // the prop kit's warm toon (shadows go peach, not grey), as her stepping stones
+  const mat = useMemo(() => groundShadows(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: raised, gradientMap: RAMP, emissive: new THREE.Color('#3a2418'), emissiveIntensity: 0.18 }), 0.05, false, 9)), [raised]) // the prop kit's warm toon (shadows go peach, not grey), as her stepping stones
   useEffect(() => {
     const m = ref.current, o = new THREE.Object3D()
     items.forEach((it, i) => { o.position.copy(it.pos); o.quaternion.copy(it.q); o.scale.set(it.sx, it.sy, it.sz); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, it.c) })
@@ -271,6 +272,6 @@ const sunlitSand = new THREE.Color(1, 1, 1)
 
 export default function Square({ DM }) {
   useFrame(() => { lampAmount.value = lanternStrength(); PAVING.dirt.material.color.lerpColors(moonlitSand, sunlitSand, T.day) })
-  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><LampLights /><MarketDetails /><primitive object={PAVING.dirt} /><mesh receiveShadow geometry={PAVING.dirt.geometry} renderOrder={0} raycast={() => null}><shadowMaterial color="#68583e" opacity={.46} transparent depthWrite={false} side={THREE.DoubleSide}/></mesh>{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
+  return <><StudioGarden/><Cottages /><Tiles items={flushTiles} />{raisedTiles.length>0 && <Tiles items={raisedTiles} raised />}<MarketProps /><LampLights /><MarketDetails /><primitive object={PAVING.dirt} /><mesh receiveShadow geometry={PAVING.dirt.geometry} renderOrder={0} raycast={() => null}><shadowMaterial onBeforeCompile={groundShadowShader} color="#68583e" opacity={.46} transparent depthWrite={false} side={THREE.DoubleSide}/></mesh>{DM && CHIMNEYS.length > 0 && <Smoke DM={DM} CHIMNEYS={CHIMNEYS} />}{DEV && <SlotMarkers />}</>
 }
 if (typeof window !== 'undefined') window.__square = { SLOTS, SQUARE_C, tiles: PAVING.tiles.length }
