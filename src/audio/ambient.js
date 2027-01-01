@@ -118,7 +118,8 @@ export function startAudio(opts = {}) {
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
   window.__tpAudio.recall = S.dialogue.recall // a keepsake on her shelf
   window.__tpAudio.foley=S.foley.play
-  S.life = villageLife(ctx, S.foley, voices, R, name => cats.sample(name) || sample(name))
+  S.life = villageLife(ctx, S.foley, voices, R, name => cats.sample(name) || sample(name),
+    (n, pan, gain) => S.steps.play(S.ground(n), {neighbour:true, pan, vol:.32*gain, rate:.93}))
 
   const applyMaster = (tc = 0.25) => {
     const on = !SET.muted && SET.volume > 0 && !document.hidden

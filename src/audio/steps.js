@@ -51,7 +51,8 @@ export function createSteps(ctx, out, url = STEP_SPRITE.url, contacts) {
   }).catch(() => {}) // Missed footsteps stay quiet.
   /** play one step on `surface` at ctx time `at`; o.vol 0..~1.3 (how hard the step lands), o.rate extra pitch; false if not ready */
   function play(surface, o = {}) {
-    if(disposed)return false
+    // A nearby walker can borrow one idle slot without cancelling a player step.
+    if(disposed || (o.neighbour && live.length >= 3))return false
     const clip=extra[surface]&&contacts?.take(surface)
     const S=clip?{rate:1,vol:extra[surface]}:STEP_SPRITE[surface],list=bufs[surface]
     if(!clip&&(!ready||!list?.length))return false
@@ -62,12 +63,12 @@ export function createSteps(ctx, out, url = STEP_SPRITE.url, contacts) {
       last[surface]=i
     }
     while (live.length >= 4) { const a = live.shift(); try { a.stop() } catch (e) {} } // at a run two steps overlap at most; never let a burst pile up
-    if(surface!=='wet')foot = -foot
+    if(surface!=='wet'&&!o.neighbour)foot = -foot
     const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = clip?.buffer || list[i]
     s.playbackRate.value = S.rate * (o.rate || 1) * (0.97 + Math.random() * 0.06) * (foot > 0 ? 1 : 0.985) // the two feet land a hair differently
     g.gain.value = S.vol * (o.vol ?? 1) * (0.88 + Math.random() * 0.12)
     s.connect(g); let tail = g
-    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = 0.06 * foot; g.connect(p); tail = p }
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = o.pan ?? 0.06 * foot; g.connect(p); tail = p }
     tail.connect(out)
     s.contactAt=Math.max(ctx.currentTime,o.at??ctx.currentTime)
     if(clip)s.start(s.contactAt,clip.offset,clip.duration)

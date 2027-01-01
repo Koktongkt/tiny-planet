@@ -217,7 +217,7 @@ Route boat contacts and hull through effects, and gull wings through Animals. Th
 
 | Phase | Behaviour to preserve across platforms |
 | --- | --- |
-| 44 | Scale market murmur and incidental work with crowd proximity. Prioritize dialogue and fishing. Keep the foreground voice and player contacts distinct. |
+| 44 | Use [actual market occupancy](../src/audio/marketCrowd.js). Require a working stall and at least two participants including workers. Pan toward the group and soften it at night and in rain. Stop the crowd and restore the background when stalls empty. Prioritize dialogue and fishing. Keep the foreground voice and player contacts distinct. |
 | 45 | Offer a true mono downmix before the output compressor. Gentle mix lowers crowd and environmental levels and reduces peaks with a lower threshold and output trim. Keep captions available while muted. |
 | 46 | Store Mono audio and Gentle mix on the device in tp-audio-output-v1. Both default off. Reset layer levels restores the five independent sliders to full strength and leaves master, music, effects, mute and accessibility untouched. Announce slider values as percentages. |
 | 47 | Fetch the boat bank near the lake or harbour or when aboard. Share the pending load and release it after 18 seconds away. Cancel on mute, departure indoors or disposal. Do not queue missed contacts. This avoids retaining roughly 2.6 MiB of mono PCM at 48 kHz away from water. |
@@ -233,6 +233,8 @@ bark and sap used to be silent: they only come from chopping, and only a hand pi
 plays each one's `pickupSound` as it goes into her satchel: a wood tap, a twig and a pour. The blue eggshell changed from a stone click to the
 soft ceramic one. On the [sandy coast](sandy-coast.md), sea holly and beach grass use the stem contacts and the sand dollar the sand. Building a sandcastle
 plays the sand at each pat. When you add a find that falls or drops by itself, play its `pickupSound` where it reaches her.
+
+At 10 Hz follow the nearest moving fitted villager within 1.35 units. Use the footprint contact phase, terrain and Footsteps volume. On changing walkers, entering range, resuming after dialogue or riding a train, never replay missed contacts. The four shared wildlife and work slots give social reactions priority over the quietest incidental sound. Check `node --test tests/unit/{audio-market,foley}.test.mjs`.
 
 Check with the audio unit suite and layers.mobile.spec.js. Compare the same market passage in stereo, Gentle and mono. Switch layers while listening, mute and return, then visit a water zone twice and verify that only one boat bank is retained at a time.
 

@@ -3,6 +3,7 @@ import { Vector3 } from 'three'
 import { musicDistrict } from './music/districts.js'
 import { meadowGrass, nightInsects } from './habitats.js'
 import { spatial } from './spatial.js'
+import { marketCrowd } from './marketCrowd.js'
 import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
 // Where is she, acoustically? Reads existing world data (src/world.js) + globals the game already exposes
@@ -74,7 +75,8 @@ export function zonesAt(L) {
     forest > .65 ? 'forest' : lake > .55 ? 'lake' : meadow > .65 ? 'meadow' : null
   return { region: district, harbour, surf, riverPan, falls: falls.gain ** 1.4, fallsPan: falls.pan,
     breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
-    bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night, rain,
+    bees, ...marketCrowd(L, globalThis, VILLAGE, R, OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), night, rain),
+    river, lake, forest, village, meadow, hill, peak, sea, night, rain,
     ...nightInsects(u, L, night, rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 7), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
