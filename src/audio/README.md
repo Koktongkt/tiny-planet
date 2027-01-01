@@ -54,13 +54,14 @@ Physical actions and interface or reward accents share a 12-voice limit. The lat
 | dig | `dig`, then `relic` (only when something was found) | wraps `SC.digAt` |
 | board / alight | `bell` / `alight` (the departure whistle stays in the engine's train bus) | diffs `__scRide.riding` |
 | gift / errand delivered | `gift` (or `slip` for a disliked gift), `quest` | wraps `SB.giveGift`, `SB.deliverErrand` |
-| footsteps | grass, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js rotates recorded takes |
+| footsteps | grass, packed dirt, wood, stone, bridge, sand and gravel with outdoor wet overlay | hooks.js schedules planted feet, ground.js resolves surfaces, steps.js rotates recorded takes |
 
 ## Checks
 
 Run `node --test tests/unit/{audio-d,audio-habitats,audio-rail,door-contacts,fishing-sound,foley,music-crossfade}.test.mjs`. Follow the [listening checks](../../docs/living-soundscape.md#four-listening-checks) with Music off. Confirm that muting or hiding stops the field loops and pauses the song.
 
 ## Her footsteps (`steps.js`, `steps/footsteps.mp3`)
+The carved Keeper trail and court use stone. The main, woodland and mill trails use packed earth. Six earth takes combine a softened pavement heel with dry grass grit at decode, using about 0.24 MiB at 48 kHz. Each footfall uses one source plus the existing optional wet overlay.
 KT's three recordings (grass, pavement, house floor) are continuous walks at someone else's pace (grass ~0.33 s a step, pavement ~0.5 s heel + toe, house floor ~0.55 s in boots), so they are never looped under her. `tools/footsteps.py` cleans each surface (grass: wind rumble and hiss removed; house floor: some boom removed), cuts six isolated single steps per surface and lays them out one per 0.5 s slot in a 57 KB mono sprite. At start-up `steps.js` decodes it and cuts each slice from its first sample, so mp3 encoder padding can't shift the hit. Each footfall plays one slice: no repeats in a row, ±3% pitch, a small level spread, and the left and right feet a hair apart in pitch and pan. Each surface is pitched up a little (wood ×1.14, pavement ×1.1) so it sounds like a small girl in soft shoes, not an adult in boots, and it lands harder as she speeds up. Rebuild: `python3 tools/footsteps.py GRASS.mp3 PAVEMENT.mp3 FLOOR.mp3`.
 
 ## Pip's voice (`pip.js`, `pip/pip.mp3`)

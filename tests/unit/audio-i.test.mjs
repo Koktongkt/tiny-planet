@@ -25,7 +25,7 @@ import {fishingCue} from '../../src/ui/fish/fishingCue.js'
 test('live bridge footprints, piers, harbour, rail bed, sand, grass and paving',()=>{
   for(const n of [landing,west.at(west.start+.23),east.at(east.start+.22),...BRIDGES.map(b=>b.c)])assert.equal(outdoorGround(n),'bridge')
   assert.equal(outdoorGround(SQUARE_C),'stone')
-  assert.equal(outdoorGround(pathDir(.4)),'sand')
+  assert.equal(outdoorGround(pathDir(.4)),'dirt')
   assert.equal(outdoorGround(dir(SEA_LAT,.2)),'sand')
   assert.equal(outdoorGround(railDir(.2)),'gravel')
   assert.equal(outdoorGround(zv(ZONES.meadow)),'grass')
