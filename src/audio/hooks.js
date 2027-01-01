@@ -40,7 +40,7 @@ export function hookGame(S, w = window) {
   function install() {
     const SC = w.__sc, SB = w.__sb
     if (SC && !st.wrapped.sc) { st.wrapped.sc = 1
-      wrap(SC, 'shutter', (p) => { play('shutter'); if (p && p.then) p.then(() => play('photo_saved', { delay: 0.15 }), () => {}) })
+      wrap(SC, 'shutter', () => play('shutter'))
       wrap(SC, 'digAt', (f) => { if (f) { play('dig'); play('relic', { delay: 0.55 }) } }) }
     if (SB && !st.wrapped.sb) { st.wrapped.sb = 1
       wrap(SB, 'giveGift', (r) => { if (r) play(r.kind === 'dislike' ? 'slip' : 'gift') })

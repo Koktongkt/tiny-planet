@@ -1,13 +1,12 @@
 // node --test tests/unit — audio-d: SFX render finite + peak-safe, and the hooks fire the right sounds. Music: music-*.test.mjs.
 import test from 'node:test'; import assert from 'node:assert/strict'
 import { materials } from '../../src/audio/objects.js'
-import { DEF, ACT_SFX, render } from '../../src/audio/sfx.js'
+import { feedback, ACT_SFX } from '../../src/audio/sfx.js'
 import { hookGame } from '../../src/audio/hooks.js'
 
-test('sfx: every recipe renders finite audio, peak-normalised, short', () => {
-  for (const name of Object.keys(DEF)) { const x = render(name); let pk = 0; for (const v of x) { assert.ok(Number.isFinite(v)); pk = Math.max(pk, Math.abs(v)) }
-    assert.ok(pk > 0.5 && pk <= 0.851, `${name} peak ${pk}`); assert.ok(DEF[name][0] <= 3, name + ' ≤ 3 s') }
-  for (const n of Object.values(ACT_SFX)) assert.ok(DEF[n] || materials[n], 'act.js kind maps to ' + n)
+test('sfx: every action selects a recording and transitions have no fanfare', () => {
+  for (const n of Object.values(ACT_SFX)) assert.ok(feedback[n] || materials[n], n)
+  for (const n of ['sleep','photo_saved','scene','door','tut']) assert.ok(!feedback[n] && !materials[n])
 })
 
 test('hooks: dialogue, panels, bag, coins, train and footsteps fire the right sounds', () => {

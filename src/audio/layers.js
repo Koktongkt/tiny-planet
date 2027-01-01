@@ -21,7 +21,7 @@ export function effectLayer(name) {
   if (name.startsWith('step_')) return 'footsteps'
   if (name === 'bark' || name === 'meow') return 'animals'
   if (name === 'talk' || name.startsWith('hmm')) return 'villagers'
-  if (/^(ui_|photo_|tut$|coin|shutter$)/.test(name)) return 'interface'
+  if (/^(ui_|photo_|tut$|coin|shutter$|slip$|gift$|quest$|donate$|spark$|relic$|cook_perfect$)/.test(name)) return 'interface'
   return 'sfx'
 }
 

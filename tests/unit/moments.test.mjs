@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { SLOT, carrying, chance, momentAt, moments, rareOf, rares } from '../../src/npc/moments.js'
 import { felt, heard, momentSounds, CARVE, CLICK } from '../../src/animation/moments.js'
-import { hobbySounds, renderHobby, recordedHobbies } from '../../src/audio/hobbyClips.js'
+import { recordedHobbies } from '../../src/audio/hobbyClips.js'
 import { banks, order } from '../../src/audio/reactionIndex.js'
 
 const keys = Object.keys(moments), DAYS = 210, rowsOf = key => { const m = moments[key]; return [...(m.usual || []), ...(m.slip || []), ...(m.rare ? [m.rare] : [])] }
@@ -105,8 +105,8 @@ test('chance is even', () => {
   for (const b of bins) assert.ok(b > 1800 && b < 2200, bins.join())
 })
 test('recordings and custom cues follow the pose and stop for a talk', () => {
-  for (const name of momentSounds) assert.ok(hobbySounds.includes(name) || recordedHobbies[name] || name === 'pour', name)
-  for (const name of hobbySounds) for (let v = 0; v < 3; v++) { const x = renderHobby(name, v); assert.ok(x.every(Number.isFinite)); assert.ok(Math.max(...x) <= .81 && Math.abs(x.at(-1)) < 1e-6, name) }
+  for (const name of momentSounds) assert.ok(recordedHobbies[name] || name === 'pour', name)
+  for (const name of Object.keys(recordedHobbies)) assert.ok(recordedHobbies[name][1] > 0 && recordedHobbies[name][1] <= .5)
   const count = (pose, secs) => { const marks = new Set(); for (let t = 0; t < secs; t += .02) { const s = heard({ pose, t }); if (s) marks.add(s.join()) } return marks.size }
   assert.equal(count('knit', CLICK * 10 - .01), 10); assert.equal(count('whittle', CARVE * 6 - .01), 6); assert.equal(count('burnt', 13), 1); assert.equal(count('bear', 11), 1)
   assert.equal(heard({ pose: 'knit', t: .1, talking: true }), undefined); assert.equal(felt({ pose: 'fan', t: 1, talking: true }), undefined)
@@ -147,5 +147,5 @@ test('what they take up at the hut, the mill, the bee farm and the store is one 
 test('the windmill is heard only from its axle while Suzu listens', () => {
   for (let t = 0; t < 15; t += .05) assert.equal(heard({ pose:'listen', t }), undefined)
   assert.equal(felt({ pose:'listen', t:5 }), 'curious')
-  assert.ok(!hobbySounds.includes('sails'))
+  assert.ok(!recordedHobbies.sails)
 })

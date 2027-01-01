@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { blip } from '../../src/act.js'
 import { fieldLoop } from '../../src/audio/fieldLoop.js'
-import { createSfx, render } from '../../src/audio/sfx.js'
+import { createSfx, feedback } from '../../src/audio/sfx.js'
 import { objectBank, materials } from '../../src/audio/objects.js'
 import { objects } from '../../src/audio/objectIndex.js'
 import { clips } from '../../src/audio/activities.js'
 import { spans } from '../../src/audio/contactIndex.js'
 import { cues } from '../../src/audio/foleyIndex.js'
+import {detail} from '../../src/audio/detailIndex.js'
 import { recordedHobbies } from '../../src/audio/hobbyClips.js'
 
 test('no extra audio context, default beep or synthesized door on missing assets', t => {
@@ -21,10 +22,10 @@ test('no extra audio context, default beep or synthesized door on missing assets
   blip('gate_open')
   blip('unknown')
   for(const id of ['door','bark','talk','meow','step_wood','ember','mill_axle','wok_sizzle','page','chop']){
-    assert.equal(render(id),null)
+    assert.equal(feedback[id],undefined)
     assert.equal(graph.play(id),false)
   }
-  assert.equal(graph.cacheBytes,0)
+  assert.equal(graph.warm,undefined)
   graph.dispose()
 })
 
@@ -36,9 +37,9 @@ test('field recordings cover all physical actions without cache synthesis', asyn
     const size = readFileSync(new URL(id+'.mp3',dir)).length
     assert.ok(size > 8000 && size < 190000)
   }
-  const known = new Set([...Object.keys(objects),...Object.keys(spans),...clips.keys(),
+  const known = new Set([...Object.keys(objects),...Object.keys(detail),...Object.keys(spans),...clips.keys(),
     ...Object.keys(cues.fauna),...Object.keys(cues.village),'meow','purr'])
-  for (const [name, [id, gain]] of Object.entries({...materials,...recordedHobbies})) {
+  for (const [name, [id, gain]] of Object.entries({...materials,...feedback,...recordedHobbies})) {
     assert.ok(known.has(id),name+' needs '+id)
     assert.ok(gain>0 && gain<=.5)
   }
@@ -107,4 +108,28 @@ test('unavailable or truncated recordings stay quiet and back off before retryin
   assert.equal(attempts,2)
   assert.equal(bed.bytes,0)
   bed.dispose()
+})
+
+test('mono detail bank is bounded, guarded and abortable, with no late take', async () => {
+  const bytes = readFileSync(new URL('../../src/audio/detail.mp3',import.meta.url)).length
+  assert.ok(bytes > 10000 && bytes < 205000)
+  const buffer = {}
+  const shared = objectBank({}, async()=>buffer, detail)
+  await shared.ready
+  let end = 0
+  for(const [name,[offset,duration]] of Object.entries(detail)){
+    assert.ok(offset-end>.095 && duration>.09 && duration<2, name)
+    assert.deepEqual(shared.take(name),{buffer,offset,duration})
+    end=offset+duration
+  }
+  assert.ok(end<28)
+  shared.dispose()
+  assert.equal(shared.take('sniff'),undefined)
+  let finish,signal
+  const late = objectBank({}, s=>new Promise(resolve=>{signal=s;finish=resolve}), detail)
+  late.dispose()
+  finish(buffer)
+  await late.ready
+  assert.ok(signal.aborted)
+  assert.equal(late.take('whirr'),undefined)
 })

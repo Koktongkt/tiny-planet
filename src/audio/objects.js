@@ -6,15 +6,15 @@ export function objectBank(ctx, load = async signal => {
   const r = await fetch(new URL('./field/objects.mp3', import.meta.url), { signal })
   if (!r.ok) throw Error('Object sounds unavailable')
   return ctx.decodeAudioData(await r.arrayBuffer())
-}) {
+}, index = objects) {
   const controller = new AbortController()
   let buffer
   const ready = load(controller.signal).then(b => {
     if (!controller.signal.aborted) buffer = b
   }).catch(() => {})
   function take(name) {
-    if (!buffer || !Object.hasOwn(objects, name)) return
-    const [offset, duration] = objects[name]
+    if (!buffer || !Object.hasOwn(index, name)) return
+    const [offset, duration] = index[name]
     return { buffer, offset, duration }
   }
   return { take, ready, dispose() { controller.abort(); buffer = null } }

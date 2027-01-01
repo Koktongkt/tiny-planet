@@ -32,7 +32,7 @@ Recordings only. `player.js` asks the director for a song, crossfades between tw
 
 [objects.js](objects.js) maps each physical action to a recording, level and optional rate. [ambient.js](ambient.js) looks up the slice in object, contact, activity, then fauna or village banks. Keep the 100 ms guards between the 19 slices of `field/objects.mp3` and update [objectIndex.js](objectIndex.js) after edits. The bell is a pitched-down forge knock from `contacts.mp3`.
 
-Physical actions and interface or reward accents share a 12-voice limit. The latter are rendered at 24 kHz in small warm-up batches and cached up to 5 MiB. A missed contact stays quiet. The old action blip is gone. Speech, footsteps, pets, birds and embers no longer have synthetic substitutes.
+Physical actions and interface or reward accents share a 12-voice limit. The session borrows slices from the recorded banks including detail.mp3 (about 5 MiB at 48 kHz). There is no procedural effect cache. Keep 100 ms between clips and maintain detailIndex.js when editing. A missed contact stays quiet. The old action blip is gone. Speech, footsteps, pets, birds and embers no longer have synthetic substitutes.
 
 | event | sound | hook |
 |---|---|---|
@@ -43,9 +43,9 @@ Physical actions and interface or reward accents share a 12-voice limit. The lat
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
 | Mochi's meows | recorded `meow` / `mew` (`mochi.js`), called by `Cat.jsx` as `__tpAudio.mochi(kind)` with her mouth opening in time: a mew when petted or coming to say hello, a meow when her bowl is filled, a chattering mew at a bird on the sill, now and then a squeak in a yawn; level from her distance to her in the room (`mochiNear`) | direct call |
 | Mochi's purr | the recorded loop (`mochi.js`), level = `CAT.purr` (petted, weaving round her ankles, kneading) × `mochiNear` | 10 Hz, `hooks.js tick` |
-| [fishing](../../docs/fishing.md#sound) | recorded plunge, breach and slap, procedural droplets, reel and line | `waterView.js` calls `hit` for each visible contact and `Handline.jsx` calls `drive` every frame |
+| [fishing](../../docs/fishing.md#sound) | recorded plunge, breach and slap, recorded droplets, reel and line | `waterView.js` calls `hit` for each visible contact and `Handline.jsx` calls `drive` every frame |
 | dialogue | Recorded reactions on Villagers. Skip a cue if it takes over 350 ms to load. | [dialogueVoice.js](dialogueVoice.js) handles opening, page changes, gifts and completion |
-| village moments | 22 cues using shared recordings and 51 custom procedural cues. Animal clips use Animals and other cues use Villagers. | [hobbyClips.js](hobbyClips.js) follows the pose clock |
+| village moments | 73 cues using shared recordings. Animal clips use Animals and other cues use Villagers. | [hobbyClips.js](hobbyClips.js) follows the pose clock |
 | panel open / close | `page` (journal), `ui_open`, `ui_close` | diffs `G.ui.panel` |
 | item into the bag / coins | `bag` (throttled), `coin` / `coin_spend` | diffs `G.s.inv` |
 | tutorial step | `tut` | diffs `G.s.tutorial.done`, silently during fades. Doorway repositioning never counts as walking. |

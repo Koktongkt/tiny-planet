@@ -1,3 +1,4 @@
+import { detail } from './detailIndex.js'
 import { fishingSounds } from './fishing.js'
 import { crowdBalance, getLayers } from './layers.js'
 import { localAmbience } from './localAmbience.js'
@@ -59,7 +60,13 @@ export function startAudio(opts = {}) {
   let ctx = opts.ctx
   if (!ctx) try { ctx = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { return (API = { setVolume() {}, setMusic() {}, setSfx() {}, mute() {}, dispose() {}, sfx() { return false } }) }
   const objects = objectBank(ctx)
-  const E = buildGraph(ctx, undefined, objects.take), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
+  const details = objectBank(ctx, async signal => {
+    const r = await fetch(new URL('./detail.mp3',import.meta.url),{signal})
+    if (!r.ok) throw Error('Detail sounds unavailable')
+    return ctx.decodeAudioData(await r.arrayBuffer())
+  }, detail)
+  const objectSound = name => objects.take(name) || details.take(name)
+  const E = buildGraph(ctx, undefined, objectSound), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
   const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
   const crowd = directional(ctx, E.amb)
   const position = (source, range, L = getL()) => L.inside ? { gain: 0, pan: 0 } : spatial(L.n, source, L.right, R, range)
@@ -69,8 +76,8 @@ export function startAudio(opts = {}) {
   const boats=voyage(ctx,E.sfx)
   const audible = () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden && ctx.state === 'running'
   const world = foley(ctx, E.buses, R, audible)
-  const bank = activityBank(ctx, E.sfx, audible, undefined, name => contacts.take(name) || world.sample(name))
-  const sample = name => objects.take(name) || contacts.take(name) || bank.take(name) || world.sample(name)
+  const bank = activityBank(ctx, E.sfx, audible, undefined, name => objectSound(name) || contacts.take(name) || world.sample(name))
+  const sample = name => objectSound(name) || contacts.take(name) || bank.take(name) || world.sample(name)
   const S = createSfx(ctx, E.sfx, E.buses, sample, audible)
   S.foley = world
   S.ground = outdoorGround
@@ -110,7 +117,6 @@ export function startAudio(opts = {}) {
   window.__tpAudio = { boat:boats.play, position, activity:bank.play, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi }
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
   window.__tpAudio.recall = S.dialogue.recall // a keepsake on her shelf
-  S.warm()
   window.__tpAudio.foley=S.foley.play
   S.life = villageLife(ctx, S.foley, voices, R, name => cats.sample(name) || sample(name))
 
@@ -183,7 +189,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.local.dispose(); objects.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); objects.dispose(); details.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

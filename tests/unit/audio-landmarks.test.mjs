@@ -91,7 +91,7 @@ test('one activation plays just the designated clip on Sounds, even without a mu
   assert.deepEqual(started[0].args,[1,11.7,3])
   assert.equal(started[0].source.to.to,bus)
   assert.equal(started[0].source.buffer,buffer)
-  assert.equal(b.cacheBytes,0)
+  assert.equal(b.get,undefined)
   b.dispose()
   assert.ok(started[0].source.stopped)
 })
