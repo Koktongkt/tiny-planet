@@ -38,8 +38,6 @@ export function startChop(P, i) {
   now.axis.copy(t.n).cross(f).normalize()
   cuts.set(i, f.clone().negate())
   startAct('pick', { item: 'birch', dur: CHOP.dur, sound: false })
-  for (const at of CHOP.hits) window.__tpAudio?.fx?.('chop', { delay: at })
-  window.__tpAudio?.fx?.('tree_rustle', { delay: LAST, vol: .5 })
 }
 function offer({ P, consider }) {
   if (now.tree || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return
@@ -106,12 +104,19 @@ export function BirchChop({ trees: root }) {
     now.leans ??= treeInstances(root.current, t.pos)
     // ---------- she steps in to the trunk, and out again when the hatchet is down ----------
     const P = now.P
-    if (P && (HOME.inside || HOME.alt || now.day !== G.s.day)) { now.P = null; if (!now.given) { now.tree = null; leanTree(now.leans, now.axis, 0); return } }
+    if (P && (HOME.inside || HOME.alt || now.day !== G.s.day)) { now.P = null; if (!now.given) { now.tree = null; s.cut = 0; leanTree(now.leans, now.axis, 0); return } }
     if (now.P) { const k = smooth(e, .02, .42); P.n.copy(now.from).lerp(now.to, k).normalize(); if (e >= CHOP.dur) now.P = null }
     leanTree(now.leans, now.axis, birchLean(e))
     // ---------- the notch opens with each stroke ----------
     const cut = CHOP.hits.filter(h => e >= h).length
-    if (cut && s.cut !== cut) { s.cut = cut; placeNotch(notches.current, t, [.6, .95, 1.2][cut - 1]); notches.current.visible = true }
+    if (cut && s.cut !== cut) {
+      s.cut = cut; placeNotch(notches.current, t, [.6, .95, 1.2][cut - 1]); notches.current.visible = true
+      if (e - CHOP.hits[cut-1] < .15) {
+        const final = cut === CHOP.hits.length
+        window.__tpAudio?.fx?.(final ? 'bark_split' : 'chop', {source:t.n,range:2.5,rate:1.08-.04*cut})
+        if (final) window.__tpAudio?.fx?.('tree_rustle',{source:t.n,range:2.5,vol:.35})
+      }
+    }
     if (e >= LAST && !now.given) { now.given = true; give() }
     const out = _a.copy(cuts.get(t.i)), side = _b.crossVectors(t.n, out) // toward her, and her right as she faces the tree is -side
     // ---------- chips ----------

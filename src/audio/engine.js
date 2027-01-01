@@ -51,7 +51,7 @@ export function buildGraph(ctx, dest = ctx.destination, take) {
     dock.update(a * m.dock)
     rain.update(a * m.rain * m.attention)
     roof.update(a * m.roof * m.attention)
-    insects.update(levels.animals > 0 ? m.insects : 0, m.insectsPan)
+    insects.update(levels.animals > 0 ? m.insects : 0, m.insectsPan, 1, m.phrase)
     if (a) rail.tick(m)
     else rail.stop()
     muffle.frequency.setTargetAtTime(500 + 17500 * m.muffle ** 2, ctx.currentTime, .35)

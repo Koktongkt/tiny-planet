@@ -45,6 +45,7 @@ export function squirrelVisit(site,delay=4,animal=forestSquirrel()){
   const origin=at(tree.n),normal=tree.n,bark=new Vector3(),along=new Vector3()
   let state='hidden',age=0,wait=delay,level=1,distance=0,stride=0,holding=false,run=0,stop=0
   function enter(next){state=next;age=0
+    if(next==='escape')globalThis.__tpAudio?.fx?.('leaf_rustle',{source:n,range:1.45,vol:.45})
     if(next==='eat'||next==='watch')globalThis.__tpAudio?.foley?.(next==='eat'?'nut':'squirrel',n,animal,()=>state===next)
   }
   function update(dt,t,player,event){
@@ -217,7 +218,10 @@ function meadowVisitor(group,homes,i,seed){
     const walking=!a.watch&&route.length>0&&walk(a,route[0],dt,a.zoom?.77:.36+.024*seed)
     if(!walking&&!a.watch&&route.length){
       if(gap(a.n,route[0])>.04)route.length=0
-      else route.shift()
+      else {
+        route.shift()
+        if(shelter&&!route.length)globalThis.__tpAudio?.fx?.('leaf_rustle',{source:a.n,range:1.55,vol:.55})
+      }
       wait=3.2+2.1*cos(elapsed*.77+seed)
       const roll=rng(),habit=route.length||a.zoom?null:HABITS.find(h=>roll<h[0])
       a.mood=habit?habit[1]:'graze';if(habit)wait=habit[2]

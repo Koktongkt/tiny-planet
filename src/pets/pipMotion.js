@@ -7,8 +7,18 @@ export function leaveGround(st, actor) {
   if (!st.loco) return
   st.loco = false
   st.feet = st.spr = st.ps = null
+  st.pawWasDown = undefined
   st.prevSpeed = st.look = st.a = st.w = 0
   actor.gz = null
+}
+
+// Use one forepaw from the planted-feet solver. Reacquiring the rig or
+// shuffling a foot into a resting pose does not count as a stride.
+export function pawContact(st) {
+  const down = st.feet?.legs[0].stance
+  const hit = st.pawWasDown === false && down && st.speed > .28
+  st.pawWasDown = down
+  return !!hit
 }
 
 export function drivePip(st, turn, dt) {

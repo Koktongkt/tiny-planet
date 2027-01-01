@@ -348,11 +348,12 @@ export function MeadowMill({player, home}) {
     if (!sail.current) return
     const rotor = sail.current.rotation
     const before = Math.floor(-rotor.z / Math.PI)
-    rotor.z -= step * speed.current * (1+1.65*(window.meadowLife?.gust||0)+Math.min(1,Math.max(0,(window.__game?.G.sailUntil||0)-t)))
+    const angularSpeed = speed.current * (1+1.65*(window.meadowLife?.gust||0)+Math.min(1,Math.max(0,(window.__game?.G.sailUntil||0)-t)))
+    rotor.z -= step * angularSpeed
     // One sound per half-turn, so the cadence follows the actual axle.
     if (Math.floor(-rotor.z / Math.PI) !== before && VIEW.mode !== 'orbit' && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
       const vol = axleVolume(player.n.angleTo(MILL) * R)
-      if (vol > 0) window.__tpAudio?.fx?.('mill_axle', {source:MILL, vol, rate:.83+.29*speed.current})
+      if (vol > 0) window.__tpAudio?.fx?.(before%2 ? 'mill_axle_b' : 'mill_axle', {source:MILL, vol, rate:Math.min(1.14,.83+.29*angularSpeed)})
     }
   })
   const { frame, body, sails, hub, s } = parts

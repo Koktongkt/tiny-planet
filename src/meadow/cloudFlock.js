@@ -155,6 +155,8 @@ export function makeFlock(sheep,{spacing=1.5,graze=.75}={}){
   }
   // Head down, she nibbles forward a step or two at a time. The wider berth keeps her where a route can start.
   function nibble(s,dt,player){
+    if(s.elapsed>=1.4&&s.elapsed-dt<1.4&&s.elapsed<s.span-chewing)
+      globalThis.__tpAudio?.foley?.('graze',s.n,s,()=>s.action==='eat'&&!s.held)
     const t=s.elapsed,step=t>1.4&&t<s.span-chewing-.35&&(t-1.4)%2.7<1.05
     s.speed+=MathUtils.clamp((step?.08:0)-s.speed,-dt*.3,dt*.3)
     if(s.speed<=0)return

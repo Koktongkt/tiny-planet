@@ -262,7 +262,13 @@ export function wildlife(v,review,models){
      }
      step(a,t,dt,walking,tilt,food,hide)
      const sound=hide||night||d>3.5?null:rabbit?(food?'graze':null):a.flight?'wing':a.perched?'song':null
-     if(sound&&sound!==a.sound)globalThis.__tpAudio?.foley?.(sound,n,a,()=>a.sound===sound&&group.visible)
+     if(sound&&sound!==a.sound){
+       const flock=sound==='wing'&&(name==='gust'&&a.gust===event?event:a.fed&&a.fed===c?c:null)
+       if(!flock?.wingsHeard){
+         const played=globalThis.__tpAudio?.foley?.(sound,n,a,()=>a.sound===sound&&group.visible)
+         if(played&&flock)flock.wingsHeard=true
+       }
+     }
      a.sound=sound
      if(a.riding){crestOf(event.s);a.model.position.copy(crest)}
      else if(a.lift>0&&!a.flight){actors.remove(a);a.model.position.addScaledVector(n,a.lift)} // on its lookout

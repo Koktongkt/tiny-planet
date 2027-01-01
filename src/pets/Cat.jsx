@@ -102,7 +102,11 @@ export function Cat() {
     // ---------- hop arc onto / off furniture ----------
     if (c.hop) { const h = c.hop; h.t += dt / h.dur; const k = Math.min(1, h.t); c.x = h.a.x + (h.b.x - h.a.x) * k; c.z = h.a.z + (h.b.z - h.a.z) * k; c.y = h.a.y + (h.b.y - h.a.y) * k + Math.sin(k * Math.PI) * (0.12 + Math.abs(h.b.y - h.a.y) * 0.4)
       c.yaw += ang(Math.atan2(h.b.x - h.a.x, h.b.z - h.a.z) - c.yaw) * Math.min(1, dt * 12); g.crouch = k < 0.15 ? 1 : 0; g.stretch = k > 0.15 && k < 0.7 ? 0.6 : 0; g.tailUp = 0.9
-      if (k >= 1) c.hop = null; st.speed = 0; apply(dt); return }
+      if (k >= 1) {
+        c.hop = null
+        if (dHer < 1.3 && !HOME.fade) window.__tpAudio?.fx?.('landing',{vol:(1-dHer/1.3)*(c.y < .01 ? .72 : .4),pan:.7*Math.tanh(c.x-hp.x)})
+      }
+      st.speed = 0; apply(dt); return }
     const hopTo = (b) => { c.hop = { a: { x: c.x, y: c.y, z: c.z }, b, t: 0, dur: 0.45 + Math.abs(b.y - c.y) * 0.35 } }
     // go somewhere (catNav.js: a committed path round furniture, turn-then-walk, and a give-up instead of shaking in a
     // corner); returns true on arrival. A give-up sets c.navFail and the brain picks something else below.

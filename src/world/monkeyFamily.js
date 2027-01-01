@@ -173,7 +173,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
   }
   function perform(a,name,focus=null,seconds=duration[name]||3.2){
     a.reply=0;a.arrival=a.over=a.aim=null;a.ascending=false;a.route.length=0;a.rest=a.total=seconds;a.action=name;a.focus=focus
-    if(['groom','roll','scratch'].includes(name)&&a.active)globalThis.__tpAudio?.foley?.('monkey',a.n,a,()=>a.active&&a.action===name&&a.rest>0)
+    if(['groom','roll','scratch'].includes(name)&&a.active)globalThis.__tpAudio?.fx?.('fur',{source:a.n,range:1.2,vol:.45})
   }
   function greet(a,feed){
     if(!a.active||sheltered||a.ascending||a.bark>0||a.cd>0||a.partner||a.social)return false
@@ -399,6 +399,7 @@ export function monkeyFamily(trees=[],life=null,director=null,{camphors=trees,al
       if(!rare&&!gather&&!outing&&range<.66-.065*a.trust&&player.move>.45&&(a.climb||a.home.length)&&!a.social&&!a.partner&&!a.cd&&!a.ascending&&(!a.climb||actors.available(a.climb.base,a.r,a))){
         // startled: up the nearest climbing tree if one is close, or its own refuge trunk
         a.arrival=a.focus=null;a.cd=14;a.rest=0
+        globalThis.__tpAudio?.foley?.('monkey',a.n,a,()=>a.active&&a.cd>0)
         if(!headUp(a,1.5)&&a.climb){a.ascending=true;a.route=navRoute(a.n,a.climb.base,pet)}
       }
       if(outing&&range<.66-.065*a.trust&&player.move>.45&&!a.social&&!a.cd){

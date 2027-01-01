@@ -1,3 +1,4 @@
+import {outdoor} from '../../src/audio/outdoorIndex.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -37,7 +38,7 @@ test('field recordings cover all physical actions without cache synthesis', asyn
     const size = readFileSync(new URL(id+'.mp3',dir)).length
     assert.ok(size > 8000 && size < 190000)
   }
-  const known = new Set([...Object.keys(objects),...Object.keys(detail),...Object.keys(spans),...clips.keys(),
+  const known = new Set([...Object.keys(objects),...Object.keys(detail),...Object.keys(outdoor),...Object.keys(spans),...clips.keys(),
     ...Object.keys(cues.fauna),...Object.keys(cues.village),'meow','purr'])
   for (const [name, [id, gain]] of Object.entries({...materials,...feedback,...recordedHobbies})) {
     assert.ok(known.has(id),name+' needs '+id)

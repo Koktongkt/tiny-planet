@@ -1,3 +1,4 @@
+import { outdoor } from './outdoorIndex.js'
 import { detail } from './detailIndex.js'
 import { fishingSounds } from './fishing.js'
 import { crowdBalance, getLayers } from './layers.js'
@@ -65,7 +66,12 @@ export function startAudio(opts = {}) {
     if (!r.ok) throw Error('Detail sounds unavailable')
     return ctx.decodeAudioData(await r.arrayBuffer())
   }, detail)
-  const objectSound = name => objects.take(name) || details.take(name)
+  const outdoorsBank = objectBank(ctx, async signal => {
+    const r = await fetch(new URL('./outdoor.mp3', import.meta.url),{signal})
+    if (!r.ok) throw Error('Outdoor contacts unavailable')
+    return ctx.decodeAudioData(await r.arrayBuffer())
+  }, outdoor)
+  const objectSound = name => objects.take(name) || details.take(name) || outdoorsBank.take(name)
   const E = buildGraph(ctx, undefined, objectSound), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
   const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
   const crowd = directional(ctx, E.amb)
@@ -166,7 +172,8 @@ export function startAudio(opts = {}) {
       cat.move(h?.inside && h.hp && window.__cat ? .75*Math.tanh((window.__cat.x-h.hp.x)*1.5) : 0)
       crowd.move((Z.marketPan || 0)*.6)
       market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
-      bees.update(outdoors && getLayers().animals > 0 ? (Z.bees || 0) * (speaking ? 0.35 : 1) : 0)
+      bees.update(outdoors && L.loc !== 'train' && getLayers().animals > 0
+        ? (Z.bees || 0) * (speaking ? .35 : 1) : 0, Z.beePan, .98+.025*Math.sin(now*.82), .91+.09*Math.sin(now*1.3))
       if (!SET.muted && SET.volume > 0 && !document.hidden) {
         const mix = mixFor(L, Z, balance.bed*focus(speaking, window.__fishSt))
         S.local.tick(L, h, mix, !SET.muted && SET.volume > 0 && !document.hidden && getLayers().ambience > 0)
@@ -190,7 +197,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.local.dispose(); objects.dispose(); details.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); objects.dispose(); details.dispose(); outdoorsBank.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })
@@ -221,7 +228,7 @@ export function mixFor(L, Z, attention = 1) {
     dock: water * harbour * (.55 + .45*breeze),
     attention,
     birds: attention * dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
-    insects: attention * out * (Z.insects || 0), insectsPan: Z.insectsPan || 0,
+    insects: attention * out * (Z.insects || 0), insectsPan: Z.insectsPan || 0, phrase: Z.phrase,
     rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
     roof: house ? rain * 0.32 : rain * inside,
     quietRain: house,

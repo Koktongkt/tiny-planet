@@ -132,10 +132,13 @@ Check with `node --test tests/unit/audio-{districts,landmarks}.test.mjs`. Cross 
 
 | Place | What to listen for |
 | --- | --- |
-| Windmill Meadow | Wind softens over grass. Grass follows the [field edge](../src/audio/habitats.js) and quiets in the mown yard. The [mill](../src/world/MeadowField.jsx) sounds one soft wooden contact per half-turn, pitched to speed and silent beyond 3.8 world units. Suzu listening adds no second sail sound. |
-| Tall grass, paddy banks, forest, bee farm, grove, glade, orchard and heath | One quiet cricket recording follows [local colonies](../src/audio/habitats.js) on Animals. Use the strongest local level and blend direction across overlapping patches. Fade in as `night` rises from 0.22 to 0.88. Fade out as `rain` rises from 0 to 0.72. |
+| Windmill Meadow | Wind softens over grass. Grass follows the [field edge](../src/audio/habitats.js) and quiets in the mown yard. The [mill](../src/world/MeadowField.jsx) sounds one soft wooden contact per half-turn, pitched to speed and silent beyond 3.8 world units. Alternate the two axle contacts as the sails turn. Kite cloth catches on a taut line and a net swish follows the sweep. |
+| Tall grass, paddy banks, forest, bee farm, grove, glade, orchard and heath | One quiet cricket recording follows [local colonies](../src/audio/habitats.js) on Animals. Each of the 15 patches takes independent rests on the wind clock. Use the strongest local level and blend direction across overlapping patches. Fade in as `night` rises from 0.22 to 0.88. Fade out as `rain` rises from 0 to 0.72. |
 | Square, museum entrance, summit, harbour and open water | No cricket bed. Check again indoors, in orbit, on the train and while rowing or sailing. |
-| Bee farm | [Hive and nest activity](bee-farm.md) controls the separate daytime bee recording. |
+| Bee farm | [Hive and nest activity](bee-farm.md) controls the daytime bee recording. Turn the camera to hear the hive direction. |
+| Rice terraces | Stand close to a lower pool for a trickle. Heavier drops follow occasional paddle exits at the wheel. |
+| Birch and orchard | Leaf cover blends in at the tree line. Birch strikes follow each visible notch. |
+| Animals | Listen for Pip on planks, cat landings, sheep grazing, the first wings in a flock and branches bending under monkeys. Check the Animals slider. |
 
 Turn the camera beside the falls, cross from the docks to the coast and compare rain under both roofs. Check `tests/unit/audio-habitats.test.mjs` before moving a colony or changing a boundary.
 
