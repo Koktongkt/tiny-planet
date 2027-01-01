@@ -572,7 +572,7 @@ export function GameWorld() {
     const legacy = !land || covered || field.current?.before
     if (legacy && lt) { cue.current?.reset(); find = null }
     setOutline(legacy ? lt : null, now, covered, land && find ? find.id : null)
-    cue.current?.update(find, find && (find.show ? find.show() : refs.current[find.id]), range, land, T.night, now, dt,G.s.settings.reduceMotion)
+    cue.current?.update(find, find && (find.show ? find.show() : refs.current[find.id]), range, land, T.night, now, dt, G.s.settings.reduceMotion, !!G.pocketFocus?.item && find?.item === G.pocketFocus.item)
     const ws = refs.current.__wsp, wsp = best && best.kind === 'spot' && best.spot.water && !G.ui.panel && !G.ui.fish ? best.spot : null
     if (ws) { ws.visible = !!wsp; if (wsp) { const p = place(wsp.stand, 0.02, 0); ws.position.copy(wsp.pos); ws.quaternion.copy(p.q)
       ws.children.forEach((c, i) => { if(!i)return; const a = i / (ws.children.length-1) * 6.283 + now * 0.5; c.position.set(Math.cos(a) * 0.16, 0.02 + Math.sin(now * 2 + i) * 0.015, Math.sin(a) * 0.16); c.scale.setScalar(0.014 + 0.006 * Math.sin(now * 3 + i)) }) } }

@@ -2,6 +2,8 @@
 import React from 'react'
 import { savedKeys, toggleBookmark, track } from '../bag/bookmarks.js'
 import { goalPage, targetPage, trackedPlan } from '../bag/tracking.js'
+import { GuidanceControl } from './GuidanceControl.jsx'
+import { focusFor, nextHint, stepText } from '../bag/focus.js'
 import { Art, Mark, Title, Tool } from './parts.jsx'
 
 function OpenRow({ to, go, children }) {
@@ -9,8 +11,10 @@ function OpenRow({ to, go, children }) {
     : <div className="pp-goal-row">{children}</div>
 }
 
-function Active({ plan, s, go, update }) {
-  const { type, icon, hidden, title, rows, step } = plan
+function Active({ plan, s, go, update, close, guidanceEnv }) {
+  const { type, icon, hidden, title, rows } = plan
+  const hint = nextHint(s, plan, guidanceEnv)
+  const step = stepText(plan.step, hint)
   const to = goalPage(s, plan)
   return <section className="pp-active-goal" aria-label="Tracking">
     <div className="pp-goal-head">
@@ -30,6 +34,10 @@ function Active({ plan, s, go, update }) {
     <div className="pp-goal-actions">
       <button onClick={() => go({ sec: 'satchel', filter: 'Goal' })}><Art id="satchel"/>In bag</button>
       <button onClick={() => { s.satchel.hideTracked = !s.satchel.hideTracked; update() }}>{s.satchel.hideTracked ? 'Show tracker' : 'Hide tracker'}</button>
+      {focusFor(s, plan, guidanceEnv, hint) && <button onClick={() => {
+        close()
+        window.dispatchEvent(new Event('tp:focus-map'))
+      }}>Open map</button>}
       <button onClick={() => { track(s, ''); update() }}>Stop tracking</button>
     </div>
   </section>
@@ -41,6 +49,7 @@ export function Bookmarks(ctx) {
   return <div className="pk-scroll pp-bookmarks">
     <Title>Bookmarks</Title>
     {active && <Active {...ctx} plan={active}/>}
+    <GuidanceControl s={s} update={update}/>
     {!!others.length && <p>{active ? 'Switch goal' : 'Choose one to track'}</p>}
     {others.map(plan => <div key={plan.key} className="pp-goal-head">
       <button className="pp-goal-row" aria-label={'Track ' + plan.title + ' ' + plan.type} onClick={() => {
@@ -48,7 +57,7 @@ export function Bookmarks(ctx) {
         ctx.root.current.querySelector('.pp-bookmarks').scrollTop = 0
         update()
       }}>
-        <Art id={plan.icon} hidden={plan.hidden}/><span><b>{plan.title}</b><small>{plan.type === 'recipe' ? 'Recipe' : 'Item'} · {plan.step.place}</small></span>
+        <Art id={plan.icon} hidden={plan.hidden}/><span><b>{plan.title}</b><small>{plan.type === 'recipe' ? 'Recipe' : 'Item'} · {stepText(plan.step, nextHint(s, plan, ctx.guidanceEnv)).place}</small></span>
         <Mark k="pin"/>
       </button>
       <Tool k="bookmark" label={'Remove bookmark for ' + plan.title} aria-pressed="true" onClick={() => { toggleBookmark(s, plan.key); update() }}/>

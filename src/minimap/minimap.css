@@ -35,3 +35,17 @@ html .mm-wrap.mm-big.mm-big .mm-btn{right:6px;top:6px;width:44px;height:44px;fon
 html.tp-touch .pn>b{font-size:14px;-webkit-text-stroke-width:3px}
 html:has(.tpx-veil,.tp-veil) .pn,html.tp-photo .pn{display:none}
 @media (prefers-reduced-motion:reduce){.pn-you svg,.mm-veil,.mm-wrap.mm-big{animation:none}}
+
+/* The optional corner map and the quest normally use the same phone corner.
+   Leave the quest under the clock and reserve space opposite while the map is open. */
+html.tp-touch:has(.g-guidance :is(.g-quest,.g-bookmark)) .mm-touch:not(.mm-big) {
+  left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 78px)
+}
+html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance :is(.g-quest,.g-bookmark) {
+  max-width:min(300px,calc(100vw - 132px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))
+}
+@media (max-height:520px) and (min-width:545px){
+  html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance:has(.g-bookmark) :is(.g-quest,.g-bookmark){
+    max-width:min(284px,calc((100vw - 140px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))
+  }
+}

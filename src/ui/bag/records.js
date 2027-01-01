@@ -1,4 +1,4 @@
-export const newRecords = () => ({ first: {}, last: {}, seq: 0, favourites: [], tracked: '', bookmarks: [], hideTracked: false, notes: {} })
+export const newRecords = () => ({ first: {}, last: {}, seq: 0, favourites: [], tracked: '', bookmarks: [], hideTracked: false, guidance: 'gentle', notes: {} })
 // First discoveries stay marked in the Guide until opened during this session.
 const unread = new WeakMap()
 export const newFind = (s, id) => unread.get(s)?.has(id) || false

@@ -67,7 +67,7 @@ export function createFindCue() {
     active = group
   }
   return {
-    update(sp, group, distance, prompt, night, now, dt, calm=false) {
+    update(sp, group, distance, prompt, night, now, dt, calm=false, focused=false) {
       if (group !== active) {
         reset()
         if (group) bind(group)
@@ -79,18 +79,18 @@ export function createFindCue() {
       fade += (strength - fade)*ease
       alpha += ((prompt ? 0 : strength) - alpha)*ease
       const peak = still || calm ? .55 : ((1+Math.cos(now*1.35+sp.spin))*.5)**6
-      const light = fade*(1-night*.53)
+      const light = fade*(1-night*(focused ? .35 : .53))
       for (const mesh of changed) {
         const pair = materials.get(mesh.material)
         if (!pair || pair.rim !== mesh.material) continue
         const {original,rim} = pair
         const color = rim.uniforms?.uCol?.value || rim.color
-        color.lerpColors(original.uniforms?.uCol?.value || original.color, ivory, light*.63)
+        color.lerpColors(original.uniforms?.uCol?.value || original.color, ivory, light*(focused ? .86 : .63))
         if (rim.uniforms?.uT) rim.uniforms.uT.value = original.uniforms.uT.value + (rim.userData.rim || .0032)*light
       }
       sprite.visible = alpha > .025
       sprite.position.set(0,top + (high ? .066 : .006),0)
-      sprite.scale.setScalar((high ? .092 : .066)*(.87+.13*peak))
+      sprite.scale.setScalar((high ? .092 : .066)*(.87+.13*peak)*(focused ? 1.32 : 1))
       sprite.material.opacity = alpha*(.71+.29*peak)*(1-night*.32)
     },
     reset,

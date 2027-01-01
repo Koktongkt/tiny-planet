@@ -6,7 +6,7 @@ import { personal } from '../home/personal.js'
 // To change the format: bump SAVE_VERSION, add one step to MIGRATIONS (from = old version), and extend fresh().
 import { newRecords } from '../ui/bag/records.js'
 import { tidy } from '../stories/tidy.js'
-export const SAVE_VERSION = 14
+export const SAVE_VERSION = 15
 export const TAU = Math.PI * 2
 // clock phase (rot.a) the game starts at: 0 = noon, so 0.4 is early afternoon
 import { START_PHASE } from '../time/presets.js'
@@ -69,6 +69,8 @@ export const MIGRATIONS = [
     const book = isObj(s.satchel) ? s.satchel : newRecords()
     return { ...s, satchel: { ...book, bookmarks: book.tracked ? [book.tracked] : [], hideTracked: false } }
   } },
+  // v15: gentle clues by default. Only an explicit choice can mark the map.
+  { from: 14, up: s => ({ ...s, satchel: { ...(isObj(s.satchel) ? s.satchel : newRecords()), guidance: 'gentle' } }) },
 ]
 
 const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x)
@@ -127,6 +129,7 @@ export function normalize(s) {
   if (!bookmark(book.tracked)) book.tracked = ''
   book.bookmarks = Array.isArray(book.bookmarks) ? [...new Set(book.bookmarks.filter(bookmark))] : []
   book.hideTracked = !!book.tracked && book.hideTracked === true
+  if (!['natural', 'gentle', 'focus'].includes(book.guidance)) book.guidance = 'gentle'
   if (!isObj(o.hints)) o.hints = {}
   o.stories = tidy(o.stories)
   o.settings = { ...b.settings, ...(isObj(o.settings) ? o.settings : {}) }

@@ -7,7 +7,7 @@ import { book, fieldGuide } from '../../src/ui/bag/inventory.js'
 const reload = s => migrate(JSON.parse(JSON.stringify(s)))
 
 test('v14 keeps the old bench selection and the selected quest independently', () => {
-  assert.equal(SAVE_VERSION, 14)
+  assert.equal(SAVE_VERSION, 15)
   const s = migrate({ v: 13, satchel: { tracked: 'live-soup', favourites: ['apple'] }, errands: { track: 'board', list: [], log: [] } })
   assert.ok(isTracking(s, 'soup'))
   assert.ok(isSaved(s, 'soup'))
@@ -54,4 +54,16 @@ test('discard malformed bookmarks, preserve valid ones and never select a retire
   assert.equal(s.satchel.hideTracked, false)
   assert.deepEqual(savedKeys(s), ['soup', 'item:wood'])
   assert.deepEqual(migrate({ v: 13, satchel: null }).satchel, fresh().satchel)
+})
+
+test('v15 keeps selected bookmarks and gives guidance only at the requested level', () => {
+  const old = migrate({ v: 14, satchel: { bookmarks: ['item:apple'], tracked: 'item:apple' } })
+  assert.deepEqual(savedKeys(old), ['item:apple'])
+  assert.equal(old.satchel.guidance, 'gentle')
+  for (const mode of ['natural', 'gentle', 'focus']) {
+    old.satchel.guidance = mode
+    assert.equal(reload(old).satchel.guidance, mode)
+  }
+  old.satchel.guidance = 'bogus'
+  assert.equal(reload(old).satchel.guidance, 'gentle')
 })

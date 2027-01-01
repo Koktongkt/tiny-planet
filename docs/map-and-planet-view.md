@@ -21,6 +21,13 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 - The ground is shaded at 440 px at most and only when she moves; marks and names are drawn at full resolution on top.
 - The map is a plain 2D canvas in a lazy chunk. It adds nothing to WebGL draw calls or the startup chunk.
 
+### Optional bookmark guidance
+
+In Focus mode, [pocketArea.js](../src/minimap/pocketArea.js) washes one area behind the existing marks.
+A region behind the globe gets a short rim arc. Use the place centre or its existing layout module.
+No individual plant positions, new map timer, texture or 3D draws are needed. The small map moves to the
+opposite phone corner when the quest or bookmark needs space under the clock.
+
 ## Planet view
 
 - `orbitGeometry` ([orbitDetail.js](../src/world/orbitDetail.js)) merges nearby vertices of large meshes. It must skip vertices with a zero

@@ -14,7 +14,7 @@ import {
 import { createBike } from '../../src/art/bike/mesh.js'
 
 test('save is v6; a v4 save gains full energy and keeps Stage C progress', () => {
-  assert.equal(SAVE_VERSION, 14)
+  assert.equal(SAVE_VERSION, 15)
   assert.equal(fresh().energy, 100)
   const v4 = {
     v: 4, day: 2, inv: { wood: 3, fish: 1 }, tools: { rod: true }, crafted: 2,

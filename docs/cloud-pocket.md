@@ -53,7 +53,7 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
   only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search, sorting, favourites and
   Settings are in the toolbar or behind the … button. The search button is always on the top row.
 - **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who
-  loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing use the wider layout.
+  loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing work on phones too.
 - **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan
   can be made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads
   to the missing thing.
@@ -84,6 +84,18 @@ action buttons, clock and quest selection to their existing owners.
   shortages. Keep its bookmark distinct from a favourite star or new discovery.
 - Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
   and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
+
+### Guide and discovery · Milestone D
+
+The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
+selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
+matters. Focus also lights a single area on the [map](map-and-planet-view.md) and strengthens the nearby
+glint for a matching find. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+
+[Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
+[collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will
+regrow should tell her when to try again. Never mark a discovery, simulate a catch or reserve supplies
+while reading the Guide. Check [clues](../tests/unit/guidance.test.mjs) and [regions](../tests/unit/pocket-area.test.mjs).
 
 ### How much fits on a phone
 

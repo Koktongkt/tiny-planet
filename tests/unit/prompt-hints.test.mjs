@@ -24,7 +24,7 @@ test('comes back after a day away from that item', () => {
   assert.equal(chipShows(h, 'berries', 3, 0), true)
 })
 test('save v7 carries hints', () => {
-  assert.equal(SAVE_VERSION, 14)
+  assert.equal(SAVE_VERSION, 15)
   const s = migrate({ v: 6, day: 1, inv: {}, clock: { a: 7 } })
   assert.equal(s.v, SAVE_VERSION); assert.deepEqual(s.hints, {})
   assert.deepEqual(migrate({ v: 7, hints: 5 }).hints, {})

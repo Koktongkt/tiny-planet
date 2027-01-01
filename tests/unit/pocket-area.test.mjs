@@ -1,0 +1,52 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fresh } from '../../src/save/schema.js'
+import { areaCentre, paintArea } from '../../src/minimap/pocketArea.js'
+import { fieldGuide } from '../../src/ui/bag/inventory.js'
+import { trackedPlan } from '../../src/ui/bag/tracking.js'
+import { focusFor, nextHint, stepText } from '../../src/ui/bag/focus.js'
+import { clue } from '../../src/ui/bag/guidance.js'
+
+test('every clue maps to a world area without exposing a collectible location', () => {
+  const s = fresh(), home = areaCentre('village')
+  for (const id of fieldGuide) {
+    const hint = clue(s, id)
+    const n = areaCentre(hint.area, home)
+    assert.ok(n && Math.abs(n.length() - 1) < .001, id)
+    assert.ok(!hint.n && !hint.pos, id)
+  }
+})
+
+test('only Focus adds a region, and it follows the next useful step', () => {
+  const s = fresh(), pie = () => trackedPlan(s, 'apple_pie')
+  s.inv = { apple: 2, honey: 1, flour: 1, wheat: 1 }
+  assert.equal(focusFor(s, pie()), null)
+  s.satchel.guidance = 'natural'
+  assert.equal(focusFor(s, pie()), null)
+  assert.doesNotMatch(stepText(pie().step, nextHint(s, pie())).place, /apple/i)
+  s.satchel.guidance = 'focus'
+  assert.deepEqual(focusFor(s, pie()), { area: 'orchard', item: 'apple' })
+  s.inv.apple++
+  assert.deepEqual(focusFor(s, pie()), { area: 'meadow', item: 'wheat' })
+  s.inv.wheat++
+  assert.deepEqual(focusFor(s, pie()), { area: 'meadow', item: null })
+  s.personal.drawer.flour = 1
+  assert.equal(focusFor(s, pie()).area, 'garden')
+  s.inv.flour++
+  assert.equal(focusFor(s, pie()).area, 'garden')
+  assert.equal(focusFor(s, trackedPlan(s,'item:apple')), null)
+  s.satchel.hideTracked = true
+  assert.equal(focusFor(s, pie()), null)
+})
+
+test('focus wash is confined to the globe, including locations behind the horizon', () => {
+  const arcs = []
+  const noop = () => {}
+  const ctx = { save: noop, restore: noop, beginPath: noop, translate: noop, stroke: noop, fill: noop, arc: (...a) => arcs.push(a) }
+  paintArea(ctx, 48, [.4, .4, .82])
+  paintArea(ctx, 48, [.9, .05, -.4])
+  assert.equal(arcs.length, 2)
+  assert.equal(arcs[0][4], Math.PI * 2)
+  assert.ok(arcs[1][4] - arcs[1][3] < .5)
+  for (const [x,y,r] of arcs) assert.ok(Math.hypot(x,y) + r <= 48)
+})

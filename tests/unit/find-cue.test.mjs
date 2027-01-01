@@ -24,6 +24,15 @@ test('a single depth-tested glint fades at prompts and restores shared materials
     const update = (obj,night=0,prompt=false) => cue.update(sp,obj,.55,prompt,night,1,1)
     update(a)
     const sprite = a.children[1], day = sprite.material.opacity
+    const originalWidth = sprite.scale.x
+    const inkColor = mesh.material.uniforms?.uCol?.value || mesh.material.color
+    const normal = inkColor.clone()
+    cue.update(sp,a,.55,false,0,1,1,true,true)
+    assert.ok(sprite.scale.x > originalWidth)
+    assert.ok(inkColor.r > normal.r)
+    assert.equal(a.children.length, 2)
+    update(a)
+    assert.equal(sprite.scale.x, originalWidth)
     assert.equal(sprite.material.depthTest,true)
     assert.equal(b.children[0].material,ink)
     assert.notEqual(mesh.material,ink)

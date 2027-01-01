@@ -164,7 +164,7 @@ test('a perfect dish restores about +25% and keeps the food buff', () => {
 })
 
 test('v5 saves become v6 with auto-cook off and no lost progress', () => {
-  assert.equal(SAVE_VERSION, 14)
+  assert.equal(SAVE_VERSION, 15)
   assert.equal(fresh().v, SAVE_VERSION)
   assert.equal(fresh().settings.autoCook, false)
   assert.equal(fresh().energy, 100)

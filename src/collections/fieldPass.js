@@ -48,6 +48,9 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,touch})
  }
  const rows=[...records],forage=rows.filter(([sp])=>sp.forage!==undefined)
  let soakedDay=-1
+ // The Guide reads the same usable beds and daily rain latch, even when the
+ // player is too far away for their models to be visible.
+ L.fieldConditions={spots:rows.filter(([,r])=>r.bed).map(([sp])=>sp),get soaked(){return soakedDay===G.s.day}}
  const pass={review,
   poseFor: id => fields[id]?.pose,
   records,get book(){return G.fieldBook},seasonOverride, before:false, view:null,
@@ -200,6 +203,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,touch})
    removeWorkshop()
    removeCatch()
    delete G.fieldHarvest
+   delete L.fieldConditions
    L.spots.splice(L.spots.length-extras.length,extras.length)
    for(const id of registered){delete ITEMS[id];DRAWER_ITEMS.delete(id)}
    for(const [sp,r] of records)bank.release(sp.item,r)

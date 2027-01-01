@@ -1,0 +1,29 @@
+// Resolve the current area when the HUD changes, outside the map timer and movement loop.
+import { clue, sourceId } from './guidance.js'
+
+const stations = new Map([
+  ['Bench by your home', 'garden'], ['Cottage drawer', 'garden'], ['Cottage stove', 'garden'],
+  ['Meadow mill table', 'meadow'], ['Apiary table', 'beefarm'], ['Lakeside Museum', 'museum']
+])
+
+export function nextHint(s, goal, env) {
+  if (!goal || goal.owned || goal.lesson || goal.step.lesson || goal.ready || stations.has(goal.step.place)) return null
+  return clue(s, goal.step.id, env)
+}
+
+export function stepText(step, hint) {
+  if (!hint) return step
+  const details = [...new Set([hint.action, hint.when, hint.availability].filter(Boolean))]
+  const wait = hint.returnDay != null || hint.depleted
+  return { ...step, place: wait ? hint.availability : hint.place,
+    hint: [wait && hint.place, ...details.filter(t => !wait || t !== hint.availability)].filter(Boolean).join(' · ') || hint.place }
+}
+
+export function focusFor(s, goal, env, hint) {
+  if (!goal || s.satchel.guidance !== 'focus' || s.satchel.hideTracked || goal.owned ||
+      (goal.type === 'item' && goal.ready) || goal.lesson || goal.step.lesson) return null
+  const { id, place } = goal.step
+  if (stations.has(place)) return { area: stations.get(place), item: null }
+  const next = hint === undefined ? nextHint(s, goal, env) : hint
+  return next?.area && !next.depleted ? { area: next.area, item: sourceId(id) } : null
+}

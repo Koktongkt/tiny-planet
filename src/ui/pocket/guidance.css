@@ -1,0 +1,30 @@
+/* A single preference shared by all finds and bookmarks. */
+.pk.pp .pp-guidance{display:grid;justify-items:center;width:100%;gap:5px}
+.pk.pp .pp-guidance .pp-switch{max-width:100%;background:var(--pp-card)}
+.pk.pp .pp-guidance .pp-switch button,.pk.pp .pp-guide-filter .pp-switch button{min-width:44px;min-height:44px;font-size:15px;padding:0 clamp(9px,3vw,18px)}
+.pk.pp .pp-side .pp-guidance .pp-switch button{padding:0 10px}
+.pk.pp .pp-guidance small{font-size:14px;line-height:1.2;color:#405f34;text-align:center;text-wrap:balance}
+.pk.pp .pp-bookmarks>.pp-guidance{margin:6px auto 12px}
+.pk.pp .pp-guide-filter{width:100%;gap:10px;padding:0 12px}
+.pk.pp .pp-guide-filter .pp-title{font-size:19px;flex:0 1 auto;min-width:0}
+.pk.pp .pp-guide-filter .pp-title small{display:block;font-size:14px}
+.pk.pp .pp-guide-lead{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+.pk.pp .pp-guide-lead .pp-hero{width:76px;height:76px;flex:none}
+.pk.pp .pp-guide-lead .pp-hero .pk-art{width:64px}
+.pk.pp .pp-guide-lead .pp-title{flex:0 1 auto;min-width:0;text-align:left;font-size:23px;overflow-wrap:anywhere}
+.pk.pp .pp-side .pp-guide-lead .pp-title{font-size:20px}
+.pk.pp .pp-clue{width:100%;max-width:370px;border-radius:28px;background:var(--pp-card);padding:12px;line-height:1.24;text-wrap:balance}
+.pk.pp .pp-clue>*{display:block}
+.pk.pp .pp-clue b{color:#405f34;font-weight:600;font-size:18px}
+.pk.pp .pp-clue span{margin-top:3px;font-size:16px}
+.pk.pp .pp-clue small{margin-top:5px;color:var(--pk-leaf);font-size:15px}
+.pk.pp .pp-clue [data-wait]{font-weight:600;color:#875022}
+@media(max-width:390px){
+.pk.pp .pp-guide-filter{gap:5px}
+.pk.pp .pp-guide-filter .pp-switch button{font-size:14px;padding:0 8px}
+.pk.pp .pp-guide-filter .pp-title{font-size:16px;overflow-wrap:anywhere}
+}
+@media(min-width:741px) and (max-width:940px) and (min-height:521px){
+.pk.pp .pp-side .pp-guidance .pp-switch button{font-size:14px;padding:0 8px}
+.pk.pp .pp-guide-filter .pp-switch button{padding:0 9px}
+}
