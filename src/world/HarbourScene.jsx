@@ -16,7 +16,7 @@ import {useFrame} from '@react-three/fiber'
 import {R,wind,SEA_W} from '../world.js'
 import {Frame,Cull} from '../zones.jsx'
 import {coastalWood} from './coastalWood.js'
-import {swell,waveHeight,followWave,vesselHeave,hullSpray} from './harbourSwell.js'
+import {swell,waveHeight,followWave,vesselHeave,hullSpray,mooringContacts} from './harbourSwell.js'
 import {fishingBoat,ties,channelMarker,cabinPanes} from './fishingFleet.js'
 import {hangingSign,pennants} from './wharfGoods.js'
 import {at,weatherDuck} from '../stories/things/models.js'
@@ -117,6 +117,7 @@ function CabinLight(){
 function Vessel({at,i,ride}){
  const lines=useRef(),base=useRef(),floats=useRef()
  const spray=useMemo(()=>hullSpray(i===1),[i])
+ const mooring=useMemo(()=>mooringContacts(i===1),[i])
  const wash=useWater(),trail=useTrail(i?.202:.179,.408,3.1,.72)
  const state=useMemo(()=>({basis:new Matrix4(),side:new Vector3(),amount:0}),[])
  const update=useMemo(()=>ties(at,(i?[3,1]:[0,1]).map(j=>coastPosts[j].n),water,R+east.level+.09,i===1),[at,i])
@@ -135,6 +136,7 @@ function Vessel({at,i,ride}){
    g.current.rotation.z+=(boat.yaw||0)*boat.v*.135
    lines.current.visible=i?!ride.fishing:boat.dock.id==='market'&&!boat.stern&&['ashore','boarded'].includes(boat.mode)
    if(lines.current.visible)update(lines.current,g.current)
+   mooring(n,swell,lines.current.visible,G.ui.fish?null:window.__tpAudio?.fx)
    const t=wind.time.value
    if(Math.abs(boat.v)>.01)trail.reverse=boat.v<0
    trail.forward.copy(f).multiplyScalar(trail.reverse?-1:1)

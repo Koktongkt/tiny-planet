@@ -77,6 +77,7 @@ export function MarketCalico(){
       cat.f.copy(down?landing:perch).sub(down?perch:landing).projectOnPlane(cat.n).normalize()
       g.stretch=.45*Math.sin(Math.PI*t)
       if(t===1){
+        if(down||!cat.fled)window.__tpAudio?.fx?.('landing',{source:cat.n,range:1.25,vol:.5})
         cat.mode=down?'out':cat.fled?'perch':'nap'
         if(down)cat.path=pathTo(landing,cat.visit.n)
         else{

@@ -1,3 +1,4 @@
+import {travelDetail} from './travelDetail.js'
 import {spans} from './voyageIndex.js'
 import {nextTake} from './foley.js'
 
@@ -16,7 +17,7 @@ export function voyageMotion(play,wake){
     if(sea?.mode==='launch'&&mode==='boarded')play('dock',.38)
     if(sea?.mode==='ashore'&&mode==='dock')play('dock',.64)
     const speed=row?row.speed*.43:sea?Math.abs(sea.v):0
-    wake(Math.min(1,speed))
+    wake(Math.min(1,speed),!!sea)
     lastRow=row
     driving=drive
     beat=stroke
@@ -24,15 +25,18 @@ export function voyageMotion(play,wake){
   }
 }
 
-export function voyage(ctx,bus){
+export function voyage(ctx,bus,sample,ground){
+  const detail=travelDetail(ctx,bus,sample,ground)
   const live=new Set(),last={}
   let buffer,loop,request,retry=0,until=0,disposed=false
   const motion=voyageMotion(play,wake)
-  function tick(player,enabled,nearWater=false){
+  function tick(player,enabled,nearWater=false,bike,focused=false){
+    if(disposed)return
+    detail.tick(enabled&&!focused?player:null,bike)
     const now=ctx.currentTime
     if(enabled&&(nearWater||player?.rowing||player?.sailing)){
       until=now+18
-      if(!disposed&&!buffer&&!request&&now>=retry){
+      if(!buffer&&!request&&now>=retry){
         const r=request=new AbortController()
         fetch(new URL('./voyage.mp3',import.meta.url),{signal:r.signal})
           .then(res=>{if(!res.ok)throw Error('Boat audio unavailable');return res.arrayBuffer()})
@@ -66,12 +70,12 @@ export function voyage(ctx,bus){
     }else s.start(ctx.currentTime,off,len)
     return voice
   }
-  function wake(speed){
+  function wake(speed,sea){
     const t=ctx.currentTime
     if(speed>.015){
       loop??=play('hull',0)
       loop?.g.gain.setTargetAtTime(.41*speed,t,.15)
-      loop?.s.playbackRate.setTargetAtTime(.76+.34*speed,t,.22)
+      loop?.s.playbackRate.setTargetAtTime((sea?.64:.86)+.32*speed,t,.22)
     }else if(loop){
       loop.g.gain.setTargetAtTime(0,t,.065)
       loop.s.stop(t+.34)
@@ -79,6 +83,7 @@ export function voyage(ctx,bus){
     }
   }
   function silence(){
+    detail.stop()
     release()
     for(const {s,g} of live){s.stop();s.disconnect();g.disconnect()}
     live.clear();loop=null

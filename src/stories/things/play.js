@@ -1,6 +1,7 @@
 // What she does in the children's stories and Aiko's: race to the lamp, say please to a flower, call a beetle, take lids off
 // jars, draw a face on a stone, write as the queen, dance a few steps. The same shape as the deeds in deeds.js, which offers them.
 import { G, emit, toast } from '../../game/store.js'
+import { handContact } from '../../home/contacts.js'
 import { startAct, blip } from '../../act.js'
 import { TALK, talkActor, periodAt } from '../../talk/state.js'
 import { PROFILES } from '../../talk/profiles.js'
@@ -44,7 +45,7 @@ export const DO = {
   away: { verb: 'Watch', name: 'them go', icon: 'look', act(r, at) { if (busy()) return; face(at.at); away(); talkAt(r, { 'cap boy': { n: at.boy, at: at.at } }, { shot: () => ({ ...JARS, back: 1.25, lookUp: .26 }) }) } },
   parcel: { verb: 'Knock', name: 'on Aiko’s door', icon: 'gift', act(r, at) {
     if (busy()) return
-    face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const s of [.42, .66, .9]) later(() => blip('place'), s)
+    face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const ms of [420, 660, 900]) handContact('knock', ms, at.at)
     talkAt(r, { mother: { n: at.at, at: at.n }, 'cap boy': { n: at.boy, at: at.at } }, { after: 1.4, shot: () => DOOR })
   } },
   desk: { verb: 'Write', name: 'as the queen', icon: 'write', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ done: set => complete(r, set), asks: r.step.asks, tell: [r.step.tell] }), .45) } },

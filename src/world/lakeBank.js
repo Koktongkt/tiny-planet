@@ -1,5 +1,5 @@
 import {around} from '../world.js'
-import {lake} from './lakeRide.js'
+import {lake,waterRadius} from './lakeRide.js'
 import {wind} from './wind.js'
 
 const edge=around(lake,.362,4.52)
@@ -73,6 +73,24 @@ export function skipPoint(out,a){
   out.x=-.1-.16*d
   out.y=(i===0?(.216+(pebble.guest?.04:0))*(1-u):0)+4*u*(1-u)*(i===0?.11:i===1?.088:.043)
   return out
+}
+// Compute the three planet-local sources in exactly the frame of the rings.
+// Consume each crossing even if the bank is cold or audio is muted. A slow
+// frame should never release a burst of impacts.
+export function skipContacts(seat){
+  const f=lake.clone().projectOnPlane(seat.n).normalize(),side=seat.n.clone().cross(f)
+  const points=impacts.map(t=>{
+    const p=skipPoint({},t)
+    return seat.n.clone().multiplyScalar(waterRadius).addScaledVector(f,p.z).addScaledVector(side,p.x).normalize()
+  })
+  let start,next
+  return (age,play)=>{
+    if(start!==pebble.start){start=pebble.start;next=0}
+    while(next<impacts.length&&age>=impacts[next]){
+      const i=next++
+      if(age-impacts[i]<.16)play?.('skip',{source:points[i],range:3.4,vol:(pebble.guest?.76:1)*(1-.21*i),rate:.93+.11*i})
+    }
+  }
 }
 function toss(B,w,guest){
   const a=wind.time.value-pebble.start

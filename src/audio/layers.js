@@ -17,11 +17,11 @@ export function setLayer(k, value) {
 }
 
 export function effectLayer(name) {
-  if (name === 'ember') return 'ambience'
+  if (name === 'ember' || name === 'paddle') return 'ambience'
   if (name.startsWith('step_')) return 'footsteps'
-  if (name === 'bark' || name === 'meow') return 'animals'
+  if (['bark','meow','paws','landing','fur','branch_flex','leaf_rustle'].includes(name)) return 'animals'
   if (name === 'talk' || name.startsWith('hmm')) return 'villagers'
-  if (/^(ui_|photo_|tut$|coin|shutter$)/.test(name)) return 'interface'
+  if (/^(ui_|photo_|tut$|coin|shutter$|slip$|gift$|quest$|donate$|spark$|relic$|cook_perfect$)/.test(name)) return 'interface'
   return 'sfx'
 }
 

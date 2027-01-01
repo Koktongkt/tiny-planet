@@ -55,10 +55,12 @@ export function fieldLoop(ctx, output, url, level, load = async signal => {
       if (request === r) request = null
     }
   }
-  function update(value, pan = 0, rate = 1) {
+  // Brief rests mute a still-nearby source without repeatedly fetching it.
+  // Distance, mute and weather still release the recording immediately.
+  function update(value, pan = 0, rate = 1, envelope = 1) {
     if (disposed) return
     if (!(value > (active || request ? .006 : .018))) return stop()
-    weight = value
+    weight = value * envelope
     side = pan
     speed = rate
     if (active) move()

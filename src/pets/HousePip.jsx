@@ -1,5 +1,5 @@
 import { idleAttention } from './gaze.js'
-import { leaveGround, drivePip } from './pipMotion.js'
+import { leaveGround, pawContact, drivePip } from './pipMotion.js'
 import {roomActors} from '../physics/actorSpace.js'
 import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -135,6 +135,9 @@ export default function HousePip() {
       } else dog.gz=null
     }
     drivePip(st,angle(dog.yaw-beforeTurn),dt)
+    if (pawContact(st) && d < 1.1 && !HOME.fade) {
+      window.__tpAudio?.fx?.('paws',{vol:.48*(1-d/1.1),pan:.7*Math.tanh(dog.x-hp.x)})
+    }
     for (const other of companions) {
       if (other.y > .04) continue
       const dx = dog.x-other.x, dz = dog.z-other.z, gap = Math.hypot(dx,dz)

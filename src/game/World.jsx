@@ -439,7 +439,7 @@ export function GameWorld() {
     if (!inside && NEAR.size) { const glint = (sp, gap) => { if (gap < range && !anim.current && !G.ui.panel) { range = gap; find = sp } }, ctx = { consider, P, pp: _pp, night, dt, glint }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
     if (!OLD_WORLD && !inside) for(const {n,bucket,id,pos:wellPos} of wells){
       const distance = _pp.distanceTo(wellPos)
-      const lifted=advanceBucket(bucket,dt)
+      const lifted=advanceBucket(bucket,dt,n)
       if(bucket.miller && bucket.phase==='full')pullBucket(bucket)
       if(lifted && bucket.miller)bucket.miller=false
       else if (lifted && distance < .85 && G.s.tools.can) {
@@ -634,7 +634,9 @@ export function PlayerBike({ st }) {
     }
     const b = bike.current; if (!b) return
     const P = GAME.P
-    b.update({ dist: st ? st.dist : P ? P.phase * 2.4 * b.wheelRadius : 0, steer: st ? THREE.MathUtils.clamp((st.turn || 0) * 0.12, -0.45, 0.45) : 0 })
+    const dist = st ? st.dist : P ? P.phase * 2.4 * b.wheelRadius : 0
+    window.__bike.RIDE.distance = dist
+    b.update({ dist, steer: st ? THREE.MathUtils.clamp((st.turn || 0) * 0.12, -0.45, 0.45) : 0 })
     if (st && b.empties.seat && !st.ownAct) { if (st.act !== 'ride_bike') { st.act = 'ride_bike'; st.actW = 0 } st.actW = Math.min(1, st.actW + Math.min(dt, 0.05) * 6) }
   })
   return <group ref={host} visible={false} position={[0, 0, BIKE_Z]} />

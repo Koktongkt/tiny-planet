@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { connectLayers, effectLayer, getLayers, levels, setLayer } from '../../src/audio/layers.js'
-import { DEF } from '../../src/audio/sfx.js'
+import { feedback } from '../../src/audio/sfx.js'
 
 test('old profiles keep full layer levels and corrupt controls cannot amplify the mix', () => {
   assert.deepEqual(levels({ animals: -1, interface: 4, villagers: null, music: 0 }),
@@ -15,7 +15,7 @@ test('dialogue, pets, foot contacts and UI avoid the music path', () => {
   for (const [name, expected] of Object.entries({ bark: 'animals', meow: 'animals', talk: 'villagers',
     hmm2: 'villagers', step_wood: 'footsteps', step_wet: 'footsteps', ui_pop: 'interface', cook: 'sfx' }))
     assert.equal(effectLayer(name), expected)
-  for (const name of Object.keys(DEF)) assert.notEqual(effectLayer(name), 'music')
+  for (const name of Object.keys(feedback)) assert.equal(effectLayer(name), 'interface')
 })
 
 test('indoor and outdoor wildlife follow one slider independently of weather and footsteps', () => {

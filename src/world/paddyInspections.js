@@ -12,6 +12,8 @@ export const BANK_PROFILE=[[.58,.044],[.88,.044],[.984,.044],[1,.052],[1.018,.07
 export const WATER_LIFT=.044
 // Each terrace spills into the one below through a gap in the bank near this farm x.
 export const OUTLET_X=.15
+export const outletBank=(p,sign)=>p.y+sign*p.depth*Math.sqrt(1-((OUTLET_X-p.x)/p.width)**2)
+export const outletPool=p=>outletBank(p,1)-.035
 export function gateOpening(k,r,t){
   const plot=PADDIES[k], hasGate=Math.sin(t)<0 ? k>0 : k<PADDIES.length-1
   return hasGate ? 1-MathUtils.smoothstep(Math.abs(plot.x+plot.width*r*Math.cos(t)-OUTLET_X),.035,.072) : 0

@@ -31,13 +31,14 @@ export function foley(ctx,buses,radius,enabled){
   }
   function silence(){for(const v of live)stop(v)}
   function place(n,range){
-    if(!listener||listener.inside||listener.mode==='orbit'||!enabled()||ctx.state!=='running')return
+    if(!listener||listener.inside||listener.mode==='orbit'||listener.loc==='train'||!enabled()||ctx.state!=='running')return
     const p=spatial(listener.n,n,listener.right,radius,range)
     if(p.gain>.035)return p
   }
   function move(v,p){
     if(v.fadeAt!=null&&ctx.currentTime>=v.fadeAt)return
     const gain=v.level*(v.social?1:scale)*p.gain*(quiet ? .38 : 1)
+    v.audibility=gain
     v.g.gain.setTargetAtTime(gain,ctx.currentTime,.016)
     v.pan?.pan.setTargetAtTime(p.pan,ctx.currentTime,.04)
   }
@@ -62,7 +63,10 @@ export function foley(ctx,buses,radius,enabled){
     if(!p||t<next[key]||t<actors.get(owner)?.[key])return false
     if(live.size>=4){
       if(!social)return false
-      stop(live.values().next().value)
+      let weakest
+      for(const v of live)if(!v.social&&(!weakest||v.audibility<weakest.audibility))weakest=v
+      if(!weakest)return false
+      stop(weakest)
     }
     const spans=cues[bank][id]
     if(!clip&&!spans)return false

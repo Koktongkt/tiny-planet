@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { R } from '../../src/world.js'
 import { daybook, dayPlan, dayRoute, asleep, dayOf, lateNight } from '../../src/npc/daybook.js'
 import { hobbySound, KICK, KICK_AT } from '../../src/animation/hobby.js'
-import { hobbySounds, renderHobby } from '../../src/audio/hobbyClips.js'
+import { recordedHobbies } from '../../src/audio/hobbyClips.js'
 import { entersWater } from '../../src/world/playerWater.js'
 import { crossesMarketFence } from '../../src/world/square.js'
 import { crossesYardFence, inYard } from '../../src/home/fenceWorld.js'
@@ -112,7 +112,7 @@ test('sounds follow the pose clock and are made in code', () => {
   for (let t = 0; t < 8; t += 0.02) { const s = hobbySound({ pose: 'kick', t, u: t / 8 }); if (s && s.join() !== kicks.at(-1)?.s) kicks.push({ s: s.join(), t }) }
   assert.equal(kicks.length, 6); kicks.forEach((k, i) => assert.ok(Math.abs(k.t - KICK_AT - i * KICK) < 0.03))
   assert.equal(hobbySound({ pose: 'paint', t: 1, u: 0, talking: true }), undefined)
-  for (const name of hobbySounds) for (let v = 0; v < 3; v++) { const x = renderHobby(name, v); assert.ok(x.every(Number.isFinite)); assert.ok(Math.max(...x) <= 0.81 && Math.abs(x.at(-1)) < 1e-6) }
+  for (const name of ['hum','bounce']) assert.ok(recordedHobbies[name][1] > 0 && recordedHobbies[name][1] <= .5)
 })
 test('nobody stops in her yard or walks through her fence', () => {
   const nav = (a, b) => [b]

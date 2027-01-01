@@ -40,10 +40,14 @@ export function railAudio(ctx, amb, take, rolling) {
     const nearby = Math.min(1, (mix.train || 0) * (mix.attention ?? 1) * (mix.riding ? 1.6 : 1))
     const night = rail?.night || 0
     pan.move(mix.riding ? 0 : mix.trainPan || 0)
-    tone.frequency.setTargetAtTime(750 + 11250 * Math.sqrt(nearby), t, .24)
+    // The passenger hears the line through the cabin walls. Over the
+    // trestle, the weight of the carriages brings up the lower wheel noise.
+    const bridge = rail?.bridge || 0
+    const high = mix.riding ? 5100 : 11250
+    tone.frequency.setTargetAtTime(750 + high * Math.sqrt(nearby) * (1 - .38 * bridge), t, .24)
     train.gain.setTargetAtTime(.9 * nearby * (1 - .2 * night), t, .7)
     // The recording contains the rail joints. Stop turning it at a platform.
-    wheels.update(nearby > .002 && speed > .04 ? speed : 0, 0, .52 + .48 * speed)
+    wheels.update(nearby > .002 && speed > .04 ? speed * (1 + .16 * bridge) : 0, 0, .52 + .48 * speed)
 
     if (nearby > .02 && rail) {
       const quiet = 1 - .38 * night
@@ -53,10 +57,10 @@ export function railAudio(ctx, amb, take, rolling) {
         if (cue === 'depart') play('whistle', .12 * quiet, .02)
         if (cue === 'chuff' && speed > .04) play('chuff', .1 * quiet * (rail.beat % 4 === 0 ? 1 : .78))
         if (cue === 'open') {
-          play('door_open', .2 * quiet)
+          play('rail_open', .2 * quiet)
           play('bell', .1 * quiet, .08)
         }
-        if (cue === 'close') play('door_close', .2 * quiet)
+        if (cue === 'close') play('rail_close', .2 * quiet)
       }
     } else if (nearby > .02 && !rail && !previous && lastSpeed !== undefined) {
       // The old comparison map only exposes speed. Never treat joining a

@@ -50,7 +50,7 @@ test('the three finds come only from the beaches, with a sound, a motion and a p
   for (const id of sources.beach) { assert.ok(!Object.values(plan).join(' ').split(' ').includes(id), id); assert.equal(info(id).where, 'Sandy coast'); assert.equal(section(id), 'Shoreline'); assert.equal(group(id), 'Foraging'); assert.notEqual(gatherPlan(id).kind, 'pinch') }
   assert.deepEqual(sources.beach.map(id => pickupSound(null, id)), ['grass', 'grass', 'sand']); assert.ok(info('sand_dollar').rare && !info('sea_holly').rare)
 })
-test('every piece she chops off a birch has a sound as it goes into her satchel', () => assert.deepEqual(sources.birch.map(id => pickupSound(null, id)), ['twig', 'mallet', 'pour']))
+test('every piece she chops off a birch has a sound as it goes into her satchel', () => assert.deepEqual(sources.birch.map(id => pickupSound(null, id)), ['twig', 'log', 'pour']))
 test('the six beach recipes can be made from what the shore gives', () => {
   const s = fresh(); s.inv = { clam: 2, onion: 1, water: 1, pinecone: 2, salt: 1 }
   for (const id of ['clam_chowder', 'pine_nuts']) assert.ok(portions(s, menu.get(id)) >= 1, id)

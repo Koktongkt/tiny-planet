@@ -93,3 +93,16 @@ export function sailSpeed(speed, gust, evening, dt) {
   const target = (.47 + .29 * gust) * (1 - .36 * evening)
   return speed + (target - speed) * -Math.expm1(-dt / .46)
 }
+
+// Cloth catches once as the line goes taut. A sustained pull or a gust
+// hovering near its crest must relax before it can sound again.
+export function kiteTension(kite, time, pull, band) {
+  if (!kite.on || kite.L < .7) { kite.taut = undefined; return false }
+  const load = Math.max(pull,band,kite.loop >= 0 ? 1 : 0)
+  if (load < .35 && kite.taut !== undefined) kite.taut = false
+  if (kite.taut || (kite.taut === false && load < .83)) return false
+  kite.taut = true
+  if (time < kite.nextCloth) return false
+  kite.nextCloth = time + 3
+  return true
+}

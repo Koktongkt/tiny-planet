@@ -46,7 +46,12 @@ export function plotPrompt(id) {
     if (pack && sky) o.alt = { verb: 'Plant Sky Seed', icon: 'skyseed', key: 'F', act: () => plantAt(id, 'skyseed') }
     return o
   }
-  if (p.stage === 'withered') return { icon: 'trowel', verb: 'Clear the', name: 'withered plant', act: () => { Gd.clear(p); toast('Cleared. The soil is ready again.', 'leaf'); emit() } }
+  if (p.stage === 'withered') return { icon: 'trowel', verb: 'Clear the', name: 'withered plant', act: () => {
+    if (p.stage !== 'withered') return
+    Gd.clear(p)
+    window.__tpAudio?.fx?.('soil_touch', {source: {x:p.pos[0], y:p.pos[1], z:p.pos[2]}, range: 2.4})
+    toast('Cleared. The soil is ready again.', 'leaf'); emit()
+  } }
   if (p.stage === 'ripe') return { icon: crop(p), verb: 'Harvest', name: nm(crop(p)), act: () => G.gatherAt(crop(p), {x:p.pos[0],y:p.pos[1],z:p.pos[2]}, () => harvestAt(id)) }
   if (!p.watered) return { icon: 'can', verb: 'Water', name: `the ${nm(crop(p))} (${p.stage})`, act: () => waterAt(id) }
   return { icon: crop(p), verb: 'Growing:', name: `${nm(crop(p))} (${p.stage})`, act: () => toast(`Watered today. Come back tomorrow morning.`, 'can') }

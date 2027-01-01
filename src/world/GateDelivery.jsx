@@ -71,7 +71,7 @@ export function GateDelivery(){
           const stand=new Vector3().crossVectors(cart.n,cart.f).multiplyScalar(handleDistance/R).add(cart.n).normalize()
           if(crossesMarketFence(p.n,stand)||entersWater(p.n,stand))return
           p.n.copy(stand);p.fwd.copy(cart.n).projectOnPlane(stand).normalize();p.face.copy(p.fwd)
-          cart.lastHeading.copy(p.fwd);p.target=null;p.cartGrips={L:rig.left,R:rig.right};p.moveTrolley=push
+          cart.lastHeading.copy(p.fwd);p.target=null;p.cartGrips={L:rig.left,R:rig.right,get spin(){return cart.spin}};p.moveTrolley=push
         }},moving?0:distance,.40)
     }
     HOME.near.push(offer)

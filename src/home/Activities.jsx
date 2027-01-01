@@ -5,6 +5,7 @@
 // pet corner; Pip's bowl is outside by the porch, in Dog.jsx). The furniture itself is in interior.jsx; this chunk
 // adds the plants, the bowls and everything that moves (teapot, cup, book, quilt, bath water, particles).
 // Lazy chunk: mounted inside the room group (room-local coordinates, scaled by ROOM.S).
+import { handContact, furnitureContact } from './contacts.js'
 import { Hearth } from './Hearth.jsx'
 import { breeze, curtainPoint, curtainPull, lampPress, logLift, logPush, turnToFire } from './household.js'
 import { afterSleep, quiltState } from '../props/items/quilt.js'
@@ -27,7 +28,7 @@ import { GLOW, MAT, RAMP } from '../props/kit.js'
 import { books } from './personal.js'
 import { G, setPanel, emit, toast, newDay, save } from '../game/store.js'
 import { haveFor, RECIPES, ITEMS, playFood, finishDish } from '../game/craft.js'
-import { startAct, POSES, ACT } from '../act.js'
+import { blip, startAct, POSES, ACT } from '../act.js'
 import { CAT } from '../pets/catState.js'
 import HousePip from '../pets/HousePip.jsx'
 
@@ -258,7 +259,7 @@ const A = { doing: null, dish: 0, watered: () => (G.s.watered = G.s.watered || {
 function placeAt(x, z, yaw) { Object.assign(HOME.hp, { x, z, yaw, target: null }) }
 function pose(o) { HOME.pose = { k: 0, goal: 1, rate: 6, y: 0, tilt: 0, ...o } }
 const unpose = () => { if (HOME.pose) HOME.pose.goal = 0 }
-async function begin(kind, dur, sound) { if (HOME.busy || A.doing) return false; HOME.busy = true; A.doing = kind; A.t0 = performance.now(); startAct(kind, { dur, lock: dur, sound }); return true }
+async function begin(kind, dur) { if (HOME.busy || A.doing) return false; HOME.busy = true; A.doing = kind; A.t0 = performance.now(); startAct(kind, { dur, lock: dur, sound: false }); return true }
 function end() { unpose(); HOME.busy = false; A.doing = null }
 const morningA = (a) => { const P2 = Math.PI * 2; let k = Math.ceil((a + 1.2 + 0.4) / P2); return k * P2 - 1.2 }
 function skipTime(toMorning) { const rot = window.__rot; if (!rot) return; const a0 = rot.a, a1 = toMorning ? morningA(a0) : a0 + 2 / 24 * Math.PI * 2; rot.a = a1; T.h += (a1 - a0) / (Math.PI * 2) * 24; newDay(Math.max(0, Math.floor((a1 + Math.PI / 2) / (Math.PI * 2)))) }
@@ -285,7 +286,9 @@ async function furniture(kind, anchor, stand, options, middle) {
   A.doing = kind
   if (options.cut) await fadeTo(1, 420)
   placeAt(stand[0], stand[1], options.standYaw ?? anchor.yaw)
-  startAct(kind, { dur: Infinity, ease: kind === 'bath' ? .001 : .32 })
+  // The prop, rather than the camera cut, owns each contact.
+  startAct(kind, { dur: Infinity, ease: kind === 'bath' ? .001 : .32, sound: false })
+  if (kind === 'read' && !options.free) handContact('page', 910)
   const p = HOME.pose = furniturePose(kind, anchor, ACT.t0 / 1000, options)
   p.sample = sampleFurniture
   sampleFurniture(p, p.start)
@@ -405,7 +408,8 @@ function pourAt({ x, y, z, soil, r, stand, cam }) {
   return [x + near[0] * a + front[0] * b, y + soil, z + near[1] * a + front[1] * b]
 }
 async function water(pl) {
-  if (!await begin('water', 3.4, 'water')) return
+  if (!await begin('water', 3.4)) return
+  handContact('water', 690)
   const [x, z] = pl.stand, yaw = faceTo(pl.stand, pl.x, pl.z)
   placeAt(x, z, yaw)
   const raised = pl.y > .1
@@ -431,6 +435,7 @@ async function water(pl) {
 async function feedCat() {
   if (CAT.bowl > 0) { toast(`${CAT.name}'s bowl is still full.`, 'fish', 2000); return }
   if (!await begin('feed', 1.3)) return
+  handContact('feed', 430)
   const [fx0, fz0] = FEED_STAND; placeAt(fx0, fz0, Math.atan2(BOWL.x - fx0, BOWL.z - fz0)); pose({ x: fx0, z: fz0, yaw: Math.atan2(BOWL.x - fx0, BOWL.z - fz0), rate: 8 })
   setTimeout(() => { CAT.bowl = 1; FX && FX.spark.emit(BOWL.x, 0.08, BOWL.z, 5, { spread: 0.06, up: 0.2, size: 0.035, life: 0.8 }) }, 700)
   toast(`You fill ${CAT.name}'s bowl. She trots over, tail up.`, 'fish', 2600)
@@ -573,7 +578,8 @@ const CURT = { stand: firstFreeOr([local(LAYOUT.counter, -0.12, 0.36), local(LAY
 CURT.face = LAYOUT.counter.yaw + Math.PI
 const WOOD = LAYOUT.firewood, STOVE_STAND = firstFreeOr([local(STOVE, .226, .245), local(STOVE, .20, .29), along(WOOD, .34)])
 async function lampSwitch(which) {
-  if (!await begin('lamp', 1.15, 'pick')) return
+  if (!await begin('lamp', 1.15)) return
+  handContact('lamp_click', 420)
   A.which = which
   const l = LAMPS[which]; placeAt(l.stand[0], l.stand[1], l.face)
   pose({ x: l.button[0], z: l.button[1], yaw: l.face, cam: false, rate: 9 })
@@ -581,7 +587,8 @@ async function lampSwitch(which) {
   await wait(1150); end()
 }
 async function curtains() {
-  if (!await begin('curtain', 1.5, 'place')) return
+  if (!await begin('curtain', 1.5)) return
+  handContact('curtain', 355)
   A.opening = !H().curtains
   placeAt(CURT.stand[0], CURT.stand[1], CURT.face)
   setTimeout(() => { const h = H(); h.curtains = A.opening; save(); emit(); toast(h.curtains ? 'Sunlight spills back across the floor.' : 'The room goes soft and dim behind the curtains.', h.curtains ? 'sun' : 'moon', 2200) }, 450)
@@ -598,7 +605,8 @@ function approachStove(stack = false) {
 async function stoveLog(stack = false) {
   const {x,z} = HOME.hp
   if (Math.hypot(x-STOVE_STAND[0],z-STOVE_STAND[1]) > .08) return
-  if (!await begin(stack ? 'pick' : 'log', stack ? 1.4 : 3, 'pick')) return
+  if (!await begin(stack ? 'pick' : 'log', stack ? 1.4 : 3)) return
+  handContact('fire_log', stack ? 910 : 2320)
   HOME.hp.yaw = faceTo([x,z], WOOD.x, WOOD.z)
   pose({ x, z, yaw: HOME.hp.yaw, cam: false, rate: 12 })
   if (stack) {
@@ -630,6 +638,7 @@ async function pickUpBall() {
   hp.yaw = Math.atan2(b.x - hp.x, b.z - hp.z)
   await wait(340)
   if (HOME.inside && ballAtRest(b) && Math.hypot(b.x - hp.x, b.z - hp.z) <= 0.23) {
+    blip('yarn')
     Object.assign(b, { held: true, vx: 0, vz: 0, hx: hp.x, hy: 0.17, hz: hp.z })
   }
   await wait(460); end()
@@ -641,7 +650,7 @@ function tossBall() {
   const x = hp.x + Math.sin(hp.yaw) * 0.12, z = hp.z + Math.cos(hp.yaw) * 0.12
   const clear = freeAt(x, z, 0.03)
   Object.assign(b, { held: false, x: clear ? x : hp.x, z: clear ? z : hp.z, vx, vz })
-  startAct('toss', { dur: 0.48, lock: 0, sound: 'pick' })
+  startAct('toss', { dur: 0.48, lock: 0, sound: 'yarn' })
   if (CAT.state !== 'eat') Object.assign(CAT, { state: 'chase', t: 0, dur: 12, target: null, sub: 0, forced: false, hits: 0 })
 }
 // the baked lamp props in the room: per-instance materials so a switch never rebakes or recompiles
@@ -781,6 +790,7 @@ function Dynamic() {
     if (ps && !ps.kind) { ps.k += ((ps.goal) - ps.k) * Math.min(1, dt * ps.rate); if (ps.goal === 0 && ps.k < 0.01) HOME.pose = null }
     const scale = size.height * gl.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); for (const k in fx) fx[k].tick(dt, scale)
     stepThings(dt)
+    if (!HOME.fade && !HOME.alt && ACT.kind === ps?.kind) furnitureContact(ps, blip)
     // part C: the ball in her right hand, the log in both hands (and on its way into the firebox)
     { const o = HOME.playerObj, b = CAT.ball; if (b.held && o) {
         if (hands.current.owner !== o) hands.current = { owner: o }

@@ -81,7 +81,7 @@ KT asked for the rest of the first ideas on 29 December 2026. While a small fish
 
 ## Sound
 
-[fishing.js](../src/audio/fishing.js) follows the water and handle animations. A plunge or breach uses a `splash` take from `fauna.mp3`. A tail slap uses `wet` from `contacts.mp3`. Each impact plays one recording and stays quiet if it is unavailable. Small droplets, the reel and running line remain procedural.
+[fishing.js](../src/audio/fishing.js) follows the water and handle animations. A plunge or breach uses a `splash` take from `fauna.mp3`. A tail slap uses `wet` from `contacts.mp3`. Each impact plays one recording and stays quiet if it is unavailable. Droplets, reel and running line use recorded slices of detail.mp3. Motion loops use the exact start and end of their own slice.
 
 - `waterView.js` calls `hear(name, size, side)` in the frame it draws each splash, including every group of drops landing. A new splash must call it too. Size sets loudness and pitch, side sets left and right.
 - `fishingFlow` in [fishingCue.js](../src/ui/fish/fishingCue.js) gives the reel's speed, the line running out and its rush through the water each frame. The ratchet clicks on `session.clicks`, the same count that turns the drawn handle.

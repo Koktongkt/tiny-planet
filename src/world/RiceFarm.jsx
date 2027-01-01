@@ -1,5 +1,5 @@
 import { paddyCrest, paddyVerge } from './paddyVerge.js'
-import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,OUTLET_X as outletX} from './paddyInspections.js'
+import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,outletBank,outletPool,OUTLET_X as outletX} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
 import {RiceCrop} from './RiceCrop.jsx'
@@ -13,7 +13,7 @@ import { R, height, wind, PADDIES, place, pathDir, BRIDGES } from '../world.js'
 import { trailTexture } from './trailTexture.js'
 import { buildHouse } from '../props/houses/buildHouse.js'
 import { HOUSE_STYLES } from '../props/houses/styles.js'
-import { scarecrowSite, scarecrowFacing, FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre } from './millLayout.js'
+import { scarecrowSite, scarecrowFacing, FARM_TURN_OFF, HUT_TRAIL, nearHutTrail, hubAboveWater, millFrame, millOrigin, wheelCentre, wheelSite, paddleRelease } from './millLayout.js'
 import { WATER_DROP } from './shoreSetting.js'
 import { compose, makeProp, mkOutline } from '../props/kit.js'
 import '../props/items/exterior.js'
@@ -165,8 +165,7 @@ function fields() {
     }
     if(k===0) continue
     const lower=PADDIES[k-1]
-    const shoreY=(p,sign)=>p.y+sign*p.depth*Math.sqrt(1-((outletX-p.x)/p.width)**2)
-    const sourceY=shoreY(plot,-1), lowerBank=shoreY(lower,1), targetY=lowerBank-.035
+    const sourceY=outletBank(plot,-1), lowerBank=outletBank(lower,1), targetY=outletPool(lower)
     outlets.push(place(farmPoint(outletX,targetY),.049))
     // Follow both berms, spilling over the lip and into the receiving pool.
     const rows=[[sourceY+.018,.046,.020],[sourceY,.080,.022],[sourceY-.010,.095,.022],
@@ -395,6 +394,7 @@ function PaddleWater({rotor}) {
     if(!rotor.current || !drops.current || !ripples.current)return
     const angle=rotor.current.rotation.z=(rotor.current.rotation.z+Math.min(dt,.1)*.63)%(Math.PI*2)
     const beat=THREE.MathUtils.euclideanModulo((angle-exitAngle)/bladePitch,1)
+    if (paddleRelease(fx,beat)) window.__tpAudio?.fx?.('paddle',{source:wheelSite,range:1.9,vol:.55,rate:.94+.01*fx.paddle})
     const entryBeat=THREE.MathUtils.euclideanModulo((angle-(2*Math.PI-exitAngle))/bladePitch,1)
     const o=fx.scratch
     for(let i=0;i<8;i++){

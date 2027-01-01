@@ -1,13 +1,14 @@
 import { MathUtils } from 'three'
-import { R, ZONES, zv } from '../world.js'
+import { R, ZONES, zv, PADDIES } from '../world.js'
 import { OLD_WORLD } from '../world/flag.js'
 import { FIELD_RADIUS, fieldDistance } from '../world/meadowRelief.js'
 import { MEADOW_C, MILL, MILL_HOME, millYard } from '../world/meadowLayout.js'
 import { forestPoint } from '../world/forestGround.js'
+import { OUTLET_X, outletPool } from '../world/paddyInspections.js'
 import { farmPoint } from '../world/millLayout.js'
-import { GROVE } from '../world/birchGrove.js'
+import { GROVE, BIRCHES } from '../world/birchGrove.js'
 import { GLADE } from '../world/gladeLayout.js'
-import { ORCHARD } from '../world/orchardLayout.js'
+import { ORCHARD, APPLE_TREES } from '../world/orchardLayout.js'
 import { heathPoint } from '../world/heatherLayout.js'
 import { pt as beeFarmPoint } from '../beefarm/layout.js'
 import { spatial } from './spatial.js'
@@ -21,6 +22,40 @@ export function meadowGrass(n) {
   // Let the sails stand out in the mown yard. Tall stems remain audible beyond it.
   const yard = R * Math.min(n.angleTo(MILL), n.angleTo(MILL_HOME.n))
   return field * (.4 + .6 * MathUtils.smoothstep(yard, .75, 2))
+}
+
+// Each working gate spills into the plot below it. Reuse the stream layer
+// underfoot, never add all the pools together or stack them on the river.
+const pools = OLD_WORLD ? [] : PADDIES.slice(0,-1).map(p => farmPoint(OUTLET_X,outletPool(p)))
+export function spillAt(n, right) {
+  let best = Math.cos(1.15/R), pool
+  for (const p of pools) {
+    const dot = n.dot(p)
+    if (dot > best) { best = dot; pool = p }
+  }
+  if (!pool) return null
+  const { gain, pan } = spatial(n,pool,right,R,1.15)
+  return { gain: .18*gain*gain, pan }
+}
+
+// Blend lawn into the actual tree lines. The existing leaf layer covers the
+// whole canopy, even where several crowns overlap.
+const crowns = [...BIRCHES,...APPLE_TREES]
+const edge = Math.cos(1.65/R), trunk = Math.cos(.45/R)
+export function canopyCover(n) {
+  let nearest = edge
+  for (const tree of crowns) nearest = Math.max(nearest, n.dot(tree.n))
+  return .72 * MathUtils.smoothstep(nearest, edge, trunk)
+}
+
+// Each colony has its own gaps. Time is the vegetation clock, independent
+// of the listener and unchanged by camera cuts.
+export function cricketPhrase(time, i) {
+  const cycle = 6.7 + i % 5 * .71
+  const u = (time + 2.73*i) / cycle
+  const local = (u - Math.floor(u)) * cycle
+  const stop = cycle * (.64 + .12*Math.sin(Math.floor(u)*1.71+i))
+  return MathUtils.smoothstep(local,0,.44) * (1 - MathUtils.smoothstep(local,stop,stop+.62))
 }
 
 // Small colonies in tall grass, on dry paddy banks and in the undergrowth.
@@ -45,7 +80,7 @@ const colonies = OLD_WORLD ? [
 ]
 
 const silent = { insects: 0, insectsPan: 0 }
-export function nightInsects(n, listener, night, rain) {
+export function nightInsects(n, listener, night, rain, time) {
   if (listener.inside || listener.mode === 'orbit' || listener.sailing || listener.rowing ||
       listener.riding || (listener.loc && listener.loc !== 'outdoor')) return silent
   const activity = MathUtils.smoothstep(night, .22, .88) * (1 - MathUtils.smoothstep(rain, 0, .72))
@@ -53,14 +88,17 @@ export function nightInsects(n, listener, night, rain) {
 
   // One voice at the strongest local level. Blend direction as she walks
   // between colonies, so two nearby patches never double the volume or snap sides.
-  let peak = 0, weight = 0, side = 0
-  for (const p of colonies) {
+  let peak = 0, weight = 0, side = 0, singing = 0
+  for (let i=0; i<colonies.length; i++) {
+    const p = colonies[i]
     if (n.dot(p.n) <= p.edge) continue
     const { gain, pan } = spatial(n, p.n, listener.right, R, p.range)
     const level = p.level * MathUtils.smoothstep(gain, 0, .9)
     peak = Math.max(peak, level)
-    weight += level * level
-    side += pan * level * level
+    const voice = time == null ? level : level * cricketPhrase(time,i)
+    singing = Math.max(singing,voice)
+    weight += voice * voice
+    side += pan * voice * voice
   }
-  return weight ? { insects: activity * peak, insectsPan: .65 * side / weight } : silent
+  return peak ? { insects: activity * peak, insectsPan: weight ? .65 * side / weight : 0, phrase: singing/peak } : silent
 }

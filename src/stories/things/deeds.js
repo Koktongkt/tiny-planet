@@ -2,6 +2,7 @@
 // pour the tea. Each uses sounds the game already has. The place offers it like any other prompt, only while a story asks for it.
 import { G, add, emit, toast } from '../../game/store.js'
 import { HOME } from '../../home/state.js'
+import { handContact } from '../../home/contacts.js'
 import { startAct, actLocked, blip } from '../../act.js'
 import { atPlanet, atRoom } from '../../game/prompt/anchors.js'
 import { LAYOUT } from '../../home/interior.jsx'
@@ -54,12 +55,12 @@ const DO = {
   } },
   knock: { verb: 'Knock', name: 'on Ume’s door', icon: 'door', act(r, at) {
     if (busy()) return
-    face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const s of [.42, .66, .9]) later(() => blip('place'), s)
+    face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const ms of [420, 660, 900]) handContact('knock', ms, at.at)
     talkAt(r, { 'old lady': { n: at.at, at: at.n }, 'big sister': { n: SITES.jar.back, at: at.n, act: 'wave' } }, { after: 1.4, shot: () => DOOR })
   } },
   gate: { verb: 'Mend', name: 'the gate', icon: 'wood', act(r) {
     startAct('craft', { sound: 'craft', spark: SITES.gate.pos, sparkCol: 'gold' }); later(() => blip('craft'), .7)
-    later(() => { if (!complete(r)) return; if (HOME.gateOpen) { HOME.gateOpen = false; HOME.gatePassable = false } tell(r.step, 'wood') }, 1.4)
+    later(() => { if (!complete(r)) return; if (HOME.gateOpen) { HOME.gateOpen = false; HOME.gatePassable = false; blip('gate_fixed_close') } tell(r.step, 'wood') }, 1.4)
   } },
   letter: { verb: 'Read', name: 'the letter', icon: 'note', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ done: () => complete(r), letter: r.step.letter, tell: [r.step.tell] }), .45) } },
   answer: { verb: 'Answer', name: 'the letter', icon: 'write', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ done: set => complete(r, set), replies: r.step.replies, tell: [r.step.tell] }), .45) } },
