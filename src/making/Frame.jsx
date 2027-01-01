@@ -1,7 +1,10 @@
 // The Cloud pocket panel (ui/pocket) around the workbench and the cookbook, and the pieces both lists share.
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {newPlan,openPlan} from '../collections/fieldLessons.js'
-import {Art,Find,Mark,Tool} from '../ui/pocket/parts.jsx'
+import {Art,Mark,Tool} from '../ui/pocket/parts.jsx'
+import {NoRecipes,RecipeBrowse} from '../ui/pocket/RecipeBrowse.jsx'
+import {browseRecipes} from './browse.js'
+import {standing} from './ready.js'
 import {TrackControls} from '../ui/pocket/TrackControls.jsx'
 import {isSaved,isTracking} from '../ui/bag/bookmarks.js'
 import {usePocket} from '../ui/pocket/fits.js'
@@ -30,10 +33,37 @@ export function Frame({label,kind='',calm,busy,listing,back,close,visit,list,pag
     </div>
   </div>
 }
-/** the line above both lists: search takes the place of the tabs while it is open */
-export function ListHead({tabs,hint,query,search,ready,only}){
-  return query!=null?<Find hint={hint} value={query} onChange={search}/>:<div className="pp-line">{tabs}
-    <Tool k="search" label="Search" onClick={()=>search('')}/><Tool k="tick" label="Only what is ready" aria-pressed={ready} onClick={()=>only(!ready)}/></div>
+const all={query:null,recipeFilter:'All',category:'All',station:''}
+/** Live in the station itself, so opening a page on a phone doesn't lose the list. */
+export function useStationList(){
+  const [view,set]=useState(all),scroll=useRef(0)
+  function look(patch){scroll.current=0;set({...view,...patch})}
+  return {view,look,scroll,clear:()=>look(all)}
+}
+
+export function StationList({s,browser,tabs,recipes,near,sample,current,choose,select,count,children}){
+  const {view,look,scroll,clear}=browser,pane=useRef(null),previous=useRef(view)
+  const making={standing(id){
+    const status=standing(s,id,near)
+    return sample?{...status,locked:false}:status
+  }}
+  const shelf=view.query!=null?recipes:recipes.filter(r=>(!view.station||r.station===view.station)&&(view.category==='All'||r.category===view.category))
+  const results=browseRecipes(s,shelf,{...view,making})
+  useLayoutEffect(()=>{
+    pane.current.scrollTop=scroll.current
+    // A filter can remove the selected card on a wide screen. Preview the first match
+    // without reading it on the player's behalf or opening a detail page on a phone.
+    if(previous.current!==view&&results.length&&!results.some(x=>x.r.id===current))select(results[0].r.id)
+    previous.current=view
+  },[view])
+  return <>
+    <RecipeBrowse tabs={tabs} query={view.query} recipeFilter={view.recipeFilter} look={look}>{children}</RecipeBrowse>
+    <div className="pk-scroll" ref={pane} onScroll={e=>{scroll.current=e.currentTarget.scrollTop}}>
+      <div className="pp-cards mk-list">{results.map(({r,j})=><Card s={s} key={r.id} id={r.id} name={r.name}
+        note={j.note} ready={j.ready&&j.here} locked={j.locked} on={r.id===current} count={count(r)} choose={()=>choose(r)}/>)}</div>
+      {!results.length&&<NoRecipes clear={clear}/>}
+    </div>
+  </>
 }
 /** choose one station out of many */
 export function StationMenu({stations,value,select}){
@@ -70,4 +100,3 @@ export function Needs({rows,busy}){
   return <div className="pp-needs mk-needs">{rows.map(({key,id,label,have,need,open})=><button key={key} title={label} aria-label={label+', '+have+' of '+need} disabled={!open||busy} onClick={open}
     data-short={have<need||undefined}><span><Art id={id}/></span><b>{have} / {need}</b></button>)}</div>
 }
-export const more=n=>n+' more to find'

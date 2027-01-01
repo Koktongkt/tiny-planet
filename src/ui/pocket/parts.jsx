@@ -56,7 +56,7 @@ export function Switch({ label, items, value, onChange, news }) {
   </div>
 }
 export const Tool = ({ k, label, ...rest }) => <button className="pp-tool" aria-label={label} title={label} {...rest}><Mark k={k}/></button>
-export function Find({ hint, value, onChange }) {
-  return <label className="pp-find"><input type="search" autoFocus placeholder={hint} aria-label="Search" value={value} onChange={e => onChange(e.target.value)}/>
+export function Find({ hint, value, onChange, autoFocus = true }) {
+  return <label className="pp-find"><input type="search" autoFocus={autoFocus} placeholder={hint} aria-label="Search" value={value} onChange={e => onChange(e.target.value)}/>
     <button aria-label="Stop searching" onClick={() => onChange(null)}><Mark k="close"/></button></label>
 }

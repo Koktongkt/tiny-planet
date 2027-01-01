@@ -97,6 +97,20 @@ glint for a matching find. Open the map from Bookmarks in Focus mode. Hiding the
 regrow should tell her when to try again. Never mark a discovery, simulate a catch or reserve supplies
 while reading the Guide. Check [clues](../tests/unit/guidance.test.mjs) and [regions](../tests/unit/pocket-area.test.mjs).
 
+### Recipe browsing · Milestone E
+
+[Recipes, Workshop and Cookbook](../src/ui/pocket/RecipeBrowse.jsx) search names, ingredients, techniques
+and physical stations. Search spans categories in the current menu. Back returns to the list, filter and scroll
+position. Use the [shared rules](../src/making/browse.js) for a single portion or craft.
+
+- **Packed** means she knows the recipe and carries the ingredients. The tick filters to **Ready here**, which
+  also checks access to the actual station.
+- **One left** counts missing ingredient types. Three apples count as one missing type.
+- The bookmark button includes saved and tracked recipes. **To learn** shows locked plans.
+
+Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
+[the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).
+
 ### How much fits on a phone
 
 KT asked for less scrolling, compared three equal steps beside the first build, and chose page by page (25 December
