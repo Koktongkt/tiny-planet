@@ -6,18 +6,36 @@ export function objectBank(ctx, load = async signal => {
   const r = await fetch(new URL('./field/objects.mp3', import.meta.url), { signal })
   if (!r.ok) throw Error('Object sounds unavailable')
   return ctx.decodeAudioData(await r.arrayBuffer())
-}, index = objects) {
-  const controller = new AbortController()
-  let buffer
-  const ready = load(controller.signal).then(b => {
-    if (!controller.signal.aborted) buffer = b
-  }).catch(() => {})
+}, index = objects, preload = true) {
+  let request, buffer, disposed = false, retry = 0, lastUse = 0
+  function release() {
+    request?.abort()
+    request = buffer = null
+  }
+  function tick(wanted) {
+    if (disposed) return
+    if (!wanted) {
+      // Do not thrash the decoder on a short indoor or camera transition.
+      if (ctx.currentTime - lastUse >= 8) release()
+      return
+    }
+    lastUse = ctx.currentTime
+    if (request || buffer || ctx.currentTime < retry) return
+    const r = request = new AbortController()
+    return load(r.signal).then(b => {
+      if (request === r) buffer = b
+    }).catch(() => {
+      if (!r.signal.aborted) retry = ctx.currentTime + 10
+    }).finally(() => { if (request === r) request = null })
+  }
   function take(name) {
     if (!buffer || !Object.hasOwn(index, name)) return
     const [offset, duration] = index[name]
     return { buffer, offset, duration }
   }
-  return { take, ready, dispose() { controller.abort(); buffer = null } }
+  return { take, tick, ready: preload ? tick(true) : undefined, release,
+    get bytes() { return buffer ? buffer.length * buffer.numberOfChannels * 4 : 0 },
+    dispose() { disposed = true; release() } }
 }
 
 // Recording, gain and optional rate. Keep the museum's heavier leaf distinct

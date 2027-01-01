@@ -10,9 +10,10 @@ export function marketCrowd(listener, world, centre, radius, proximity, night, r
   const edge = Math.cos(3.15/radius)
   let workers = 0, people = 0, side = 0, weight = 0
   function count(actor) {
-    const { n, st, stage } = actor
+    const { n, st } = actor
+    const stage = actor.stage ?? st?.stage
     if (!n || !st || actor.ready === false || actor.inMuseum || st.millHidden || st.quayHidden ||
-        st.forestHidden || st.shopClosed || stage === 'rest' || st.act === 'nap') return
+        st.forestHidden || st.shopClosed || stage === 'inside' || stage === 'rest' || st.act === 'nap') return
     if (n.x*centre.x + n.y*centre.y + n.z*centre.z < edge) return
     // A stage may name a future destination while its owner is still on the road.
     if (st.move > .18) return

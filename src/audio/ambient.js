@@ -65,12 +65,12 @@ export function startAudio(opts = {}) {
     const r = await fetch(new URL('./detail.mp3',import.meta.url),{signal})
     if (!r.ok) throw Error('Detail sounds unavailable')
     return ctx.decodeAudioData(await r.arrayBuffer())
-  }, detail)
+  }, detail, false)
   const outdoorsBank = objectBank(ctx, async signal => {
     const r = await fetch(new URL('./outdoor.mp3', import.meta.url),{signal})
     if (!r.ok) throw Error('Outdoor contacts unavailable')
     return ctx.decodeAudioData(await r.arrayBuffer())
-  }, outdoor)
+  }, outdoor, false)
   const objectSound = name => objects.take(name) || details.take(name) || outdoorsBank.take(name)
   const E = buildGraph(ctx, undefined, objectSound), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
   const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
@@ -98,7 +98,9 @@ export function startAudio(opts = {}) {
   const H = hookGame(S)
   const voices=recordedReactions(ctx)
   S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
-  const D = window.__audio = { ctx, E, S, H, ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
+  const D = window.__audio = { ctx, E, S, H,
+    get detailBytes() { return details.bytes + outdoorsBank.bytes },
+    ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // Pet recordings already follow the visible mouths. Never substitute a tone.
   const pip = (kind, o = {}) => {
     const vol = (o.vol ?? 1) * pipNear(getL(), window.__dog)
@@ -135,7 +137,8 @@ export function startAudio(opts = {}) {
     E.master.gain.setTargetAtTime(on ? SET.volume * AMB_LEVEL : 0, ctx.currentTime, tc)
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
     M?.pause(!on || !SET.music)
-    if (!on) { S.local.stop(); E.stop(); bees.stop() }
+    if (!on) { S.local.stop(); E.stop(); bees.stop(); outdoorsBank.release() }
+    if (!on || !SET.sfx) details.release()
     if (!on || !SET.sfx) { S.silence(); S.kinako.silence(); ruins.release() }
     if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.fishing.stop(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
@@ -166,7 +169,11 @@ export function startAudio(opts = {}) {
       const speaking=window.__talk?.open || window.__talk?.desk?.open
       const balance=crowdBalance(Z.market,speaking,window.__fishSt)
       S.foley.tick(L,!!(speaking||window.__fishSt),balance.incidental)
-      const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
+      const listening = !SET.muted && SET.volume > 0 && !document.hidden
+      const outdoors = listening && !L.inside && L.mode !== 'orbit'
+      details.tick(listening && SET.sfx > 0 && L.mode !== 'orbit')
+      // On Sounds zero the carriage latch is still owned by Ambience.
+      outdoorsBank.tick(outdoors && (SET.sfx > 0 || (Z.train > 0 && getLayers().ambience > 0)))
       ruins.tick(Z.region, outdoors && SET.sfx > 0)
       boats.tick(window.__player,outdoors && SET.sfx>0 && L.loc!=='train',Z.lake>.3||Z.harbour>.25,window.__bike?.RIDE,speaking||window.__fishSt)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
@@ -177,9 +184,9 @@ export function startAudio(opts = {}) {
       market.update(outdoors && E.amb.gain.value > 0.001 ? balance.market : 0)
       bees.update(outdoors && L.loc !== 'train' && getLayers().animals > 0
         ? (Z.bees || 0) * (speaking ? .35 : 1) : 0, Z.beePan, .98+.025*Math.sin(now*.82), .91+.09*Math.sin(now*1.3))
-      if (!SET.muted && SET.volume > 0 && !document.hidden) {
+      if (listening) {
         const mix = mixFor(L, Z, balance.bed*focus(speaking, window.__fishSt))
-        S.local.tick(L, h, mix, !SET.muted && SET.volume > 0 && !document.hidden && getLayers().ambience > 0)
+        S.local.tick(L, h, mix, getLayers().ambience > 0)
         E.setMix(mix); D.mix = mix
         try { H.tick(L, Z, now) } catch (e) { D.hookErr = e } }
       if (M && SET.music > 0 && !document.hidden && !SET.muted && SET.volume > 0) { const sc = D.scene = sceneFor(L, Z); sc.focus = focus(speaking, window.__fishSt); M.setScene(sc, now); M.schedule(now + 0.6) }

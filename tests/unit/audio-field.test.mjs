@@ -134,3 +134,33 @@ test('mono detail bank is bounded, guarded and abortable, with no late take', as
   assert.ok(signal.aborted)
   assert.equal(late.take('whirr'),undefined)
 })
+
+test('regional contacts share a request, expire away, and ignore stale decodes on return',async()=>{
+  const pending=[], ctx={currentTime:1}
+  const bank=objectBank(ctx,signal=>new Promise(resolve=>pending.push({signal,resolve})),outdoor,false)
+  const buffer={length:48000,numberOfChannels:1}
+  bank.tick(false)
+  assert.equal(pending.length,0)
+  const first=bank.tick(true)
+  bank.tick(true)
+  assert.equal(pending.length,1)
+  bank.release()
+  assert.ok(pending[0].signal.aborted)
+  const next=bank.tick(true)
+  pending[0].resolve(buffer)
+  await first
+  assert.equal(bank.bytes,0)
+  pending[1].resolve(buffer)
+  await next
+  assert.equal(bank.take('paddle').buffer,buffer)
+  ctx.currentTime+=7
+  bank.tick(false)
+  assert.equal(bank.bytes,192000)
+  ctx.currentTime++
+  bank.tick(false)
+  assert.equal(bank.bytes,0)
+  assert.equal(bank.take('paddle'),undefined)
+  bank.dispose()
+  bank.tick(true)
+  assert.equal(pending.length,2)
+})

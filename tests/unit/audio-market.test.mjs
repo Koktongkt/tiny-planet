@@ -99,3 +99,10 @@ test('conversation takes the quietest incidental slot and yields to direct dialo
   assert.ok(sources.every(s=>s.stopped))
   bank.dispose()
 })
+
+test('neighbour stage data excludes workers inside a building even if their previous gesture persists',()=>{
+  const worker={n:at(.2),st:{act:'sell',stage:'inside',move:0}}
+  assert.equal(live([actor('browse'),worker]).market,0)
+  worker.st.stage='counter'
+  assert.ok(live([actor('browse'),worker]).market>0)
+})

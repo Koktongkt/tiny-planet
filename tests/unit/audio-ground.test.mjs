@@ -57,3 +57,18 @@ test('earth steps use one rotating, disposable slice per contact from the existi
   boots.dispose()
   assert.equal(boots.play('dirt'),false)
 })
+
+test('open roofs follow the market counters, harbour stalls and five live platform shelters',async()=>{
+  const {coverAt}=await import('../../src/audio/shelter.js')
+  const {SLOTS,SQUARE_C}=await import('../../src/world/square.js')
+  const {stalls}=await import('../../src/world/harbourPlan.js')
+  const {halts}=await import('../../src/world/railReview.js')
+  const {railPoint,railBehind,padOffset}=await import('../../src/world/railway.js')
+  assert.equal(coverAt(SQUARE_C),0)
+  assert.equal(coverAt(SLOTS.kiko.n),1)
+  for(const s of stalls)assert.equal(coverAt(s.n),1)
+  for(const {lon,side,access} of halts){
+    const l=railBehind(lon,-side*(access===0?-.31:.162))
+    assert.equal(coverAt(railPoint(l,side*padOffset)),1)
+  }
+})

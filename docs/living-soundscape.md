@@ -193,7 +193,7 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 
 | Phase | Trigger and playback |
 | --- | --- |
-| 35 | Schedule one step per planted foot. Choose grass, stone, wooden floor, bridge, shore sand or track gravel at contact. Add a wet layer outdoors while damp. Use clearance above the walkable surface so a raised deck remains audible. |
+| 35 | Schedule one step per planted foot. Choose grass, stone, wooden floor, bridge, packed earth, shore sand or track gravel at contact. Add a wet layer outdoors while damp. Use clearance above the walkable surface so a raised deck remains audible. |
 | 36 | Match the grip to the gathered material and play the satchel separately at stow. Fireflies stay silent at grip. |
 | 37 | Follow workshop and kitchen actions, including sewing, hammering, chopping and stirring. Cancel pending sounds when leaving the activity. |
 | 38 | Follow handline transitions and reel motion. Quiet fishing keeps captions, uses 32% cue gain and skips reel clicks. [fishing.js](../src/audio/fishing.js) plays each splash in the frame it is drawn, and the reel and line from the handline's own speed ([fishing guide](fishing.md#sound)). |
@@ -201,7 +201,7 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 
 [Physical actions](../src/audio/objects.js) use shared recordings. The 33 slices in `contacts.mp3` cover ground and hand contacts and occupy about 3.7 MiB at 48 kHz. `field/objects.mp3` adds doors, gates, the axle and other short actions. Other sounds borrow from the activity, fauna and village banks. Use a recorded alternate where available. Skip missing contacts without emitting a synthetic blip or playing them late.
 
-[Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays a slower opening at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Skip tutorial sounds during fades and never replay them on arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
+[Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays its own heavy latch at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Tutorial progress is silent, including after arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
 
 ## Milestone J — trains, boats and encounters
 
@@ -224,6 +224,14 @@ Route boat contacts and hull through effects, and gull wings through Animals. Th
 | 45 | Offer a true mono downmix before the output compressor. Gentle mix lowers crowd and environmental levels and reduces peaks with a lower threshold and output trim. Keep captions available while muted. |
 | 46 | Store Mono audio and Gentle mix on the device in tp-audio-output-v1. Both default off. Reset layer levels restores the five independent sliders to full strength and leaves master, music, effects, mute and accessibility untouched. Announce slider values as percentages. |
 | 47 | Fetch the boat bank near the lake or harbour or when aboard. Share the pending load and release it after 18 seconds away. Cancel on mute, departure indoors or disposal. Do not queue missed contacts. This avoids retaining roughly 2.6 MiB of mono PCM at 48 kHz away from water. |
+
+### World sound detail
+
+The shared [detail](../src/audio/detailIndex.js) and [outdoor](../src/audio/outdoorIndex.js) banks are original generated effects edited into short mono contacts. Together they transfer about 269 KiB after unlock and retain about 7.14 MiB decoded at 48 kHz. They replace the procedural hobby and reward cache. The packed-earth variants borrow the existing footstep recordings and retain about 0.24 MiB. All use the existing audio context. No extra loader runs on the title screen.
+
+Keep short transitions warm for eight seconds. Release the outdoor bank after going inside and both banks in sustained orbit. On master mute, hidden page or disposal, drop both immediately. Ignore old requests and missed cues. Check `window.__audio.detailBytes` for these two buffers and `window.__audio.E.fieldBytes` for outdoor loops. These counters do not include all decoded audio or native browser memory.
+
+Test the approach from the open square to the stalls in rain and cross all five station shelters. Check the waterline with the camera facing both directions. Turn away during a slow decode, switch to orbit, board the train and enter the cottage. A shore recording must only continue while that water remains audible. Check the empty market, talking over a working stall, a night meadow in rain, returning from a hidden tab, mono and Gentle output, and independent mutes. Keep changes to the score and villager performances separate from this pass.
 
 ### Coverage through main PR 277
 

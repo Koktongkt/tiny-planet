@@ -101,17 +101,20 @@ test('all the lids come off Sota’s jars, and she draws a face for Goro’s fam
   })
   await go('lids')
   await expect(page.locator('.g-quest')).toContainText('Take the lids off, one at a time.', { timeout: 60_000 })
-  // hers and his take turns, and after her fourth they do the last one together
+  // Four lid pairs. The last pair opens the dialogue asynchronously. A fifth
+  // E can select the first reply before we have checked Sota's opening line.
   const box = page.getByRole('dialog', { name: 'Talking with Sota' })
-  for (let i = 0; i < 24 && !await box.isVisible(); i++) {
-    await waitFrames(page, () => window.__talk.open || window.__sb.G.near?.id === 'story:lids' && !window.__act?.kind, 1800)
-    await page.keyboard.press('e'); await page.waitForTimeout(400)
+  for (let i = 0; i < 4; i++) {
+    await waitFrames(page, () => !window.__talk.open && window.__sb.G.near?.id === 'story:lids' && !window.__act?.kind, 1800)
+    await page.keyboard.press('e')
   }
   await expect(box).toContainText('Mum’s slipper', { timeout: 60_000 })
+  await waitFrames(page, () => !!document.querySelector('.tk-replies:not(.tk-wait)'), 360)
+  await box.getByRole('button', { name: 'Put your hand on the lid with his' }).press('Enter', { timeout: 60_000 })
+  await expect(box).toContainText('On three. You count.', { timeout: 60_000 })
   // his talk is over, and the next one begins by itself: they go
   for (let i = 0; i < 40 && !await box.getByText('It’s really quiet.').first().isVisible(); i++) {
-    const reply = box.locator('.tk-reply').first()
-    if (await reply.isVisible()) await reply.click().catch(() => {}); else await page.keyboard.press('e')
+    await page.keyboard.press('e')
     await page.waitForTimeout(400)
   }
   for (let i = 0; i < 16 && await box.isVisible(); i++) { await page.keyboard.press('e'); await page.waitForTimeout(300) }
