@@ -1,8 +1,7 @@
 import { spatial } from './spatial.js'
 import { banks } from './reactionIndex.js'
 import { hobbySound } from '../animation/hobby.js'
-import { hobbyClips } from './hobbyClips.js'
-import { voices,renderVoice,sampleRate } from './villagerVoices.js'
+import { hobbyClips, recordedHobbies } from './hobbyClips.js'
 
 function present(npc){
   return npc.ready!==false&&npc.obj?.visible!==false&&!npc.w?.talking&&npc.st&&npc.n
@@ -49,8 +48,8 @@ export function expressionFor(st){
   if(st.act==='laugh'||st.life?.fid==='laugh'||st.masaru?.face==='laugh'&&st.masaru.expression>.5)return 'laugh'
   if(st.act==='chat'||st.act==='play'&&st.friend)return st.act==='play'?'happy':'chat'
 }
-export function villageLife(ctx,sounds,recordings,radius){
-  const previous=new WeakMap(),cool=new Map(),clips=hobbyClips(ctx)
+export function villageLife(ctx,sounds,recordings,radius,sample=sounds.sample){
+  const previous=new WeakMap(),cool=new Map(),clips=hobbyClips(ctx,sample)
   let pending,next=0,blocked=false
   function tick(L,w){
     const talk=w.__talk,now=ctx.currentTime
@@ -66,11 +65,12 @@ export function villageLife(ctx,sounds,recordings,radius){
       if(!distance){previous.delete(npc);return}
       const event=contact(st),mark=event?.join(':'),mood=expressionFor(st)
       if(!blocked&&mark&&mark!==old?.mark){
-        const job=jobOf(st),pose=st.hobby?.pose
-        sounds.play(event[0],npc.n,npc,()=>present(npc)&&jobOf(st)===job&&st.hobby?.pose===pose&&!st.service&&!st.company,clips.take(event[0]))
+        const id=event[0],clip=clips.take(id),job=jobOf(st),pose=st.hobby?.pose
+        if(clip||!recordedHobbies[id])
+          sounds.play(id,npc.n,npc,()=>present(npc)&&jobOf(st)===job&&st.hobby?.pose===pose&&!st.service&&!st.company,clip)
       }
       previous.set(npc,{mark,mood})
-      if(blocked||!mood||old?.mood===mood||distance<.22||distance<=best||now<next||now<cool.get(npc.key)||!Object.hasOwn(voices,npc.key))return
+      if(blocked||!mood||old?.mood===mood||distance<.22||distance<=best||now<next||now<cool.get(npc.key)||!Object.hasOwn(banks,npc.key))return
       best=distance
       pending={npc,mood,at:now}
     }
@@ -82,13 +82,8 @@ export function villageLife(ctx,sounds,recordings,radius){
     const {npc,mood,at}=pending,key=npc.key
     const valid=()=>present(npc)&&expressionFor(npc.st)===mood
     if(now-at>.45||!valid()){pending=null;return}
-    let clip=recordings.clip(key,mood)
-    if(!clip&&banks[key])return key
-    if(!clip){
-      const x=renderVoice(key,mood,0),buffer=ctx.createBuffer(1,x.length,sampleRate)
-      buffer.getChannelData(0).set(x)
-      clip={buffer,offset:0,duration:buffer.duration}
-    }
+    const clip=recordings.clip(key,mood)
+    if(!clip)return key
     pending=null
     if(sounds.play('social',npc.n,npc,valid,clip)){
       next=now+1.8;cool.set(key,now+9)

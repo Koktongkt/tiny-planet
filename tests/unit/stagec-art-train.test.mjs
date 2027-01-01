@@ -108,11 +108,13 @@ test('ride overlay copy follows the fare rule (first ride free, then 1 coin)', (
   const src = fs.readFileSync(new URL('../../src/ui/ride/RideOverlay.jsx', import.meta.url), 'utf8')
   for (const k of ['from', 'to', 'progress', 'onAlight', 'Alight', 'parchment.css']) assert.ok(src.includes(k), k)
 })
-test('train audio: engine has the train bus + events, mixFor/zonesAt carry a train term', () => {
+test('train audio: engine uses the recorded railway bus, mixFor/zonesAt carry train timing', () => {
   const eng = fs.readFileSync(new URL('../../src/audio/engine.js', import.meta.url), 'utf8'), amb = fs.readFileSync(new URL('../../src/audio/ambient.js', import.meta.url), 'utf8'), z = fs.readFileSync(new URL('../../src/audio/zones.js', import.meta.url), 'utf8')
-  for (const k of ['const train = G(0)', 'nextClack', "k: 'depart'", "k: 'arrive'", "k: 'brake'", 'TRAIN_FX']) assert.ok(eng.includes(k), k)
+  assert.match(eng, /\brailAudio\(/)
+  assert.doesNotMatch(eng, /nextClack|TRAIN_FX/)
+  assert.match(amb, /rail:\s*Z\.rail/)
   assert.match(amb, /train: \(Z\.riding/); assert.match(amb, /trainSpeed: Z\.trainSpeed/)
-  assert.match(z, /export function trainNear/); assert.match(z, /\.\.\.tr \}/)
+  assert.match(z, /export function trainNear/); assert.match(z, /\.\.\.tr \}/); assert.match(z, /railwayMix\(railTour/)
 })
 test('nothing in the startup graph imports the train art', () => {
   for (const f of ['../../src/main.jsx', '../../src/App.jsx']) { if (!fs.existsSync(new URL(f, import.meta.url))) continue; const s = fs.readFileSync(new URL(f, import.meta.url), 'utf8'); assert.ok(!/from ['"][^'"]*art\/train/.test(s) && !/from ['"][^'"]*ui\/ride/.test(s), f) }

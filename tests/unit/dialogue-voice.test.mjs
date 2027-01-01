@@ -15,7 +15,7 @@ function session(loading,recorded=true) {
   const node = {connect(){}, disconnect(){}}
   const ctx = {
     currentTime:0, state:'running',
-    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createBuffer:()=>assert.fail('no generated voice buffers'),
     createGain:()=>({...node,gain:{setTargetAtTime(){}}}),
     createBufferSource:()=>({...node,start(){plays.push(this.buffer)},stop(){}})
   }
@@ -103,15 +103,29 @@ test('Jiro keeps the foreground bank until his farewell finishes loading',async(
   assert.deepEqual(plays,['angler/bye'])
 })
 
-test('a slow first load plays one fallback and never doubles it on decode',async()=>{
+test('a slow first load drops the missed page, then serves the next one',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
   const {promise,resolve} = deferred()
-  const {plays,tick} = session(promise,false)
+  const {plays,tick,T} = session(promise)
   tick(0)
-  await new Promise(done=>setTimeout(done,375))
-  assert.equal(plays.length,1)
+  t.mock.timers.tick(375)
+  assert.deepEqual(plays,[])
   resolve();await promise
   tick(.5)
-  assert.equal(plays.length,1)
+  assert.deepEqual(plays,[])
+  T.page++
+  tick(.7);await promise
+  assert.deepEqual(plays,['angler/curious'])
+})
+
+test('an unavailable recording stays quiet and releases the keepsake request',()=>{
+  const {plays,tick,T,voice,warm} = session(undefined,false)
+  tick(0)
+  T.open=null
+  voice.recall('baker','laugh')
+  tick(.5)
+  assert.equal(warm.at(-1),undefined)
+  assert.deepEqual(plays,[])
 })
 
 test('only heard reactions influence the next page, with a fresh start for each conversation',()=>{
@@ -238,4 +252,13 @@ test('a keepsake is silent when the sound is off, and the last one touched is th
   assert.deepEqual(s.plays,['grandma/chat'],'a soft line has no take of its own: it is an ordinary one, said quietly, as in a talk')
   s.L.muted=true;s.voice.recall('masaru','sad');await null;await null
   assert.equal(s.plays.length,1)
+})
+
+test('mute cancels a shelf recording even when audio resumes before decode',async()=>{
+  const load=deferred(),s=session(load.promise)
+  s.voice.recall('baker','happy')
+  s.voice.stop()
+  load.resolve()
+  await load.promise
+  assert.deepEqual(s.plays,[])
 })

@@ -50,7 +50,7 @@ Solo each layer, test all muted and music off, then repeat on desktop, mobile an
 
 [Layer routing](../src/audio/layers.js) adds device-local controls under the existing master. Music stays separate. Sounds retains its existing effects gain for gameplay, nearby pets, dialogue, footsteps and interface cues. Animals also adjusts ambient wildlife independently of weather. Ambience controls outdoor beds, market, train bed and roof rain. The new controls are stored in tp-audio-layers-v1, separate from progress. Missing settings default to unity.
 
-Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.mjs` and the [mobile mixer test](../tests/smoke/layers.mobile.spec.js). Verify that reducing Animals leaves footsteps and background weather intact. The cottage uses the existing live roof synthesizer at 32% of the museum roof input in rain. No new music files or combined recordings are enabled here.
+Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.mjs` and the [mobile mixer test](../tests/smoke/layers.mobile.spec.js). Verify that reducing Animals leaves footsteps and weather intact. The cottage plays recorded roof rain at 32% of the museum roof input.
 
 ## B5–B7 runtime behaviour
 
@@ -58,7 +58,7 @@ Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.m
 
 **B6 • Lifetime.** On browsers that grant playback per element, keep both players available across rests and crossfades. [Prime them](../src/audio/music/slots.js) with one silent PCM sample during the first eligible gesture and reuse their source nodes. In browsers, [stream.js](../src/audio/music/stream.js) connects a media element through a silent gate before play. One stream can play while one starts or fades. Superseded requests close and release their URL. The game warms the player module without decoding entire music files. The native browser still owns its streaming buffers. A failed stream uses a working song for the same place. With none, the place stays quiet and is asked again after 10, 20, 40, then every 60 seconds, or at the next tap; no other music stands in (KT, 29 December 2026: the first score, made in code, kept coming back this way, so it was removed). A song has twelve seconds to start, counted in one-second steps so a frozen page does not use them up. Muting and hiding pause streams. The generated mono effect cache uses least-recently-used eviction at 5 MiB. That cap excludes active voices, recorded banks, the single market bed and media buffers.
 
-**B7 • Clarity.** Dialogue eases music down to 55% and fishing to 78% of its current weather and camera mix. Dialogue wins when both apply. Within the twelve synthesized voices, protect speech and important cues from steps and ambient machinery. If necessary interrupt the oldest voice at the lowest eligible priority. Recorded effects keep their own limits.
+**B7 • Clarity.** Dialogue eases music down to 55% and fishing to 78% of its current weather and camera mix. Dialogue wins when both apply. Physical contacts and interface accents in [sfx.js](../src/audio/sfx.js) share twelve voices. If necessary interrupt the oldest voice at the lowest eligible priority. Dialogue, footsteps and village life have separate limits.
 
 Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.mjs` in addition to B4 checks. Test camera reversal at a fixed source, sudden backtracking while streaming, a missing URL, suspend and resume, disposal and action interruption. Record real device results separately. The next content milestone reviews isolated music before adding regional tracks. The four mixed previews remain listening references only.
 
@@ -124,9 +124,20 @@ Check with `node --test tests/unit/audio-{districts,landmarks}.test.mjs`. Cross 
 17. Follow the nearest point on the river. Centre the cascade on the waterfall foot and taper over 4.6 world units. Reduce river detail where it meets the falls, lake and bay.
 18. Keep lake laps, sheltered dock washes and ocean breakers separate. Breakers fade on both sides of the coast within three world units. Exposed wind continues offshore. No rowing, gulls, market or boat motion in these layers.
 19. Follow continuous rain strength and wind exposure. Lower environmental detail during dialogue and fishing. Use smooth gain and pan ramps independent of the music director.
-20. Filter exterior sound indoors. Retain 8% of nearby water and vegetation at home and 17% in the museum before filtering. Roof patter follows the ambience control and bypasses the exterior filter. Orbit removes close environmental detail.
+20. Filter exterior sound indoors. Retain 8% of nearby river, falls, dock and canopy at home and 17% in the museum before filtering. Roof patter follows Ambience and bypasses the exterior filter. Orbit removes close environmental detail.
 
-The browser shares the two existing noise buffers and schedules short bursts ahead of playback. [Close detail](../src/audio/localAmbience.js) loads one isolated mono recording at a time after audio unlock. A visible, fuelled cottage fire follows heat and distance to the stove, pans in room coordinates and uses Ambience. Never stack the synthetic ember fallback with the recording. Outside, mix ripples at the lake or a breaking wave at the sea over a quieter diffuse wash. Retire the outgoing source after a short fade. Drop stale requests, release on departure, mute or orbit, and keep activity splashes and boat contacts separate. River bubbles and rain use short irregular filtered impacts. At 48 kHz the largest close loop holds about 2.44 MiB, the separate ruin bank about 3.11 MiB. Other platforms can use equivalent independent sources with the same trigger and attenuation rules. Check a camera turn beside the waterfall, a crossing from bay to coast, an approach to the lake, and a storm outside and inside each building. Solo ambience and repeat with its volume at zero.
+### Field recordings and habitats
+
+[Field loops](../src/audio/fieldLoop.js) load separately when audible. Each has one pending request at most. Start at a random point between the 120 ms seam handles, fade on departure and cancel stale loads. Retry failed loads after ten seconds if still audible. [Close detail](../src/audio/localAmbience.js) separately selects one recording for lake laps, breaking surf or the cottage hearth. Fire follows fuel, heat and distance to the stove. The recording includes its ember sounds. At 48 kHz the largest close loop holds about 2.44 MiB and the separate ruin bank about 3.11 MiB.
+
+| Place | What to listen for |
+| --- | --- |
+| Windmill Meadow | Wind softens over grass. Grass follows the [field edge](../src/audio/habitats.js) and quiets in the mown yard. The [mill](../src/world/MeadowField.jsx) sounds one soft wooden contact per half-turn, pitched to speed and silent beyond 3.8 world units. Suzu listening adds no second sail sound. |
+| Tall grass, paddy banks, forest, bee farm, grove, glade, orchard and heath | One quiet cricket recording follows [local colonies](../src/audio/habitats.js) on Animals. Use the strongest local level and blend direction across overlapping patches. Fade in as `night` rises from 0.22 to 0.88. Fade out as `rain` rises from 0 to 0.72. |
+| Square, museum entrance, summit, harbour and open water | No cricket bed. Check again indoors, in orbit, on the train and while rowing or sailing. |
+| Bee farm | [Hive and nest activity](bee-farm.md) controls the separate daytime bee recording. |
+
+Turn the camera beside the falls, cross from the docks to the coast and compare rain under both roofs. Check `tests/unit/audio-habitats.test.mjs` before moving a colony or changing a boundary.
 
 ### Kinako and Mochi · 29 December 2026
 
@@ -134,7 +145,7 @@ Share one [decoded recording](../src/audio/mochi.js) with independent mouths, re
 
 ## Milestone G • Villager voices
 
-26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Preload only the nearby speaker. Retain at most two decoded mono banks. Use the local vowel fallback if the bank is unavailable after 350 ms. Cache at most 16 fallback clips.
+26. Use one dialogue voice at a time on the Villagers control. Keep the wordless clips independent of music. Warm a nearby speaker and retain at most two decoded mono banks. Skip the current cue if its recording is unavailable after 350 ms.
 27. Key profiles by the stable dialogue ID. Check both the movement cast and dialogue profiles on every release, including the store keeper, farm family and harbour merchants. Keep each resident's register, resonance, timing and greeting consistent between scenes.
 28. Trigger one greeting when opening a conversation and a brief reaction on page changes. Play a farewell on completion. Dismissal, scene changes and gifting cancel the conversation without a farewell.
 29. Prefer explicit gift outcomes for delight or disappointment. The current English dialogue uses punctuation and text cues for questions, surprise, laughter and other responses. Localized scripts should provide equivalent expression tags.
@@ -162,16 +173,16 @@ If a nearby actor is still becoming visible, give the current cue the same 350 m
 22. Time sheep calls to bleats, rabbit chewing to grazing and meadow birds to perching and takeoff.
 23. Keep forest calls at the animal's current position. Use separate squirrel calls and nut bites. Let monkeys vocalize briefly during social and playful actions.
 24. Use the duck family's watch, dive and shake poses, frog throat pulses, bank entries and the gull flight state. Share impact sounds between frogs and turtles.
-25. Use individual and species cooldowns, rotate takes without immediate repeats where possible and vary playback rate within 4.4 percent. Apply the Animals slider, listener range and camera pan. Preserve the existing bee hum and night insects.
+25. Use individual and species cooldowns, rotate takes without immediate repeats where possible and vary playback rate within 4.4 percent. Apply the Animals slider, listener range and camera pan. A missed animal call stays quiet.
 
 ## Milestone H • Village life
 
 31. Sample the existing action state. Use dough pressure, wok activity, tea flow and cup return, the notebook, delivery, harbour stock and scale contact.
 32. Match broom strokes and jar placement to shop time, water to the active watering can, and planting and hoeing to the farm clock. Share short material recordings across related actions.
 33. Use the existing character profile when a resident chats, laughs, waves to a friend or reacts during play. Limit incidental voices to one at a time, at least 1.8 seconds apart and nine seconds per speaker. Give a voice up to 450 ms to load, then drop it.
-Sota and Ren's small sounds (ball, net, jar, brush, water jar, page, shh, hum) are made in code by `src/audio/hobbyClips.js` when first heard, at most three takes each, and belong to the audio graph. `src/animation/hobby.js` picks the frame from the same clock as the pose. They play on the Villagers control and stop when the pose changes or someone talks to them. See [the daybook](characters/daybook.md). The village moments (a sip, needles, a snore, sparrows, a knife on wood, a gull, a rope, the harbour cat, a reed flute, a whetstone, frogs in turn, a crow, a few hummed notes, ducklings, a sieve, the mill's sails, a smoker's bellows, slow honey, one bee and a whole hive, an abacus, tins, a spinning top) are made the same way, with their clock in `src/animation/moments.js`. See [Village moments](characters/village-moments.md).
-
 34. Keep four simultaneous local effects across both banks. Update distance and pan at 10 Hz and fade interrupted sounds. Player dialogue and fishing suppress social replies and soften other activity. Silence close sounds indoors, in orbit and when hidden. Route work and voices to Villagers independently from the score.
+
+[Daybook](characters/daybook.md) and [village moments](characters/village-moments.md) share their pose clocks with [hobbyClips.js](../src/audio/hobbyClips.js). Twenty-two cues borrow recordings for animals, water, paper, food and kitchen work. The other 51 are custom procedural effects including humming, imitations and props. Animal clips use Animals, so Sachi singing and a songbird have independent controls and cooldowns.
 
 Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 work slices). Together they transfer about 448 KiB after activation and occupy about 8.4 MiB of decoded PCM at 48 kHz. Release both on graph teardown. Review mixes stay outside game assets. Test interruptions, rapid repeat contacts, camera turns, hidden sources, distance, mute and scene changes on each platform.
 
@@ -185,7 +196,9 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 | 38 | Follow handline transitions and reel motion. Quiet fishing keeps captions, uses 32% cue gain and skips reel clicks. [fishing.js](../src/audio/fishing.js) plays each splash in the frame it is drawn, and the reel and line from the handline's own speed ([fishing guide](fishing.md#sound)). |
 | 39 | Play a display or ledger sound once per successful museum batch. Individual direct donations retain their own feedback. |
 
-Keep effects independent from music on every platform. Share one mono bank of 33 slices across movement and activities, rotate takes, and retain existing fallback sounds during decoding or load failure. Release the buffer on teardown. At 48 kHz the decoded bank takes about 3.7 MiB. Check timing, cancellation, surface selection and catalog coverage with `node --test tests/unit/audio-i.test.mjs`.
+[Physical actions](../src/audio/objects.js) use shared recordings. The 33 slices in `contacts.mp3` cover ground and hand contacts and occupy about 3.7 MiB at 48 kHz. `field/objects.mp3` adds doors, gates, the axle and other short actions. Other sounds borrow from the activity, fauna and village banks. Use a recorded alternate where available. Skip missing contacts without emitting a synthetic blip or playing them late.
+
+[Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays a slower opening at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Skip tutorial sounds during fades and never replay them on arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
 
 ## Milestone J — trains, boats and encounters
 
@@ -196,7 +209,9 @@ Keep effects independent from music on every platform. Share one mono bank of 33
 | 42 | Use absolute skiff velocity, including reverse, to control a single looping wake. Release and mooring impacts follow actual helm transitions. Stop and fade when ashore or entering orbit. |
 | 43 | A close hull flushing a swimming gull adds wings to its existing call. A nearby rower hears a quieter return from the lake seal on the west column's answering pulse. Respect the existing encounter gates. |
 
-Route railway through ambience, boat contacts and hull through effects, and gull wings through animals. Keep all independent of the score. The mono voyage bank holds four strokes, three hull contacts and a crossfaded wake. Release it with the audio graph. Never replay a missed event after a load or interruption.
+[Rail audio](../src/audio/railAudio.js) runs on Ambience. The recording includes the sound of wheels crossing rail joints. Its speed follows the train and it stops at the platform. Braking, doors, bell, departure whistle and chuffs share the carriage filter and position. Boarding and alighting remain player actions on Sounds. Check `tests/unit/audio-rail.test.mjs`.
+
+Route boat contacts and hull through effects, and gull wings through Animals. The mono voyage bank holds four strokes, three hull contacts and a crossfaded wake. Release it with the audio graph. Never replay a missed event after a load or interruption.
 
 ## Milestone K — mix, accessibility and memory
 

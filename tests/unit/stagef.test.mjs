@@ -9,7 +9,7 @@ import {
   stepFor, stepDur, scoreStir, scoreFlip, scorePress, scorePour, resolveCook, perfectId,
   createStep, tickStep, STIR_RATE, FLIP_GOLD, POUR,
 } from '../../src/game/cook/logic.js'
-import { renderCook, COOK_SFX } from '../../src/game/cook/sfx.js'
+import { fx, stepFx } from '../../src/game/cook/sfx.js'
 
 const FOOD_COOK = {
   onigiri: 'press', soup: 'stir', jam: 'stir', grilledfish: 'flip', teacup: 'pour',
@@ -196,13 +196,43 @@ test('v5 saves become v6 with auto-cook off and no lost progress', () => {
   assert.equal(v1.settings.autoCook, false)
 })
 
-test('cook sound buffers are short and named', () => {
-  for (const name of ['cook_stir', 'cook_sizzle', 'cook_pour', 'cook_perfect']) {
-    assert.ok(COOK_SFX[name])
-    const x = renderCook(name, 2)
-    assert.ok(x instanceof Float32Array)
-    assert.ok(x.length > 100)
-    assert.ok(x.length < 24000)
+test('cooking uses the current mixer without replacing it or retaining a missed pour', t => {
+  const heard = []
+  const mixer = Object.freeze({ fx(name) { heard.push(name); return true } })
+  globalThis.window = {}
+  t.after(() => { delete globalThis.window })
+  assert.equal(fx('cook_perfect'), false)
+  const tea = createStep('pour', false)
+  stepFx(tea, { hold: true }, 0)
+  window.__tpAudio = mixer
+  stepFx(tea, { hold: true }, 50)
+  assert.deepEqual(heard, [])
+  assert.equal(fx('cook_perfect'), true)
+  assert.deepEqual(heard, ['cook_perfect'])
+  delete window.__tpAudio
+  assert.equal(fx('cook_perfect'), false)
+})
+
+test('cooking contacts follow movement and avoid overlapping repeated takes', t => {
+  const heard = []
+  globalThis.window = { __tpAudio: { fx(name) { heard.push(name) } } }
+  t.after(() => { delete globalThis.window })
+  const frame = (step, ms, input = {}) => {
+    tickStep(step, .05, input)
+    stepFx(step, input, ms)
   }
-  assert.equal(renderCook('cook_nope'), null)
+  const tea = createStep('pour', false), soup = createStep('stir', false), rice = createStep('press', false)
+  frame(tea, 0); frame(soup, 0); frame(rice, 0)
+  assert.deepEqual(heard, [])
+  frame(tea, 50, { hold: true }); frame(tea, 100, { hold: true }); frame(tea, 150, { release: true })
+  frame(soup, 50, { space: true }); frame(soup, 470, { space: true }); frame(soup, 750, { dRevs: .2 })
+  frame(rice, 50, { tap: true }); frame(rice, 100, { tap: true })
+  assert.deepEqual(heard, ['cook_pour', 'cook_stir', 'cook_stir', 'cook_press'])
+  const fish = createStep('flip', false), early = createStep('flip', false)
+  heard.length = 0
+  frame(fish, 0); frame(fish, 1200); frame(fish, 1600, { tap: true })
+  assert.deepEqual(heard, ['cook_sizzle', 'cook_sizzle'])
+  heard.length = 0
+  frame(early, 0); frame(early, 100, { tap: true })
+  assert.deepEqual(heard, ['cook_sizzle'])
 })

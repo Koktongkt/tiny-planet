@@ -22,6 +22,7 @@ export function mochiNear(H, C) {
 // shared. Each cat has her own position, recent takes, loop and mouth.
 export function createCatVoices(ctx, indoor, market, url = MOCHI_SPRITE.url) {
   const bufs = { meow: [], mew: [], ready: false }
+  let purr, harbourTake = 0
   const mochi = catVoice(ctx, indoor, bufs), kinako = catVoice(ctx, market, bufs)
   const controller = new AbortController()
   const load = fetch(url, { signal: controller.signal }).then(async r => {
@@ -40,18 +41,27 @@ export function createCatVoices(ctx, indoor, market, url = MOCHI_SPRITE.url) {
         const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(on, on + n)); bufs[k].push(c) } }
     const P = MOCHI_SPRITE.purr, a = Math.max(0, Math.round(P.at * sr) + shift), n = Math.min(Math.round(P.len * sr), x.length - a)
     const c = ctx.createBuffer(1, n, sr); c.getChannelData(0).set(x.subarray(a, a + n))
+    purr = c
     mochi.setLoop(c)
     kinako.setLoop(c)
     bufs.ready = true
-  }).catch(() => {}) // Offline, Mochi keeps her existing fallback. Missed market calls never queue.
+  }).catch(() => {}) // Missed calls never queue.
+  // Borrow a single take for the harbour cat, without touching either pet's voice.
+  function sample(name) {
+    if (!bufs.ready) return
+    const buffer = name === 'purr' ? purr :
+      name === 'meow' && bufs.meow.length ? bufs.meow[harbourTake++ % bufs.meow.length] : null
+    if (buffer) return {buffer, offset:0, duration:buffer.duration}
+  }
   function dispose() {
     controller.abort()
     mochi.dispose()
     kinako.dispose()
     bufs.ready = false
+    purr = null
     bufs.meow.length = bufs.mew.length = 0
   }
-  return { mochi, kinako, load, dispose }
+  return { mochi, kinako, sample, load, dispose }
 }
 
 function catVoice(ctx, out, bufs) {

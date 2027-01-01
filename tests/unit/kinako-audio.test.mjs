@@ -127,3 +127,18 @@ test('a stale decode cannot resurrect the cat voices or replay a missed contact'
   assert.equal(h.clips.length, 0)
   assert.equal(h.sources.length, 0)
 })
+
+test('the harbour cat borrows one meow or purr without starting either pet voice', async t => {
+  const {cats, clips, sources} = setup(t)
+  assert.equal(cats.sample('meow'), undefined)
+  await cats.load
+  const one = cats.sample('meow'), two = cats.sample('meow')
+  assert.ok(clips.slice(0,3).includes(one.buffer))
+  assert.notEqual(one.buffer, two.buffer)
+  assert.equal(cats.sample('purr').buffer, clips.at(-1))
+  assert.equal(cats.sample('gull'), undefined)
+  assert.equal(sources.length, 0)
+  cats.dispose()
+  assert.equal(cats.sample('purr'), undefined)
+  assert.equal(cats.sample('meow'), undefined)
+})

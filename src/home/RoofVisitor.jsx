@@ -46,7 +46,7 @@ export function RoofVisitor({ homeN }) {
     if(p.flying)rig.wings.forEach((w,i)=>{w.rotation.z=(i===0?-1:1)*p.flap})
     if(chirp && !HOME.inside && !HOME.alt && HOME.P?.n) {
       const d=HOME.P.n.angleTo(homeN)*R
-      if(d<3.5)window.__tpAudio?.roofChirp?.(1-d/3.5)
+      if(d<3.5)window.__tpAudio?.foley?.('song',homeN,rig,()=>rig.root.visible)
     }
   })
   return <primitive object={rig.root} />

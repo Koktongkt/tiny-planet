@@ -1,4 +1,4 @@
-import { voices, renderVoice, sampleRate } from './villagerVoices.js'
+import { voices } from './villagerVoices.js'
 import { spatial } from './spatial.js'
 import { delivery } from './conversation.js'
 
@@ -9,8 +9,7 @@ export function expression(lines, page) {
 const current = talk => talk?.open ? talk : talk?.desk || talk
 
 export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
-  let live, actor, lines, page, last = -Infinity, bye, take = 0
-  const cache = new Map()
+  let live, actor, lines, page, last = -Infinity, bye
   let pending, previous
   function stop() {
     if (pending) {
@@ -23,24 +22,11 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     live.source.stop(t+.025)
     live = null
   }
-  function sound(key, feeling) {
-    const clip=recordings?.clip(key, feeling)
-    const variant = take++ % 3
-    const id = key+'/'+feeling+'/'+variant
-    let buffer = clip?.buffer || cache.get(id)
-    if (!buffer) {
-      const x = renderVoice(key, feeling, variant)
-      buffer = ctx.createBuffer(1,x.length,sampleRate)
-      buffer.getChannelData(0).set(x)
-      if (cache.size >= 16) cache.delete(cache.keys().next().value)
-      cache.set(id,buffer)
-    }
-    const source = ctx.createBufferSource()
-    source.buffer = buffer
-    return { source, clip }
-  }
   function play(speaker, {feeling, level}, place) {
-    const { source, clip } = sound(speaker.key, feeling), g = ctx.createGain(), p = ctx.createStereoPanner?.()
+    const clip = recordings?.clip(speaker.key, feeling)
+    if (!clip) return
+    const source = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner?.()
+    source.buffer = clip.buffer
     source.connect(g)
     if (p) { g.connect(p); p.connect(bus); p.pan.value = place.pan*.65 }
     else g.connect(bus)
@@ -52,8 +38,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       source.disconnect(); g.disconnect(); p?.disconnect()
     }
     last = ctx.currentTime
-    if (clip) source.start(last,clip.offset,clip.duration)
-    else source.start(last)
+    source.start(last,clip.offset,clip.duration)
     previous = feeling
   }
   // A keepsake on her shelf: the neighbour's own take, remembered. It is hers and in the room, so it needs nobody near.
@@ -64,15 +49,17 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
     if (!key || !enabled()) return
     const mine = memory = { key }
     const begin = () => {
-      if (memory !== mine || !enabled()) return
+      if (memory !== mine) return
+      if (!enabled() || (ctx.state && ctx.state !== 'running')) { memory = null; return }
       const said = delivery({ emotions: [feeling], greetingPage: -1 }, 0) // the same reading a talk gives it
-      const { source, clip } = sound(key, said.feeling), g = mine.g = ctx.createGain()
-      mine.source = source
+      const clip = recordings?.clip(key, said.feeling)
+      if (!clip) { memory = null; return }
+      const source = mine.source = ctx.createBufferSource(), g = mine.g = ctx.createGain()
+      source.buffer = clip.buffer
       g.gain.value = .5 * said.level
       source.connect(g); g.connect(bus)
       source.onended = () => { if (memory === mine) memory = null; source.disconnect(); g.disconnect() }
-      if (clip) source.start(ctx.currentTime,clip.offset,clip.duration)
-      else source.start(ctx.currentTime)
+      source.start(ctx.currentTime,clip.offset,clip.duration)
     }
     const loading = recordings?.warm(key)
     if (loading?.then) loading.then(begin, begin)
@@ -120,7 +107,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       // one tick. The current page can still respond once the bank arrives.
       if (advancing) return
     }
-    if (pending && !pending.place && ctx.currentTime > pending.until) { stop(); return }
+    if (pending && ctx.currentTime > pending.until) { stop(); return }
     if (!available(speaker,hall)) {
       if (!pending || ctx.currentTime >= pending.until) stop()
       return
@@ -141,7 +128,7 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       clearTimeout(cue.timer)
       cue.timer = null
       // A tap may have closed the dialogue between the last poll and decode.
-      if (!enabled() || (ctx.state && ctx.state !== 'running') ||
+      if (ctx.currentTime > cue.until || !enabled() || (ctx.state && ctx.state !== 'running') ||
           current(talk) !== T || (T.open || null) !== actor || T.lines !== lines || T.page !== page || T.farewell !== bye) {
         stop()
         return
@@ -153,11 +140,14 @@ export function dialogueVoice(ctx, bus, radius, enabled, recordings) {
       pending = null
       play(speaker,cue.reaction,cue.place)
     }
-    if (!loading || ctx.currentTime >= cue.until) start()
+    if (!loading) start()
     else {
-      cue.timer = setTimeout(start,(cue.until-ctx.currentTime)*1000)
-      loading.then(start)
+      // A cold bank can serve a later page. Never replay this cue after its deadline.
+      const expire = () => { if (pending === cue) stop() }
+      cue.timer = setTimeout(expire,(cue.until-ctx.currentTime)*1000)
+      loading.then(start, expire)
     }
   }
-  return { tick, stop, recall, dispose() { hush(); stop(); recordings?.dispose(); cache.clear() } }
+  function silence() { hush(); stop() }
+  return { tick, stop:silence, recall, dispose() { silence(); recordings?.dispose() } }
 }

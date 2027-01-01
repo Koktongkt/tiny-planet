@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { SLOT, carrying, chance, momentAt, moments, rareOf, rares } from '../../src/npc/moments.js'
 import { felt, heard, momentSounds, CARVE, CLICK } from '../../src/animation/moments.js'
-import { hobbySounds, renderHobby } from '../../src/audio/hobbyClips.js'
+import { hobbySounds, renderHobby, recordedHobbies } from '../../src/audio/hobbyClips.js'
 import { banks, order } from '../../src/audio/reactionIndex.js'
 
 const keys = Object.keys(moments), DAYS = 210, rowsOf = key => { const m = moments[key]; return [...(m.usual || []), ...(m.slip || []), ...(m.rare ? [m.rare] : [])] }
@@ -104,8 +104,8 @@ test('chance is even', () => {
   const bins = Array(10).fill(0); for (let i = 0; i < 20000; i++) bins[Math.floor(chance('x', 'grandma', i) * 10)]++
   for (const b of bins) assert.ok(b > 1800 && b < 2200, bins.join())
 })
-test('sounds follow the pose, are made in code, and stop for a talk', () => {
-  for (const name of momentSounds) assert.ok(hobbySounds.includes(name) || name === 'pour', name)
+test('recordings and custom cues follow the pose and stop for a talk', () => {
+  for (const name of momentSounds) assert.ok(hobbySounds.includes(name) || recordedHobbies[name] || name === 'pour', name)
   for (const name of hobbySounds) for (let v = 0; v < 3; v++) { const x = renderHobby(name, v); assert.ok(x.every(Number.isFinite)); assert.ok(Math.max(...x) <= .81 && Math.abs(x.at(-1)) < 1e-6, name) }
   const count = (pose, secs) => { const marks = new Set(); for (let t = 0; t < secs; t += .02) { const s = heard({ pose, t }); if (s) marks.add(s.join()) } return marks.size }
   assert.equal(count('knit', CLICK * 10 - .01), 10); assert.equal(count('whittle', CARVE * 6 - .01), 6); assert.equal(count('burnt', 13), 1); assert.equal(count('bear', 11), 1)
@@ -142,4 +142,10 @@ test('what they take up at the hut, the mill, the bee farm and the store is one 
     assert.ok(rowsOf(who).some(r => r[0] === pose), `${who} has ${pose}`)
     assert.match(poses.split(`\n    ${pose}: {`)[1].split('\n')[0], new RegExp(`'${{ potted: 'honeypot', shelved: 'tins' }[make] || make}'`), `${pose} holds the same ${make}`)
   }
+})
+
+test('the windmill is heard only from its axle while Suzu listens', () => {
+  for (let t = 0; t < 15; t += .05) assert.equal(heard({ pose:'listen', t }), undefined)
+  assert.equal(felt({ pose:'listen', t:5 }), 'curious')
+  assert.ok(!hobbySounds.includes('sails'))
 })

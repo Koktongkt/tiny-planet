@@ -20,7 +20,7 @@ Sota and Ren have [their daybook](daybook.md).
 | The poses and their movement | [`src/characters/rig/villagePoses.js`](../../src/characters/rig/villagePoses.js), on the shared [`poseLayer.js`](../../src/characters/rig/poseLayer.js) |
 | What they hold | [`src/characters/rig/villageItems.js`](../../src/characters/rig/villageItems.js) |
 | Clocks, and which sound or voice falls on which frame | [`src/animation/moments.js`](../../src/animation/moments.js) |
-| The sounds, made in code | [`src/audio/hobbyClips.js`](../../src/audio/hobbyClips.js) |
+| Recorded contacts and custom effects | [`src/audio/hobbyClips.js`](../../src/audio/hobbyClips.js) |
 | What they say about it (`doing`) | [`src/talk/chats/`](../../src/talk/chats/) |
 | Preview | `/momentstudio.html?who=Kiko&pose=tray` ([`studios/moments.jsx`](../../studios/moments.jsx)) |
 | Tests | [`tests/unit/moments.test.mjs`](../../tests/unit/moments.test.mjs), [`village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [the village record](village-record.md) |
@@ -172,6 +172,8 @@ All 12 as pictured, chosen on 30 December 2026.
 3. A row in `moments` with the stage it suits. **A new villager with a rare moment goes at the end of their part
    in `rares`, or in a new part.** The order decides who has the day, so anywhere else would move other people's.
 4. If something touches something, give it a row in `animation/moments.js` so sound and movement share a clock.
+   Borrow matching animal, pet, kitchen, food and paper clips from the session banks via `recordedHobbies`. A missing take stays quiet.
+   Suzu’s listening pose leaves the sails to the real mill, which already follows the wind. Her own reaction stays on the pose clock.
 5. One conversation with `doing: '<pose>'`. A test fails until there is one.
 6. `npm run village:record`. Only the villagers you meant may be listed.
 7. See it in the game at the real stop, from the follow camera, day and dusk. In the browser console

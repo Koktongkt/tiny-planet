@@ -18,7 +18,8 @@ export function bindCurator(model){
 }
 import { G, emit } from '../game/store.js'
 import { PAD, CAM } from '../touch.jsx'
-import { actLocked, startAct } from '../act.js'
+import { actLocked, blip } from '../act.js'
+import { reachDoor } from '../home/doors.js'
 export const MLAYER = 6
 export const MU = { inside: false, busy: false, obj: null, mp: { x: MDOOR.x, z: MDOOR.z + 0.3, yaw: 0 }, camYaw: Math.PI, prevCam: null }
 if (typeof window !== 'undefined') window.__museum = MU
@@ -65,9 +66,15 @@ function cam(camera, g, dt) {
 }
 function layersOn(scene) { scene.traverse(o => { if (o.isLight) o.layers.enable(MLAYER) }); if (HOME.playerObj) HOME.playerObj.traverse(o => o.layers.enable(MLAYER)) }
 const fading = () => HOME.fade > 0.02 // iris still moving: don't start a second door fade on top of this one
-export async function enter(scene) {
-  if (MU.busy || MU.inside || HOME.inside || fading()) return; MU.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300))
+async function throughDoor() {
+  MU.busy = true
+  await reachDoor()
+  blip('museum_open')
   await fadeTo(1, 380)
+}
+export async function enter(scene) {
+  if (MU.busy || MU.inside || HOME.inside || fading()) return
+  await throughDoor()
   layersOn(scene); if (MU.ray) MU.ray.layers.enable(MLAYER); Object.assign(MU.mp, { x: MDOOR.x, z: MDOOR.z + 0.3, yaw: 0.15 }); snap = 3
   if (HOME.camera !== cam) { MU.prevCam = HOME.camera; HOME.camera = cam }
   MU.inside = true; HOME.alt = step; G.near = null; emit()
@@ -75,8 +82,8 @@ export async function enter(scene) {
   await fadeTo(0, 520)
 }
 export async function exit() {
-  if (MU.busy || !MU.inside || fading()) return; MU.busy = true; startAct('door'); await new Promise(r => setTimeout(r, 300))
-  await fadeTo(1, 380)
+  if (MU.busy || !MU.inside || fading()) return
+  await throughDoor()
   MU.inside = false; HOME.alt = null; if (MU.ray) MU.ray.layers.disable(MLAYER); G.near = null; const P = window.__player; if (P) { P.target = null; P.fwd.negate() } // step back out, facing away from the door
   window.__snap = 1; setTimeout(() => { window.__snap = 0 }, 200); emit()
   MU.busy = false

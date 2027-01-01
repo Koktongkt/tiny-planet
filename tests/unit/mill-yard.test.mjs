@@ -5,7 +5,7 @@ import {MILL_HOME, cottageGrass, MILL, MILL_R, MILL_TABLE, MILL_YARD_BLOCKERS, M
 import {BLOCKERS,addBlockers,depth,legBlocked,navRoute,clearPaceLine,reach} from '../../src/world/blockers.js'
 import {rounds} from '../../src/npc/millFamily.js'
 import {axleVolume,sailCloth} from '../../src/world/millCanvas.js'
-import {render} from '../../src/audio/sfx.js'
+import { materials } from '../../src/audio/objects.js'
 
 addBlockers('mill', [{n:MILL,r:MILL_R/R}, ...MILL_YARD_BLOCKERS])
 const equipment = BLOCKERS.filter(b=>MILL_EQUIPMENT.some(e=>e.n===b.n))
@@ -50,8 +50,9 @@ test('the wooden axle falls silent outside the yard',()=>{
   assert.equal(axleVolume(.6),1)
   assert.equal(axleVolume(3.8),0)
   assert.ok(axleVolume(1.7)>axleVolume(3))
-  const samples=render('mill_axle')
-  assert.ok(samples.every(Number.isFinite)&&samples.some(v=>Math.abs(v)>.2))
+  const [recording,gain]=materials.mill_axle
+  assert.equal(recording,'mill_axle')
+  assert.ok(gain>0 && gain<.05)
 })
 
 test('every contact shadow uses a measured, finite footprint',()=>{

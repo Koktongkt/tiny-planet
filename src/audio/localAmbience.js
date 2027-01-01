@@ -1,7 +1,6 @@
 import { directional } from './spatial.js'
 
-// Only the dominant close source needs recorded detail. The existing outdoor
-// graph supplies the more distant wash, indoor filtering and offline fallback.
+// Only the dominant close source needs recorded detail.
 const files = {
   fire: new URL('./hearth.mp3', import.meta.url),
   lake: new URL('./lapping.mp3', import.meta.url),
@@ -84,15 +83,11 @@ export function localAmbience(ctx, graph, load = async (name, signal) => {
       active.gain.gain.setTargetAtTime(.36 * heat * mix.attention, ctx.currentTime, .1)
     } else {
       active.gain.gain.setTargetAtTime((name === 'lake' ? .48 : .32) * mix[name], ctx.currentTime, .24)
-      // Retain a quiet, independently varying wash under the close recording.
-      mix[name] *= .28
     }
   }
   return {
     tick, stop,
     get playing() { return active && selected },
-    // Suppress synthetic embers while the real fire loads. Fall back on failure.
-    get ownsFire() { return selected === 'fire' && !!(active || request) },
     dispose() { disposed = true; stop() },
   }
 }

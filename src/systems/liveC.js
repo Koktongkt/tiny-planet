@@ -269,10 +269,10 @@ export const tutorialSteps = () => Tu.steps(S().tutorial)
 export const tutorialVisible = () => Tu.visible(S().tutorial, S().day, TUT.reopened)
 export function tutorial(open) { if (open) { TUT.reopened = true; S().tutorial.open = true } else { TUT.reopened = false; S().tutorial.dismissed = true } emit() }
 export function tutorialFold(open) { S().tutorial.open = !!open; emit() }
-let n0 = null, c0 = S().crafted
+const walked = Tu.trackFirstWalk(), c0 = S().crafted
 function tickTutorial() {
   const P = window.__player, t = S().tutorial
-  if (P && !t.done.move) { if (!n0) n0 = P.n.clone(); else if (n0.distanceTo(P.n) > 0.04) tut('move') }
+  if (P && !t.done.move && walked(P.n, HOME)) tut('move')
   if (!t.done.craft && S().crafted > c0) tut('craft')
   if (!t.done.talk && TALK.open) tut('talk')
   if (!t.done.garden && S().garden.plots.some(p => p.cropId)) tut('garden')

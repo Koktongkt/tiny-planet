@@ -29,11 +29,11 @@ export const DO = {
   wall: { verb: 'Visit', name: 'Goro’s wall', icon: 'stone', act(r, at) { if (!busy()) there(r, at, { toddler: { n: at.momo, at: at.n } }, WALL) } },
   flower: { verb: r => asked === r.step.deed ? 'Pick' : 'Say please to', name: r => names[r.step.deed.split(' ')[1]], icon: 'flower', act(r, at) {
     face(at.at)
-    if (asked !== r.step.deed) { asked = r.step.deed; startAct('storyAsk', { dur: 1.3, sound: false }); blip('soft'); emit(); return }
+    if (asked !== r.step.deed) { asked = r.step.deed; startAct('storyAsk', { dur: 1.3, sound: false }); emit(); return }
     asked = null; startAct('pick', { item: 'flower', dur: 1.5, sound: 'pick' }); later(() => { if (complete(r)) { blip('spark'); if (r.step.tell) tell(r.step, 'flower') } }, 1)
   } },
   captain: { verb: 'Call', name: '“Captain!”', icon: 'talk', act(r, at) {
-    face(at.at); startAct('storyCall', { dur: 1.5, sound: false }); blip('talk'); lift(r.step.deed, 5); watch(CALL[r.step.deed.split(' ')[1]] || LOW, 4.8); later(() => { if (complete(r)) tell(r.step, 'look') }, 3)
+    face(at.at); startAct('storyCall', { dur: 1.5, sound: false }); lift(r.step.deed, 5); watch(CALL[r.step.deed.split(' ')[1]] || LOW, 4.8); later(() => { if (complete(r)) tell(r.step, 'look') }, 3)
   } },
   jars: { verb: 'Visit', name: 'Sota’s jars', icon: 'look', act(r, at) { if (!busy()) there(r, at, { 'cap boy': { n: at.boy, at: at.at } }, JARS) } },
   lids: { verb: 'Take off', name: 'a lid', icon: 'hand', act(r, at) {

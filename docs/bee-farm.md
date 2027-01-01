@@ -17,7 +17,7 @@ lawn and tall grass into a walk: her gate, rose arch, flower sea, nest trees, op
 | [TreeShake.jsx](../src/beefarm/TreeShake.jsx) | Which trees can be shaken. The prompt, her step in, the leaning tree and the falling leaves are [shakeTrees.jsx](../src/world/shakeTrees.jsx), shared with the [apple orchard](orchard.md) |
 | [work.js](../src/beefarm/work.js) | The daily rules: tries, chances, which hive is ready, the honey table. Pure |
 | [FarmWork.jsx](../src/beefarm/FarmWork.jsx) | Shows today's fruit, jars and coins, and offers their prompts |
-| [bees.js](../src/audio/bees.js) | The synthesised hum |
+| [bees.js](../src/audio/bees.js) | One recorded hum on Animals, loaded within earshot |
 | [beefarm.js](../src/props/items/beefarm.js) · [honeyCottage.js](../src/props/houses/honeyCottage.js) | The props and the cottage's house style |
 
 Positions are world units in the plot's own frame: x east toward her house, y north uphill. Use `pt(x, y)` for a point and
@@ -55,7 +55,8 @@ Use the final gathering spots from `findBeds`, as the apricot moves west of its 
 ## Living details (stage 2)
 
 - **Hum:** full within 0.8 units of a hive, silent beyond 3.5, and a little over half as loud at a nest. It follows the same dusk and rain
-  rule as the bees (`beesAwake`), drops while someone talks, and its voices stop when nobody can hear them. Loudness is `HUM_LEVEL`.
+  rule as the bees (`beesAwake`). One loop follows the strongest nearby hive or nest, drops to 35% during dialogue and fades out of range.
+  The separate night cricket patch follows [local vegetation and weather](living-soundscape.md#field-recordings-and-habitats).
 - **Shaking:** at any of the five persimmons. She steps in, rocks the trunk with both palms, then looks up (`shake` in
   [acts.js](../src/characters/player/acts.js), 1.9 seconds). The tree's instance leans about its foot in time with her, and leaves drift down.
   The nests stay still, and the crown keeps its fruit. Change the timing in `SHAKE`; her pose uses the same beat.

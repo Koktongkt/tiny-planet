@@ -9,7 +9,7 @@ different day every day. It is the pilot for the other villagers, so read this b
 | The poses and their motion | [`src/characters/rig/activities.js`](../../src/characters/rig/activities.js) |
 | What they hold | [`src/characters/rig/activityItems.js`](../../src/characters/rig/activityItems.js) |
 | Shared clocks, and which sound falls on which frame | [`src/animation/hobby.js`](../../src/animation/hobby.js) |
-| The sounds, made in code | [`src/audio/hobbyClips.js`](../../src/audio/hobbyClips.js) |
+| Recorded contacts and custom effects | [`src/audio/hobbyClips.js`](../../src/audio/hobbyClips.js) |
 | Their conversations, some tied to a `stage` ([village talk](village-talk.md)) | [`src/talk/chats/sota.js`](../../src/talk/chats/sota.js), [`ren.js`](../../src/talk/chats/ren.js) |
 | Passing remarks while doing it (`stage` lines) | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
 | Preview | `/activitystudio.html` ([`studios/activity.jsx`](../../studios/activity.jsx)) |

@@ -22,13 +22,22 @@ test('every take renders clean, and loops close without a click',()=>{
   }
 })
 test('a bigger fish is louder and lower, voices are capped, and sound off means silent',()=>{
-  let on=true;const ctx=mock(),f=fishingSounds(ctx,{},()=>on)
+  let on=true;const ctx=mock(),f=fishingSounds(ctx,{},()=>on,id=>({buffer:id,offset:.1,duration:.5}))
   assert.ok(f.hit('plunge',.1));assert.ok(f.hit('plunge',1))
   assert.ok(ctx.made[0].playbackRate.value>ctx.made[1].playbackRate.value)
+  assert.equal(ctx.made.length,2)
+  assert.ok(ctx.made.every(s=>s.buffer==='splash'))
   for(let i=0;i<40;i++)f.hit('slap',.5)
+  assert.equal(ctx.made.at(-1).buffer,'wet')
+  for(let i=0;i<4;i++)f.hit('breach',1)
   assert.ok(f.voices<=7)
   on=false;assert.equal(f.hit('plunge',1),false)
   f.dispose();assert.equal(f.voices,0)
+})
+test('a cold fish splash cannot revive a synthesized impact',()=>{
+  const ctx=mock(),f=fishingSounds(ctx,{},()=>true)
+  for(const name of ['breach','plunge','slap'])assert.equal(f.hit(name),false)
+  assert.equal(ctx.made.length,0)
 })
 test('the reel loops only while something turns, and lets go of its players',()=>{
   const ctx=mock(),f=fishingSounds(ctx,{},()=>true)

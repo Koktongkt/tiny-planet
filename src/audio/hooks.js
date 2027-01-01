@@ -1,6 +1,6 @@
 // Game events -> SFX, wired from INSIDE the audio chunk: no game file imports, nothing new in the startup chunk.
 // Three kinds of hook, all cheap:
-//  1. act.js blip(kind) asks window.__tpAudio.play(kind) first (every startAct: pick, cast, reel, door, craft, pet, home acts…)
+//  1. act.js blip(kind) uses window.__tpAudio.play(kind) (every startAct: pick, cast, reel, door, craft, pet, home acts…)
 //  2. wraps on the lazy systems' public objects (window.__sc.shutter / digAt, window.__sb.giveGift / deliverErrand),
 //     installed once they exist (liveC loads ~4 s after the first frame)
 //  3. a 10 Hz diff of state the game already exposes (dialogue page, open panel, bag + coins,
@@ -9,13 +9,11 @@ import { HER_LAND } from '../world/footfall.js'
 import { ACT_SFX } from './sfx.js'
 import { pipNear } from './pip.js'
 import { mochiNear } from './mochi.js'
-const HMM = ['hmm', 'hmm2', 'hmm3']
-const hash = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h }
 export function hookGame(S, w = window) {
-  const st = { talk: null, page: -1, panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, wrapped: {} }
+  const st = { panel: undefined, inv: -1, coin: -1, tut: -1, done: -1, ride: false, photo: false, k: -1, ph: 0, pt: 0, lastBag: -Infinity, wrapped: {} }
   const play = (n, o) => S.play(n, o)
-  let book, turn=0, nextEmber=0
-  function cottage(L, now) {
+  let book, turn=0
+  function cottage(L) {
     const h=w.__home
     const indoors=h?.inside && !h.alt && L.mode!=='orbit'
     const pose=indoors && h.pose?.kind==='read' && h.pose.book>.2 ? h.pose : null
@@ -25,19 +23,17 @@ export function hookGame(S, w = window) {
       play('page',{vol:.48,rate:page===1?.91:1.07})
     book=pose
     turn=page
-    // A recorded fire owns the entire burn, including the ember contacts.
-    if(!indoors || !(h.fire>0 && h.heat>.025) || S.local?.ownsFire){nextEmber=0;return}
-    if(now>=nextEmber){
-      play('ember',{vol:h.heat*(w.__herNearStove?1:.42),rate:.87+Math.random()*.25})
-      nextEmber=now+.48+Math.random()*1.14
-    }
   }
-  /** act.js kinds -> our sounds (returns true so the old blip stays quiet) */
   function act(kind) {
-    if (kind === 'pet') { setTimeout(() => { const L = w.__lastAct, dog = L && L.kind === 'dog' && performance.now() - L.t < 200
-      if (dog && w.__tpAudio && w.__tpAudio.pip) w.__tpAudio.pip('woof', { delay: 0.25 }) // Pip: one soft recorded woof as he leans in
-      else if (L && L.kind === 'cat' && performance.now() - L.t < 200) { /* Mochi voices her own reply (Cat.jsx: a mew, or nothing when she ignores you) */ }
-      else play(dog ? 'bark' : 'meow', { rate: 0.96 + Math.random() * 0.08 }) }, 0); return true }
+    if (kind === 'pet') {
+      // Dog.jsx tags the action just after startAct. The cats voice their own replies.
+      setTimeout(() => {
+        const last = w.__lastAct
+        if (last?.kind === 'dog' && performance.now() - last.t < 200)
+          w.__tpAudio?.pip?.('woof', { delay: .25 })
+      }, 0)
+      return true
+    }
     const n = ACT_SFX[kind]; return n ? play(n) : false
   }
   const wrap = (o, k, after) => { const f = o && o[k]; if (typeof f !== 'function' || f.__tpa) return; const g = function (...a) { const r = f.apply(this, a); try { after(r, a) } catch (e) {} return r }; g.__tpa = 1; o[k] = g }
@@ -53,14 +49,9 @@ export function hookGame(S, w = window) {
   /** 10 Hz: L = listener (ambient.js), Z = zones, now = ctx time, look = scheduling horizon (s) */
   function tick(L, Z, now, look = 0.15) {
     install()
-    cottage(L,now)
+    cottage(L)
     const G = w.__game && w.__game.G
-    // The lightweight SFX-only adapter retains the old fallback.
-    const T = w.__talk, who = T && T.open
-    if (S.dialogue) S.dialogue.tick(T,L,S.life?.tick(L,w))
-    else if (who && (who !== st.talk || T.page !== st.page)) { const key = who.key || ''
-      if (key === 'scholar') play(HMM[(T.page + (who !== st.talk ? 0 : 1)) % 3]); else play('talk', { rate: 0.82 + (hash(key) % 40) / 100 }) }
-    st.talk = who || null; st.page = T ? T.page : -1
+    S.dialogue?.tick(w.__talk,L,S.life?.tick(L,w))
     if (G) {
       const p = G.ui.panel || null
       if (st.panel !== undefined && p !== st.panel) play(p === 'journal' ? 'page' : p ? 'ui_open' : 'ui_close')
@@ -71,7 +62,9 @@ export function hookGame(S, w = window) {
       if (st.coin >= 0 && c !== st.coin) play(c > st.coin ? 'coin' : 'coin_spend')
       st.inv = n; st.coin = c
       const tu = G.s.tutorial && G.s.tutorial.done ? Object.keys(G.s.tutorial.done).length : 0
-      if (st.tut >= 0 && tu > st.tut) play('tut'); st.tut = tu
+      // Consume progress during a scene fade silently so it cannot chime on arrival.
+      if (st.tut >= 0 && tu > st.tut && !w.__home?.fade && !w.__museum?.busy) play('tut')
+      st.tut = tu
     }
     const R = w.__scRide, riding = !!(R && R.riding)
     if (riding !== st.ride) play(riding ? 'bell' : 'alight'); st.ride = riding
@@ -110,12 +103,8 @@ export function hookGame(S, w = window) {
       const surf=w.__home?.inside||L.loc==='house'?'wood':indoor?'stone':
         (P.n&&S.ground?.(P.n))||(Z.village>.6?'stone':'grass')
       const damp=wet>.15
-      const step=S.steps?.play(surf,{at,vol:v*(damp ? .78 : 1)})
-      if(!step)play(surf==='wood'||surf==='bridge'?'step_wood':surf==='stone'||surf==='gravel'?'step_stone':'step_grass',{at,vol:v})
-      if(damp){
-        const vol=v*wet*(surf==='bridge' ? .42 : .68)
-        if(!S.steps?.wet?.({at,vol}))play('step_wet',{at,vol})
-      }
+      S.steps?.play(surf,{at,vol:v*(damp ? .78 : 1)})
+      if(damp)S.steps?.wet?.({at,vol:v*wet*(surf==='bridge' ? .42 : .68)})
     }
   }
   return { act, tick, st }

@@ -1,0 +1,41 @@
+import { objects } from './objectIndex.js'
+
+// Short contacts share one decode after audio unlock. A missed one-shot never
+// fires late. The session owns the buffer, including the train's short cues.
+export function objectBank(ctx, load = async signal => {
+  const r = await fetch(new URL('./field/objects.mp3', import.meta.url), { signal })
+  if (!r.ok) throw Error('Object sounds unavailable')
+  return ctx.decodeAudioData(await r.arrayBuffer())
+}) {
+  const controller = new AbortController()
+  let buffer
+  const ready = load(controller.signal).then(b => {
+    if (!controller.signal.aborted) buffer = b
+  }).catch(() => {})
+  function take(name) {
+    if (!buffer || !Object.hasOwn(objects, name)) return
+    const [offset, duration] = objects[name]
+    return { buffer, offset, duration }
+  }
+  return { take, ready, dispose() { controller.abort(); buffer = null } }
+}
+
+// Recording, gain and optional rate. Keep the museum's heavier leaf distinct
+// from the small garden gate. A repaired latch no longer squeaks.
+export const materials = {
+  door_open: ['door_open', .29], door_close: ['door_close', .22],
+  museum_open: ['door_open', .31, .84],
+  gate_open: ['gate_open', .23], gate_close: ['gate_close', .17],
+  gate_fixed_open: ['gate_fixed_open', .17], gate_fixed_close: ['gate_fixed_close', .15],
+  mill_axle: ['mill_axle', .042], tea_chime: ['bell', .092, .92],
+  bell: ['bell', .17], alight: ['bridge', .2],
+  step_grass: ['grass', .11], step_stone: ['gravel', .16], step_cap: ['dough', .21, .81],
+  tree_rustle: ['leaf', .19, .85], chop: ['chop', .32, .87],
+  place: ['place', .2], pick: ['leaf', .17], bag: ['bag', .21], page: ['paper', .21],
+  feed: ['feed', .19], munch: ['munch', .16], shutter: ['shutter', .25],
+  dig: ['soil', .3], cast: ['cast', .27], splash: ['splash', .3],
+  water: ['pour', .22], bath: ['water', .24], tea: ['pour', .2, .84],
+  craft: ['mallet', .24], cook: ['sizzle', .21], cook_stir: ['stir', .19],
+  cook_sizzle: ['sizzle', .16], cook_pour: ['pour', .18], cook_press: ['dough', .19],
+  keeper_resonance: ['stone', .32, .8],
+}

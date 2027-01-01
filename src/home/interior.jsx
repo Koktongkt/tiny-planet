@@ -10,7 +10,7 @@ import React, { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { HOME, ROOM, DOOR, BLOCKS, wallH, wallAt, roomToWorld } from './state.js'
 import { O, GEO, tm, OUT, Merge } from './kit.jsx'
-import { visit } from '../pets/houseVisit.js'
+import { cottageDoor } from './doors.js'
 import { RainGlass } from './RainGlass.jsx'
 import { sunStrength } from './household.js'
 import { rot } from '../time/clock.js'
@@ -284,7 +284,7 @@ function NookTiles() {
 // ---------- the front door: arched wall in the rim + a swinging leaf ----------
 export function DoorWay() {
   const leaf = useRef()
-  useFrame((_, dt) => { if (HOME.inside && leaf.current) leaf.current.rotation.y += ((HOME.doorOpen || visit.door ? 1.25 : 0) - leaf.current.rotation.y) * Math.min(1, dt * 6) })
+  useFrame((_, dt) => { if (HOME.inside && leaf.current) leaf.current.rotation.y += ((cottageDoor(HOME) ? 1.25 : 0) - leaf.current.rotation.y) * Math.min(1, dt * 6) })
   const { x, z, w, h } = DOOR, zc = z + 0.035 // centred in the wall's thickness
   return <group>
     <Prop id="doorFrame" opts={{ w, h, f: 0.045, d: 0.055 }} position={[x, 0, zc]} />

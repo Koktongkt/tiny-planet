@@ -1,6 +1,7 @@
 import {trainField} from './spatial.js'
 import { Vector3 } from 'three'
 import { musicDistrict } from './music/districts.js'
+import { meadowGrass, nightInsects } from './habitats.js'
 import { spatial } from './spatial.js'
 import {passenger,railTour} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
@@ -34,7 +35,7 @@ export function defaultListener() {
   if (H && H.inside && L && L.homeN) n = L.homeN
   // where she is, for the score: her house (HOME.inside), the museum hall (museumC MU.inside), aboard the train, or out
   const house = !!(H && H.inside), museum = !!(M && M.inside), loc = house ? 'house' : museum ? 'museum' : (passenger.current?.mode==='riding'||R?.riding) ? 'train' : 'outdoor'
-  return { n, wet:T.wet||0, phase: T.phase, sailing: !!P?.sailing, sleeping: H?.pose?.kind === 'sleep', right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
+  return { n, wet:T.wet||0, phase: T.phase, sailing: !!P?.sailing, rowing: !!P?.rowing, sleeping: H?.pose?.kind === 'sleep', right: cameraRight(), mode: VIEW.mode, inside: house || museum, loc, night: T.night, season: T.season }
 }
 /** zone weights 0..1: bees (the bee farm's hum), river, lake (lake + harbour sea), forest, village, meadow, hill, peak (Keepers' Peak), sea (the
  *  southern shore), night */
@@ -49,7 +50,9 @@ export function zonesAt(L) {
   const [x,y,z,force] = forestWind.value
   const gust = force ? spatial(u, {x,y,z}, L.right, R, 3.2) : null
   const forest = Math.max(near(u, ZONES.forest, ZONES.forest.r, 2.5), near(u, ZONES.giant, ZONES.giant.r, 2))
-  const village = near(u, VILLAGE, 0.1, 3), meadow = Math.max(near(u, ZONES.meadow, ZONES.meadow.r, 2.5), 0.7 * near(u, ZONES.terraces, ZONES.terraces.r, 2))
+  const village = near(u, VILLAGE, 0.1, 3)
+  const field = OLD_WORLD ? near(u, ZONES.meadow, ZONES.meadow.r, 2.5) : meadowGrass(u)
+  const meadow = Math.max(field, .7 * near(u, ZONES.terraces, ZONES.terraces.r, 2))
   const hill = c((height(u) - 0.12) / 0.7)
   // reworked planet: the Peak's summit (wind + birds) and the sea shore (surf), fading over 3 units; 0 under ?world=old
   const peak = PEAK ? near(u, PEAK, PEAK.r, 3) : 0
@@ -57,11 +60,12 @@ export function zonesAt(L) {
   const sea = OLD_WORLD ? 0 : c(1 - coast / 3) ** 1.5
   const surf = OLD_WORLD ? 0 : c(1 - Math.abs(coast) / 3) ** 1.5
   // Stage C: rain 0..1 from the weather hooks (__T.kind / __T.rain; Codor), read defensively
-  const rain = L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0)
+  const rain = c(L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0))
+  const night = c(L.night ?? T.night)
   // Stage C train: distance to the nearest car (TRAIN.cars, zones.jsx), speed from liveC's TS, riding from liveC's RIDE
   const tr = trainNear(u, L)
   const hives = OLD_WORLD ? 0 : humAt(u)
-  const bees = hives * beesAwake({ night: L.night ?? T.night, dusk: L.dusk ?? T.dusk, rain: c(rain) })
+  const bees = hives * beesAwake({ night, dusk: L.dusk ?? T.dusk, rain })
   // Keep the original mix-based boundaries only on the old comparison map.
   const district = !OLD_WORLD ? musicDistrict(u) :
     near(u, ZONES.terraces, ZONES.terraces.r, 1) > .6 ? 'terraces' :
@@ -70,7 +74,8 @@ export function zonesAt(L) {
     forest > .65 ? 'forest' : lake > .55 ? 'lake' : meadow > .65 ? 'meadow' : null
   return { region: district, harbour, surf, riverPan, falls: falls.gain ** 1.4, fallsPan: falls.pan,
     breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
-    bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night: c(L.night ?? T.night), rain: c(rain), ...tr }
+    bees, marketPan: spatial(u, VILLAGE, L.right, R).pan, market: OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), river, lake, forest, village, meadow, hill, peak, sea, night, rain,
+    ...nightInsects(u, L, night, rain), ...tr }
 }
 /** {train 0..1 (1 within ~0.6 units, fading over 7), trainSpeed 0..1, riding} — L.train / L.trainSpeed / L.riding override */
 export function trainNear(u, L = {}) {

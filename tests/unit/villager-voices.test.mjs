@@ -2,22 +2,22 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {PROFILES} from '../../src/talk/profiles.js'
 import {cast} from '../../src/characters/villagers/cast.js'
-import {emotions, renderVoice, sampleRate, voices} from '../../src/audio/villagerVoices.js'
+import {emotions, voices} from '../../src/audio/villagerVoices.js'
 import {dialogueVoice, expression} from '../../src/audio/dialogueVoice.js'
 
 test('every resident and local merchant has a distinct voice and eight playable reactions',()=>{
   assert.deepEqual(Object.keys(voices).sort(),Object.keys(PROFILES).sort())
   assert.deepEqual(Object.keys(cast).sort(),Object.values(PROFILES).map(p=>p.name.split(' ').at(-1)).sort())
-  const rendered = new Set()
+  const takes = new Set()
   assert.equal(emotions.length,8)
-  for (const key of Object.keys(voices)) for(const feeling of emotions) {
-    const data=renderVoice(key,feeling)
-    assert.ok(data.every(Number.isFinite))
-    const peak=data.reduce((a,b)=>Math.max(a,Math.abs(b)),0)
-    assert.ok(peak>.14 && peak<.3 && data.length < .8*sampleRate)
-    rendered.add(Buffer.from(data.buffer).toString('base64'))
+  for (const {name,spans} of Object.values(voices)) {
+    assert.equal(spans.length,emotions.length)
+    for(const [offset,duration] of spans) {
+      assert.ok(Number.isFinite(offset) && offset>=0 && duration>0 && duration<2)
+      takes.add(name+'/'+offset)
+    }
   }
-  assert.equal(rendered.size,Object.keys(voices).length*emotions.length)
+  assert.equal(takes.size,Object.keys(voices).length*emotions.length)
 })
 
 test('gift feedback and dialogue select the intended expression',()=>{
@@ -30,9 +30,13 @@ test('gift feedback and dialogue select the intended expression',()=>{
 test('one speaker, no repeated pages, interrupted or out of range conversations stop',()=>{
   const calls=[], param={setTargetAtTime(){}},node={connect(){},disconnect(){}}
   const ctx={currentTime:0,createGain:()=>({...node,gain:{...param}}),
-    createBuffer:(_,n)=>({getChannelData:()=>new Float32Array(n)}),
     createBufferSource:()=>({...node,start(){calls.push(this)},stop(){this.done=true}})}
-  const d=dialogueVoice(ctx,{},10.4,()=>true)
+  const d=dialogueVoice(ctx,{},10.4,()=>true,{
+    warm(){},dispose(){},clip(key,feeling){
+      const [offset,duration]=voices[key].spans[emotions.indexOf(feeling)]
+      return {buffer:voices[key].name,offset,duration}
+    }
+  })
   const L={n:{x:0,y:1,z:0}},a={key:'baker',n:L.n},b={key:'scholar',n:L.n}
   const T={open:a,page:0,lines:{pages:['Hello','Question?','Reply']}}
   function step(t,count){ctx.currentTime=t;d.tick(T,L);assert.equal(calls.length,count)}

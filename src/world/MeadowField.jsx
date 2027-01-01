@@ -305,9 +305,9 @@ export default function MeadowGrass({ P, open, home }) {
     destinations.tree.rotation.x=(.006+.019*gust+.008*rain)*Math.sin(t*1.63)
     destinations.bell.rotation.z=(.064+.41*gust+.12*rain)*Math.sin(4.6*t)
     const range=P.n.angleTo(RIDGE_TREE.n)*R
-    if(bellStrike(t,lastBell.current,gust,range,!home.inside&&!home.alt&&!window.__museum?.inside)){
+    if(VIEW.mode!=='orbit'&&bellStrike(t,lastBell.current,gust,range,!home.inside&&!home.alt&&!window.__museum?.inside)){
       lastBell.current=t
-      window.__tpAudio?.fx?.('tea_chime',{vol:.49*(1-range/2.65),rate:.79})
+      window.__tpAudio?.fx?.('tea_chime',{source:RIDGE_TREE.n,range:2.65,vol:.49,rate:.79})
     }
     const breeze=meadowGust(sealPos.dot(WIND_DIR),sealPos.dot(WIND_SIDE),t)
     destinations.engraving.emissiveIntensity=.025+.23*breeze+(age<8?1.12*Math.sin(Math.PI*age/8):0)
@@ -350,7 +350,7 @@ export function MeadowMill({player, home}) {
     const before = Math.floor(-rotor.z / Math.PI)
     rotor.z -= step * speed.current * (1+1.65*(window.meadowLife?.gust||0)+Math.min(1,Math.max(0,(window.__game?.G.sailUntil||0)-t)))
     // One sound per half-turn, so the cadence follows the actual axle.
-    if (Math.floor(-rotor.z / Math.PI) !== before && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
+    if (Math.floor(-rotor.z / Math.PI) !== before && VIEW.mode !== 'orbit' && player && !home?.inside && !home?.alt && !window.__museum?.inside) {
       const vol = axleVolume(player.n.angleTo(MILL) * R)
       if (vol > 0) window.__tpAudio?.fx?.('mill_axle', {source:MILL, vol, rate:.83+.29*speed.current})
     }

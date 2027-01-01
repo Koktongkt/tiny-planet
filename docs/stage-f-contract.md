@@ -50,7 +50,7 @@ The bag marks a perfect dish with a small sparkle. Skip is always on the panel. 
 
 One lazy chunk, fetched the first time she cooks (Auto-cook does not need it). Shared shell: open and close, timer, pointer input, scoring, Skip, result toast. The four steps plug into that shell. Drawn in the DOM and SVG, so it adds no draw calls. While it is open the WebGL loop idles (`frameloop: 'demand'`) and the HUD, title, and touch pad are hidden. `touch-action: none` and the gesture events are swallowed. Closing puts the loop and the HUD back.
 
-Sounds `cook_stir`, `cook_sizzle`, `cook_pour`, and `cook_perfect` are procedural and live with that chunk. Their numbers sit in `src/game/cook/sfx.js`. The overlay calls `window.__tpAudio?.fx(name)`.
+The [step controls](../src/game/cook/sfx.js) send stirring, pan, pouring and pressing contacts to the [shared mixer](living-soundscape.md). The spoon must move, the pour begins with the first hold, and the pan responds when the fish lands and turns. The mixer owns the recordings and the separate `cook_perfect` reward. Check timing and routing with `node --test tests/unit/stagef.test.mjs`.
 
 ## How to try
 
