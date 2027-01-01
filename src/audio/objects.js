@@ -30,6 +30,7 @@ export const materials = {
   hall:['hall',.225], soil_touch:['soil',.2],
   gate_open: ['gate_open', .23], gate_close: ['gate_close', .17],
   gate_fixed_open: ['gate_fixed_open', .17], gate_fixed_close: ['gate_fixed_close', .15],
+  skip:['skip',.22], rope:['rope',.076,.81], harbour_knock:['bridge',.105,.8],
   kite_cloth:['sail',.095], net_swish:['cloth',.13,1.32], paddle:['paddle',.125],
   bark_split:['split',.235], paws:['paws',.099,1.15], landing:['wool',.135],
   fur:['cloth',.063,.86], branch_flex:['twig',.10,.78], leaf_rustle:['leaf',.135],

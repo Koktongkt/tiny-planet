@@ -86,7 +86,9 @@ The effects bus limits this bank to four simultaneous voices. Muting or hiding t
 
 ### Travel
 
-The railway clock drives [railAudio.js](railAudio.js). Rolling wheels, brake, whistle, chuffs, bell and doors share a distance filter and pan from the nearest carriage. The wheel recording stops at the platform. voyage.js reads the rowboat and skiff from the player at the audio tick. lakeRide.js owns voluntary landing contact. harbourGulls.js and Lakeside.jsx trigger the two close encounters. See tests/unit/audio-j.test.mjs for the transport contract.
+The railway clock drives [railAudio.js](railAudio.js). Rolling wheels, brake, whistle, chuffs, bell and doors share a distance filter and pan from the nearest carriage. The wheel recording stops at the platform. voyage.js reads the rowboat and skiff from the player at the audio tick. lakeRide.js owns voluntary landing contact. harbourGulls.js and Lakeside.jsx trigger the two close encounters. The sliding carriage latch uses `rail_open` and `rail_close`. The cabin softens treble and each car crossing the trestle contributes a little more rolling weight.
+
+[Travel detail](travelDetail.js) reuses short recordings on Sounds with a single active playback slot. Read bicycle distance, trolley spin, oar angle and the skiff’s helm clock from their owners. Stop on interrupted travel and skip missed contacts. The skiff lowers the wake tone, its canopy flutters on a hard turn and the oars drip on recovery. Moored ropes and fender knocks track crests at tied hulls. The three skipping-stone contacts follow each visible ring without using wildlife cooldowns. Check `node --test tests/unit/audio-{j,rail,travel}.test.mjs`.
 
 ### Device output
 

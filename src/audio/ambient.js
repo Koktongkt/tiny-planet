@@ -79,11 +79,11 @@ export function startAudio(opts = {}) {
   const market = marketAmbience(ctx, crowd.input), bees = beeHum(ctx, E.wildlife)
   const contacts=contactBank(ctx)
   const ruins = ruinBank(ctx)
-  const boats=voyage(ctx,E.sfx)
   const audible = () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden && ctx.state === 'running'
   const world = foley(ctx, E.buses, R, audible)
   const bank = activityBank(ctx, E.sfx, audible, undefined, name => objectSound(name) || contacts.take(name) || world.sample(name))
   const sample = name => objectSound(name) || contacts.take(name) || bank.take(name) || world.sample(name)
+  const boats=voyage(ctx,E.sfx,sample,outdoorGround)
   const S = createSfx(ctx, E.sfx, E.buses, sample, audible)
   S.foley = world
   S.ground = outdoorGround
@@ -165,7 +165,7 @@ export function startAudio(opts = {}) {
       S.foley.tick(L,!!(speaking||window.__fishSt),balance.incidental)
       const outdoors = !L.inside && L.mode !== 'orbit' && !SET.muted && SET.volume > 0 && !document.hidden
       ruins.tick(Z.region, outdoors && SET.sfx > 0)
-      boats.tick(window.__player,outdoors && SET.sfx>0,Z.lake>.3||Z.harbour>.25)
+      boats.tick(window.__player,outdoors && SET.sfx>0 && L.loc!=='train',Z.lake>.3||Z.harbour>.25,window.__bike?.RIDE,speaking||window.__fishSt)
       dog.move(position(window.__dog?.n, Infinity, L).pan)
       S.kinako.tick(L, window.__calico, now)
       const h = window.__home

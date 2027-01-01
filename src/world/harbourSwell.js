@@ -73,3 +73,25 @@ export function hullSpray(cabin=false){
    if(r)r.fan=true
  }
 }
+
+// A taut line gives a little at a crest. In heavier water one hull can
+// knock against the fender on the way down. Only count visible moorings.
+export function mooringContacts(cabin=false){
+  let last, tied=false
+  return (n,state,visible,play)=>{
+    const phase=phaseAt(n,state.x)
+    const delta=phase-last
+    last=phase
+    const crossed=tied&&visible&&delta>0&&delta<.45
+    tied=visible
+    if(!crossed||state.y<.009)return
+    const cycle=Math.floor(phase/tau)
+    // Space the two neighbouring ropes apart, with quiet crests between.
+    if((cycle+(cabin?2:0))%4!==0)return
+    const at=phase-cycle*tau
+    const level=Math.min(1,state.y/.024)
+    if(at<delta)play?.('rope',{source:n,range:2.7,vol:.78*level,rate:cabin?.84:1.04})
+    else if(state.y>.016&&at>=2.5&&at-2.5<delta)
+      play?.('harbour_knock',{source:n,range:2.2,vol:.83*level,rate:cabin?.72:.87})
+  }
+}

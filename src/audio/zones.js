@@ -5,7 +5,7 @@ import { beePan } from './bees.js'
 import { canopyCover, meadowGrass, nightInsects, spillAt } from './habitats.js'
 import { spatial } from './spatial.js'
 import { marketCrowd } from './marketCrowd.js'
-import {passenger,railTour} from '../world/railway.js'
+import {passenger,railTour,onTrestle} from '../world/railway.js'
 import {railwayMix} from '../world/railLife.js'
 // Where is she, acoustically? Reads existing world data (src/world.js) + globals the game already exposes
 // (window.__player, window.__home, T/VIEW from common.jsx, VILLAGE_POS from world/village.js).
@@ -88,5 +88,14 @@ export function trainNear(u, L = {}) {
   const j=passenger.current
   const riding = L.riding ?? (j?j.mode==='riding':!!RIDE?.riding)
   const field=trainField(u,cars,L.right,R,riding)
-  return { trainPan:field.trainPan, train: L.train ?? field.train, trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding, ...(j?railwayMix(railTour,j.time,L.night??T.night):{}) }
+  const service=j?railwayMix(railTour,j.time,L.night??T.night):null
+  if(service && cars.length && field.train>0){
+    let over=0
+    for(const car of cars){
+      const p=car?.position
+      if(p && onTrestle(Math.atan2(p.x,p.z)))over++
+    }
+    service.rail.bridge=over/cars.length
+  }
+  return { trainPan:field.trainPan, train: L.train ?? field.train, trainSpeed: c(L.trainSpeed ?? (TS && typeof TS.speed === 'number' ? TS.speed : 0)), riding, ...service }
 }

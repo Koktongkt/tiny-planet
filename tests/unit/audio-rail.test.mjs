@@ -56,7 +56,7 @@ test('recorded station contacts follow each braking, eight-second dwell and depa
       if (i >= 0 && i <= 80) assert.equal(rolls.at(-1).weight, 0)
     }
     const station = events.filter(e => e.name !== 'chuff')
-    assert.deepEqual(station.map(e => e.name), ['brake', 'door_open', 'bell', 'whistle', 'door_close'])
+    assert.deepEqual(station.map(e => e.name), ['brake', 'rail_open', 'bell', 'whistle', 'rail_close'])
     const [brake, open, bell, whistle, close] = station
     assert.ok(brake.time < leg.start)
     assert.ok(Math.abs(open.time - leg.start) < .11)
@@ -133,4 +133,20 @@ test('the comparison train uses speed transitions, without a whistle when joinin
   const { audio, events } = rig()
   for (const trainSpeed of [1, .5, .29, 0, 0, .1, .3]) audio.tick({ train: 1, trainSpeed })
   assert.deepEqual(events.map(e => e.name), ['bell', 'brake', 'whistle'])
+})
+
+test('the cabin softens highs and trestle resonance follows the carriages across', () => {
+  const { tick, rolls, wheels } = rig()
+  const filter = wheels.bus.dest
+  tick(10, 0, { trainSpeed: .6 })
+  const track = filter.frequency.value
+  tick(10.1, 0, { trainSpeed: .6, riding: 1 })
+  const cabin = filter.frequency.value
+  assert.ok(cabin < track)
+  tick(10.2, 0, { trainSpeed: .6, riding: 1, rail: { bridge: .8 } })
+  assert.ok(filter.frequency.value < cabin)
+  assert.ok(rolls.at(-1).weight > rolls[0].weight)
+  assert.equal(rolls.at(-1).rate, rolls[0].rate)
+  tick(10.3, 0, { trainSpeed: .6 })
+  assert.equal(filter.frequency.value, track)
 })
