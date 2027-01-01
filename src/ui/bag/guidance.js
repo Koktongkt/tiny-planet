@@ -11,7 +11,7 @@ import { canDig } from '../../systems/collection.js'
 import { SUMMER_ONLY } from '../../systems/seasonMode.js'
 import { afterRain, dayPos, isRainDay, rainWindow, seasonOf, SEASON_DAYS, SEASONS, weatherAt } from '../../systems/weather.js'
 import { periodAt } from '../../talk/state.js'
-import { ACTIVE_DIG_SITES } from '../../world/regions.js'
+import { ACTIVE_DIG_SITES, region } from '../../world/regions.js'
 import { resting } from '../../world/birchWork.js'
 import { ready as beachReady } from '../../world/beachWork.js'
 import { ready as gladeReady } from '../../world/gladeWork.js'
@@ -26,8 +26,10 @@ const areas = {
   beefarm: ['Bee farm', 'Among the hives and fruit trees'], terraces: ['Rice farm', 'By the paddies'],
   lake: ['Lake', 'Beside still water'], river: ['River', 'In flowing water'], falls: ['Waterfall', 'Near falling water'],
   harbour: ['Harbour', 'Along the coast'], lighthouse: ['Lighthouse', 'By the rocky coast'], sea: ['The Sea', 'Out on open water'],
-  peak: ["Keepers' Peak", 'On rocky slopes'], ruins: ['Lake ruins', 'Near old stones'], museum: ['Museum', 'Near the fossil beds'],
-  village: ['Village', 'Near the houses'], garden: ['Cottage garden', 'Close to home'], grove: ['Birch grove', 'Among pale trunks'],
+  peak: ["Keepers' Peak", 'On rocky slopes'], cliff: ["Cliffs below Keepers' Peak", 'On rocky slopes'],
+  ruins: ['Lake ruins', 'Near old stones'], museum: ['Museum', 'Near the fossil beds'],
+  village: ['Village', 'Near the houses'], bridge: ['Village bridge', 'At a river crossing'],
+  garden: ['Cottage garden', 'Close to home'], grove: ['Birch grove', 'Among pale trunks'],
   orchard: ['Apple orchard', 'Among the fruit trees'], glade: ['Toadstool glade', 'In a woodland clearing'],
   heather: ['Heather Rocks', 'On the open hillside'], coast: ['Windmill Meadow beach', 'On the sand'],
   coastVillage: ['Village beach', 'On the sand'], coastForest: ['Camphor Forest beach', 'On the sand'],
@@ -74,12 +76,27 @@ const fieldActions = {
   rice: 'Cut the grain along the banks', tea: 'Pick the tips beside the paddies', bamboo: 'Gather straw at the edge',
   wheat: 'Cut the grain near the mill', reed: 'Gather along the waterline', clay: 'Dig by the water',
   firefly: 'Catch a light in flight', mushroom: 'Look beneath the trees', shell: 'Comb the sand at the waterline',
-  moon_crystal: 'Search the rocks below the summit', moon_fungus: 'Look among the trees', glowmoss: 'Search the old stones',
+  moon_fungus: 'Look among the trees', glowmoss: 'Search the old stones',
 }
-const search = { lake: 'Search the bank', harbour: 'Comb the waterline', coast: 'Comb the sand', peak: 'Search the rocks below the summit',
+const search = { lake: 'Search the bank', harbour: 'Comb the waterline', coast: 'Comb the sand', cliff: 'Search the rocks',
   terraces: 'Look along the paddy banks', meadow: 'Gather in the grass', grove: 'Look under the birches',
   forest: 'Search the forest floor', ruins: 'Look near the old stones', village: 'Check the paths just outside the houses',
   beefarm: 'Look near the fruit trees' }
+
+// fieldPlus splits the open sand between three beaches. Its harbour finds and
+// fieldLayout's shells and driftwood alternate between the two banks. A live
+// bed takes precedence over that original assignment after relocation.
+const bay = region('harbour')
+const sandySlots = ['coast', 'coast', 'coast', 'coast', 'coastVillage', 'coastVillage', 'coastForest', 'coastForest']
+function fieldArea({ zone, id, item, n }) {
+  if (zone === 'farm') return 'beefarm'
+  if (zone !== 'coast' && zone !== 'harbour') return zone
+  const slot = Number(id.slice(id.lastIndexOf('-') + 1))
+  if (zone === 'coast') return sandySlots[slot] || zone
+  const alternate = id.startsWith('plus-') || item === 'shell' || item === 'driftwood'
+  const west = n ? Math.atan2(n.x, n.z) < bay.lon : alternate && slot % 2 === 0
+  return west ? 'lighthouse' : 'harbour'
+}
 
 function field(s, id, c, spots) {
   const season = FORAGE_BY_ID[id]
@@ -93,14 +110,16 @@ function field(s, id, c, spots) {
   const state = sp => stage(sp, s.day, s.taken[sp.id], Number(c.soaked), c.phase)
   const ripe = rows.find(sp => state(sp) === 'ripe')
   const unpicked = ripe || rows.find(sp => state(sp) === 'covered')
-  const { zone, night } = unpicked || rows[0]
-  const area = ({ cliff: 'peak', farm: 'beefarm' })[zone] || zone
+  const returns = sp => s.taken[sp.id] + (sp.days || growDays(id))
+  const bed = unpicked || rows.reduce((first, sp) => returns(sp) < returns(first) ? sp : first)
+  const { zone, night } = bed
+  const area = fieldArea(bed)
   const nightOnly = night || id === 'moon_fungus' || id === 'moon_crystal'
   const when = rotating ? title(special) : nightOnly ? 'Night' : tidal.has(id) || (!ripe && unpicked) ? 'Low tide'
     : id === 'chanterelle' || id === 'blue_lotus' ? 'After rain' : id === 'prize_fruit' || id === 'nectar' ? 'Dry daylight' : ''
-  const hint = at(area, fieldActions[id] || search[area], when)
+  const hint = at(area, fieldActions[id] || search[zone] || search[area], when)
   if (!unpicked || (rotating && special !== current)) {
-    const next = unpicked ? s.day : Math.min(...rows.map(sp => s.taken[sp.id] + (sp.days || growDays(id))))
+    const next = unpicked ? s.day : returns(bed)
     let n = next - s.day
     if (rotating) {
       const end = n + SEASONS.length * SEASON_DAYS
@@ -115,11 +134,20 @@ function field(s, id, c, spots) {
   return hint
 }
 
-function fishing(s, id, c) {
+const catchable = (id, c) => candidates(FISH[id].spots[0], c).some(([key]) => key === id)
+function tableCatch(s, c) {
   const allowed = k => k !== 'fish' && !s.satchel.favourites.includes(k)
-  const possible = k => candidates(FISH[k].spots[0], c).some(([key]) => key === k)
+  return tableFish.find(k => allowed(k) && catchable(k, c)) || tableFish.find(allowed)
+}
+
+// Old unidentified portions are usable in recipes, but cannot be caught again.
+export function cookingFish(s, env = {}) {
+  return tableCatch(s, conditions(s, env))
+}
+
+function fishing(s, id, c) {
   if (id === 'fish') {
-    id = tableFish.find(k => allowed(k) && possible(k)) || tableFish.find(allowed)
+    id = tableCatch(s, c)
     if (!id) return at(null, 'Unstar a cooking fish first', '', 'Favourites')
   }
   const { spots, season, time, weather } = FISH[id]
@@ -129,7 +157,7 @@ function fishing(s, id, c) {
     weather === 'rain' ? time.includes('night') ? 'during or after rain' : 'rain' : weather === 'clear' && 'clear weather'].filter(Boolean).join(' · ')
   const hint = at(area, area === 'sea' ? 'Cast from a stopped skiff' : 'Cast a fishing rod', when && title(when), spots.map(spotName).join(' or '))
   if (!s.tools.rod) hint.availability = 'Bring a fishing rod'
-  else if (!possible(id)) hint.availability = 'Try another time'
+  else if (!catchable(id, c)) hint.availability = 'Try another time'
   return hint
 }
 
@@ -197,13 +225,16 @@ function special(s, id, c) {
   }
   if (sources.dig.includes(id)) {
     const site = ACTIVE_DIG_SITES.find(d => canDig(s.dig, d.i, day))
-    const area = site?.region || 'ruins'
+    // The village site is by the river crossing, away from the market square.
+    const area = site?.region === 'village' ? 'bridge'
+      : site?.region === 'harbour' && site.lon < bay.lon ? 'lighthouse' : site?.region || 'ruins'
     const hint = at(area, 'Dig at the old stones', 'One dig per site each day')
     if (!site) return delay(hint, s)
     if (id === 'inscription' || id === 'ceramic') return extra(s, id, { ...hint, action: 'Dig at a second site' }, 'dig', 2)
     return hint
   }
-  if (id === 'seedpack' || id === 'skyseed') return at('village', 'Help neighbours with errands', '', 'Village noticeboard')
+  if (id === 'seedpack') return at('garden', 'Make at the bench or help a neighbour', '', 'Bench by your home')
+  if (id === 'skyseed') return at('village', 'Help neighbours with errands', '', 'Village noticeboard')
   if (id === 'water') return at('village', 'Lower and raise the bucket with a watering can', '', 'Village well')
   if (id === 'butterfly' || id === 'grasshopper') return { ...at('meadow', 'Catch one when it settles', 'Daytime'), availability: c.night ? 'Come back in daylight' : '' }
   if (sources.garden.includes(id)) {

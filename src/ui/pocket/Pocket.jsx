@@ -40,7 +40,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
   const before = trail[trail.length - 2], sec = here.sec
   const saved = here.page === 'bookmarks'
   const home = before?.sec === 'satchel' && before.page !== 'bookmarks' && sec !== 'satchel'
-  const deep = !!before && (!roomy || trail.length > 2 || saved || here.page === 'sources' || before.page === 'bookmarks' || before.sec !== sec || !!here.filter)
+  const deep = !!before && (!roomy || trail.length > 2 || saved || !!here.previousView || before.page === 'bookmarks' || before.sec !== sec || !!here.filter)
 
   const shut = () => { setMenu(null); tell('') }
   const go = to => {

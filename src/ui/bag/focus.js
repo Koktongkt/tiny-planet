@@ -27,3 +27,14 @@ export function focusFor(s, goal, env, hint) {
   const next = hint === undefined ? nextHint(s, goal, env) : hint
   return next?.area && !next.depleted ? { area: next.area, item: sourceId(id) } : null
 }
+
+// Give an ingredient the same level of disclosure as its Guide page. Preserve
+// the scaled quantity of any intermediate, and the distinction between home and bag.
+export function rowHint(s, row, env) {
+  const step = row.next
+  if (!step || step.lesson || stations.has(step.place)) return row.hint
+  const hint = clue(s, step.id, env)
+  if (!hint) return row.hint
+  const label = step.id !== row.id ? row.hint.split(' · ')[0] : ''
+  return [...new Set([label, hint.place, hint.returnDay != null ? hint.availability : hint.when].filter(Boolean))].join(' · ')
+}

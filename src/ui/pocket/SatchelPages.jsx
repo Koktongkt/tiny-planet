@@ -3,6 +3,7 @@ import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { carried, discovered, fieldGuide, foodKind, group, info, name, relatedTo } from '../bag/inventory.js'
 import { Art, Find, Hero, Mark, Rail, Rows, Switch, Title, Tool, brief, turn } from './parts.jsx'
 import { handOver, munch } from './play.js'
+import { nextHint, stepText } from '../bag/focus.js'
 import { goalPage, trackedPlan } from '../bag/tracking.js'
 import { IngredientRows } from './RecipePages.jsx'
 import { TrackControls } from './TrackControls.jsx'
@@ -59,19 +60,22 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }
 
-function GoalSummary({ s, plan, show, filterByGoal, go }) {
+function GoalSummary({ s, plan, show, filterByGoal, go, guidanceEnv }) {
+  const step = stepText(plan.step, nextHint(s, plan, guidanceEnv))
   const target = goalPage(s, plan)
   const packedCount = plan.rows.filter(x => x.have >= x.need).length
+  const note = plan.ready || plan.owned || plan.locked ? step.hint
+    : plan.type === 'item' ? step.place : packedCount + ' of ' + plan.rows.length + ' packed'
   const open = show ? target && (() => go(target)) : filterByGoal
   const Row = open ? 'button' : 'div'
   return <Row className="pp-pack-goal" onClick={open}>
     <Art id={plan.icon} hidden={plan.hidden}/>
-    <span>{!show && 'For '}{plan.title}<small>{plan.type === 'item' || plan.owned || plan.ready || plan.locked ? plan.step.hint : packedCount + ' of ' + plan.rows.length + ' packed'}</small></span>
+    <span>{!show && 'For '}{plan.title}<small>{note}</small></span>
     <Mark k="bookmark"/>
   </Row>
 }
 
-export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, here, go }) {
+export function SatchelList({ s, guidanceEnv, view, look, menu, setMenu, tell, roomy, pick, here, go }) {
   const plan = trackedPlan(s), all = packed(s)
   const filter = view.filter === 'Goal' && !plan ? 'All' : view.filter
   const food = filter === 'Food', forGoal = filter === 'Goal'
@@ -96,7 +100,7 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
     {food ? <Switch label="Food type" items={['All', 'Meals & snacks', 'Drinks']} value={view.food || 'All'} onChange={food => change({ food })}/> :
       !roomy && !forGoal && view.query == null && (filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : filter}</Title>}
     <div className="pk-scroll">
-      {plan && (forGoal || filter === 'All' && !refined) && <GoalSummary s={s} plan={plan} show={forGoal} filterByGoal={() => choose('Goal')} go={go}/>}
+      {plan && (forGoal || filter === 'All' && !refined) && <GoalSummary s={s} guidanceEnv={guidanceEnv} plan={plan} show={forGoal} filterByGoal={() => choose('Goal')} go={go}/>}
       {!!items.length && <div className="pk-grid pp-grid">
         {items.map((id, i) => <button className="pk-item" key={id} style={turn(i, roomy ? 7 : 5)} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)}
           aria-description={plan?.relevant.has(id) ? 'For ' + plan.title : undefined} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
@@ -112,7 +116,7 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
           {refined ? <button className="pk-pill soft" onClick={clear}>Clear filters</button> : filter !== 'All' && <button className="pk-pill soft" onClick={() => choose('All')}>Show everything</button>}</p>}
       {forGoal && !refined && !plan.owned && (missing.length > 0 || plan.type === 'recipe') && <div className="pp-shortages">
         <h3>{missing.length ? 'Still needed' : 'All packed'}</h3>
-        {!!missing.length && <IngredientRows s={s} go={go} rows={missing}/>}
+        {!!missing.length && <IngredientRows s={s} go={go} guidanceEnv={guidanceEnv} rows={missing}/>}
       </div>}
     </div>
   </>

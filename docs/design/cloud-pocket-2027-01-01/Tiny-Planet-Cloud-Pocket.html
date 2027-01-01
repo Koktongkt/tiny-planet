@@ -434,7 +434,7 @@ function reset(key=topic){
  timer.forEach(clearTimeout);timer=[];historyStack=[];topic=key
  page=key==='plan'?'recipe':key;bag={...sample};tracked=key==='satchel'?'apple_pie':key==='play'?'heather_tea':''
  follow='';rid=key==='plan'?selected:tracked||'apple_pie'
- 
+
  drawer=false;mode='focus';search=false;q='';tab='cook';filter='all';needed=false;bagtype='all';sub='all';guideFilter='all';tapped=false
  which='new';explain();render(true)
 }

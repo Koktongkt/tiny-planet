@@ -97,7 +97,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
   const tabs=workshop&&<MakingTabs cooking disabled={!!run} craft={()=>{stop();workshop()}}/>
   const sources=useStationSources(s,r,batch,change,id=>choose(meals.find(d=>d.id===id)),!!run||!!plate)
   const verb=s.settings.autoCook?'Auto-cook':kind
-  return <Frame nested={!!sources.page} label="Cottage cookbook" kind=" kt" calm={calmer(s.settings)} busy={!!run} listing={list} back={sources.back||(()=>show(true))} close={()=>{stop();close()}} visit={visit&&(k=>{stop();visit(k)})}
+  return <Frame nested={!!sources.back} label="Cottage cookbook" kind=" kt" calm={calmer(s.settings)} busy={!!run} listing={list} back={sources.back||(()=>show(true))} close={()=>{stop();close()}} visit={visit&&(k=>{stop();visit(k)})}
     extra={review&&<><button disabled={!!run} onClick={()=>{allow(!sample);tell('')}}>{sample?'Use learning mode':'Unlock all recipes'}</button>
       <button disabled={!!run} onClick={()=>{reset();clear();setPlate(null);tell('Ingredients restored')}}>Restock sample</button></>}
     list={<StationList s={s} browser={browser} tabs={tabs||<Title>Cookbook</Title>} recipes={dishes} near={access}
@@ -118,7 +118,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
           <p>{r.purpose}</p>
           <p className="mk-at">{r.station}{available>0&&<> · {available} in your satchel</>}</p>
           <Needs busy={!!run} rows={sources.needs}/>
-          <p className="pp-note" role="status" data-stuck={!report&&!!problem||undefined}>{report||(problem==='Recipe locked'?sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:unlock(r):problem==='Visit the stove'?'Visit the cottage stove':problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</p></>}
+          <p className="pp-note" role="status" data-stuck={!report&&!!problem||undefined}>{report||(!access.sample&&sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:problem==='Recipe locked'?unlock(r):problem==='Visit the stove'?'Visit the cottage stove':problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</p></>}
       </div>
       <div className="pp-acts">
         {run?<>{!run.auto&&<button className={'pk-pill main'+(run.hot?' hot':'')} disabled={run.tried} aria-keyshortcuts="T" title="Taste (T)" onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}

@@ -18,10 +18,18 @@ const doors=[['satchel','Satchel','satchel'],['guide','Guide','relic_lens'],['re
 export function Frame({nested,label,kind='',calm,busy,listing,back,close,visit,list,page,extra}){
   const roomy=!usePocket(),root=useRef(null)
   useEffect(()=>root.current?.focus({preventScroll:true}),[])
+  useEffect(()=>{
+    if(!nested||busy)return
+    const key=e=>{
+      if(e.code==='Escape'){e.stopImmediatePropagation();back()}
+    }
+    window.addEventListener('keydown',key,true)
+    return ()=>window.removeEventListener('keydown',key,true)
+  },[nested,busy,back])
   return <div ref={root} className={'pk pp mk'+kind} data-sec="recipes" data-roomy={roomy||undefined} data-calm={calm} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClickCapture={tapSound}
     onPointerDown={e=>{if(e.target===e.currentTarget&&!busy)close()}}>
     <div className="pk-stage">
-      {!roomy&&!listing&&<button className="pk-x pp-back" aria-label={nested?"Back to recipe":"Back to the list"} disabled={busy} onClick={back}><Mark k="back"/></button>}
+      {((!roomy&&!listing)||(roomy&&nested))&&<button className="pk-x pp-back" aria-label={nested?"Back to recipe":"Back to the list"} disabled={busy} onClick={back}><Mark k="back"/></button>}
       <button className="pk-x" aria-label="Close" onClick={close}><Mark k="close"/></button>
       <section className="pk-page">
         {(roomy||listing)&&<div className="pp-view" key="list" inert={busy?'':undefined}>{list}</div>}

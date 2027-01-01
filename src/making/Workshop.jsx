@@ -84,9 +84,9 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   const tabs=kitchen&&<MakingTabs disabled={!!run} cook={()=>{clearJob();kitchen()}}/>
   const sources=useStationSources(s,r,batch,change,choose,!!run)
   const verb=r.category==='Processing'?'Process':'Make'
-  const reason=problem==='Pattern locked'?sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:unlock(r):problem.startsWith('Visit ')?'Visit '+worksite(r.station):problem
+  const reason=!preview&&sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:problem==='Pattern locked'?unlock(r):problem.startsWith('Visit ')?'Visit '+worksite(r.station):problem
   const notice=run==='preview'?'Just showing you how…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(reason||'Ready to make')
-  return <Frame nested={!!sources.page} label="Making workshop" calm={calm} busy={!!run} listing={showList} back={sources.back||(()=>list(true))} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
+  return <Frame nested={!!sources.back} label="Making workshop" calm={calm} busy={!!run} listing={showList} back={sources.back||(()=>list(true))} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
     extra={review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
       <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
     list={<StationList s={s} browser={browser} tabs={tabs||<Title>Workshop</Title>} recipes={ordered} near={{stations:available}}

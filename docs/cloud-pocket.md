@@ -122,6 +122,20 @@ use the existing back stack and leave the selected bookmark alone until the play
 jam gifts on different days. Show the next useful action, including when she needs to wait until tomorrow.
 Keep this read-only. The original world actions still award every lesson.
 
+### Checking the whole journey · Milestone G
+
+- Run [the save and navigation checks](../tests/unit/pocket-review.test.mjs) with the catalogue and
+  discovery tests. Check old saves, favourite fish, perfect dishes, drawer counts and every goal.
+- In Recipes, Workshop and Cookbook, follow an ingredient to a second plan. Make one, then go Back.
+  Check that the original plan, search and filters remain and that the quantities reflect the new stock.
+- In [the phone test](../tests/smoke/bookmarks.mobile.spec.js), keep a selected quest under the clock.
+  Check the icon-only Food tab, the tracker, Natural clues, Focus map and Hide tracker. Compare the
+  stick and action button positions and sizes before and after tracking.
+- Check narrow portrait, short landscape and desktop at the largest text setting. Every action needs
+  a readable name, a 44 px target and a reachable way Back. Keep reduced motion enabled for one pass.
+- Follow the [CI checklist](ci-architecture.md) for startup, full regression and installed browser checks.
+  Report physical phone testing separately.
+
 ### How much fits on a phone
 
 KT asked for less scrolling, compared three equal steps beside the first build, and chose page by page (25 December

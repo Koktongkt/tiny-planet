@@ -1,5 +1,5 @@
 // A wash behind the existing marks. Only area centres belong here, never individual drops.
-import { dir, DIG_SITE_POS, SEA_LAT } from '../world.js'
+import { BRIDGES, dir, DIG_SITE_POS, SEA_LAT, ZONES, zv } from '../world.js'
 import { GROVE } from '../world/birchGrove.js'
 import { ORCHARD } from '../world/orchardLayout.js'
 import { GLADE } from '../world/gladeLayout.js'
@@ -14,7 +14,7 @@ for (const [key, n] of Object.entries({
   grove: GROVE, orchard: ORCHARD, glade: GLADE, heather: HEATH, coast: dir(SEA_LAT, beaches.station[0]),
   coastVillage: dir(SEA_LAT, beaches.village[0]), coastForest: dir(SEA_LAT, beaches.forest[0]),
   coastSouth: dir(SEA_LAT, BEACH_SOUTH), coastWest: dir(SEA_LAT, BEACH_WEST),
-  river: riverDir(.5), falls: riverDir(0), ruins: DIG_SITE_POS(2)
+  river: riverDir(.5), falls: riverDir(0), bridge: BRIDGES[0].c, ruins: DIG_SITE_POS(2), cliff: zv(ZONES.cliff).normalize()
 })) areas.set(key, n)
 
 export function areaCentre(key, home) {

@@ -2,7 +2,7 @@
 // change. No reserved supplies, background ticks, or dependence on quest selection.
 import { nextLesson } from './learning.js'
 import { insects } from '../../collections/insects.js'
-import { tableFish } from '../../game/fishStock.js'
+import { cookingFish } from './guidance.js'
 import { standing } from '../../making/ready.js'
 import { worksite } from '../../making/projects.js'
 import { furnishings } from '../../systems/museumGoods.js'
@@ -22,12 +22,6 @@ const station = r => foodKind(r.id) ? 'Cottage stove' : cap(worksite(r.station).
 const drawer = 'Cottage drawer'
 const ratio = x => x.have + '/' + x.need
 const step = (id, place, count, hint, hidden = false) => ({ id, place, count, hint, hidden })
-
-// The old unidentified fish portion is spendable, but cannot be fished for.
-// Pick an actual species she hasn't starred for the Guide shortcut.
-function cookingFish(s) {
-  return tableFish.find(k => k !== 'fish' && !s.satchel.favourites.includes(k))
-}
 
 export function destination(s, id) {
   if (s.personal.drawer[id] && !carried(s, id)) return drawer
@@ -97,6 +91,7 @@ function recipePlan(s, r, amount = 1, relevant = new Set(), depth = 0) {
     for (const k of row.options) relevant.add(k)
     if (row.have >= row.need) { row.hint = 'Packed'; continue }
     const next = shortage(s, row, relevant, depth)
+    row.next = next
     row.hint = next.hint
     first ||= next
   }
@@ -193,6 +188,7 @@ function itemPlan(s, id) {
     const place = station(recipe)
     next = step(id, place, '0/1', (id.endsWith('_perfect') ? 'Cook perfectly' : 'See recipe') + ' · ' + place, hidden)
   } else next = shortage(s, row, relevant)
+  row.next = next
   row.hint = next.hint
   return { key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready, lesson: null }
 }

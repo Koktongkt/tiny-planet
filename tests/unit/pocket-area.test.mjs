@@ -6,6 +6,8 @@ import { fieldGuide } from '../../src/ui/bag/inventory.js'
 import { trackedPlan } from '../../src/ui/bag/tracking.js'
 import { focusFor, nextHint, stepText } from '../../src/ui/bag/focus.js'
 import { clue } from '../../src/ui/bag/guidance.js'
+import { region } from '../../src/world/regions.js'
+import { DIG_SITE_POS } from '../../src/world.js'
 
 test('every clue maps to a world area without exposing a collectible location', () => {
   const s = fresh(), home = areaCentre('village')
@@ -15,6 +17,34 @@ test('every clue maps to a world area without exposing a collectible location', 
     assert.ok(n && Math.abs(n.length() - 1) < .001, id)
     assert.ok(!hint.n && !hint.pos, id)
   }
+})
+
+test('Focus uses broad cliffs and live harbour banks, even when a bed moved across the bay', () => {
+  const s = fresh()
+  s.satchel.guidance = 'focus'
+  const next = (id, spots) => focusFor(s, trackedPlan(s, 'item:' + id), { spots })
+  for (const id of ['moon_crystal', 'mineral', 'stone', 'crystal']) {
+    const { area } = next(id)
+    assert.equal(area, 'cliff')
+    assert.ok(areaCentre(area).dot(region('cliff')) > .9999)
+    assert.ok(areaCentre(area).angleTo(areaCentre('peak')) > .18)
+  }
+  const bed = { id: 'plus-pearl-8', item: 'pearl', zone: 'harbour' }
+  for (const area of ['lighthouse', 'harbour']) {
+    const n = areaCentre(area)
+    assert.deepEqual(next('pearl', [{ ...bed, n }]), { area, item: 'pearl' })
+  }
+  const sand = { item: 'clam', zone: 'coast' }
+  const spots = [{ ...sand, id: 'plus-clam-1' }, { ...sand, id: 'plus-clam-7' }]
+  assert.equal(next('clam', spots).area, 'coast')
+  s.taken['plus-clam-1'] = s.day
+  assert.equal(next('clam', spots).area, 'coastForest')
+  s.dig.taken[0] = s.dig.taken[2] = s.dig.taken[3] = s.day
+  const { area } = next('relic_lens')
+  assert.equal(area, 'bridge')
+  assert.ok(areaCentre(area).angleTo(DIG_SITE_POS(4)) < .18)
+  assert.equal(clue(s, 'seedpack').area, next('seedpack').area)
+  assert.match(clue(s, 'seedpack').action, /bench.*neighbour/)
 })
 
 test('only Focus adds a region, and it follows the next useful step', () => {

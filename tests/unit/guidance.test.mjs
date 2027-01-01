@@ -2,8 +2,8 @@ import './_dom-stub.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh } from '../../src/save/schema.js'
-import { clue, sourceId } from '../../src/ui/bag/guidance.js'
-import { fieldGuide } from '../../src/ui/bag/inventory.js'
+import { clue, cookingFish, sourceId } from '../../src/ui/bag/guidance.js'
+import { fieldGuide, section } from '../../src/ui/bag/inventory.js'
 import { tableFish } from '../../src/game/fishStock.js'
 import { harvestBonuses } from '../../src/collections/fieldConditions.js'
 import { BEACH_PICKS } from '../../src/world/coastFinds.js'
@@ -34,10 +34,32 @@ test('all Guide entries have clues before discovery without changing the world',
   assert.equal(broad.action + broad.when + broad.availability, '')
   assert.doesNotMatch(broad.place, /peak|moon|crystal/i)
   s.satchel.guidance = 'focus'
-  assert.equal(clue(s, 'moon_crystal').area, 'peak')
+  assert.equal(clue(s, 'moon_crystal').area, 'cliff')
   assert.equal(sourceId('soft_fleece'), 'wool')
   assert.equal(sourceId('gold_apple'), 'apple')
   assert.equal(sourceId('wax'), 'honey')
+})
+
+test('Shoreline collects both harbour banks and the dune beaches, keeping relics separate', () => {
+  for (const id of ['shell', 'spiral_shell', 'rare_shell', 'clam', 'driftwood', 'seaweed', 'glass', 'rare_glass',
+    'salt', 'pearl', 'sea_holly', 'beach_grass', 'sand_dollar']) assert.equal(section(id), 'Shoreline', id)
+  for (const id of ['message', 'keepsake']) assert.equal(section(id), 'Relics', id)
+})
+
+test('the next coastal clue follows the remaining bank or beach when beds are picked', () => {
+  const s = fresh()
+  assert.equal(clue(s, 'pearl').area, 'lighthouse')
+  assert.equal(clue(s, 'rare_shell').area, 'harbour')
+  const areas = [['plus-clam-2', 'lighthouse'], ['plus-clam-3', 'harbour'], ['plus-clam-1', 'coast'], ['plus-clam-7', 'coastForest']]
+  for (const [slot, area] of areas) {
+    assert.equal(clue(s, 'clam').area, area)
+    s.taken[slot] = s.day
+  }
+  s.taken['plus-glass-5'] = s.day
+  assert.equal(clue(s, 'glass').area, 'coastVillage')
+  assert.equal(clue(s, 'relic_lens').area, 'peak')
+  s.dig.taken[0] = s.dig.taken[2] = s.day
+  assert.equal(clue(s, 'relic_lens').area, 'lighthouse')
 })
 
 test('return hints apply only to known finds and use the real remaining regrowth', () => {
@@ -90,10 +112,15 @@ test('the fishing table decides weather, habitats and suitable unstarred catches
   assert.equal(clue(s, 'rockfish').area, 'lighthouse')
   assert.match(clue(s, 'tuna').action, /skiff/)
   assert.equal(clue(s, 'fish').area, 'lake')
+  s.satchel.favourites = tableFish.slice(1, 6)
+  assert.equal(cookingFish(s, { phase: 0 }), 'crucian')
+  assert.equal(cookingFish(s, late), 'loach')
+  assert.equal(clue(s, 'fish', late).area, clue(s, cookingFish(s, late), late).area)
   s.satchel.favourites = tableFish.filter(id => id !== 'sardine')
   assert.equal(clue(s, 'fish').area, 'harbour')
   s.satchel.favourites.push('sardine')
   assert.equal(clue(s, 'fish').area, null)
+  assert.equal(cookingFish(s), undefined)
 })
 
 test('daily pickups match actual beaches, glade, heather, apple trees, hay and birch slots', () => {

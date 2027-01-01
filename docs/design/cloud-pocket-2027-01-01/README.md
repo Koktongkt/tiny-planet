@@ -1,6 +1,6 @@
 # Cloud Pocket review · 1 January 2027
 
-**Design proposal only.** KT asked to retain the review before implementation. The choices and milestones below are recommendations awaiting review. No changes to gameplay, UI, assets, save data or project rules have been approved here.
+**Archived proposal.** This records the original review. The [Cloud Pocket guide](../../cloud-pocket.md) describes the implemented milestones A–G. In the game, bookmarks leave the selected quest under the clock, and the Food tab uses a bowl icon.
 
 [Open the interactive comparison](./Tiny-Planet-Cloud-Pocket.html) by downloading the HTML file and opening it in a browser. It is self-contained and uses sample inventory and progress. The current layout is reconstructed for comparison. The world view uses a still from Heather Rocks. This file has no connection to the game or the player’s save.
 
@@ -100,7 +100,7 @@ Remove routine overhead broadcasts and delayed chains. Keep feedback tied to the
 | F | Unlock progress, alternatives and intermediate crafting steps | Medium |
 | G | Mobile, desktop, accessibility, save compatibility and performance checks | Essential |
 
-The suggested first review pairs A and B. No milestone has started. The interactive mockup illustrates selected examples. It does not implement world navigation, live availability, inventory transactions or the game’s save system.
+The interactive mockup illustrates selected examples. It does not implement world navigation, live availability, inventory transactions or the game’s save system.
 
 ## How to review the mockup
 
@@ -109,7 +109,7 @@ The suggested first review pairs A and B. No milestone has started. The interact
 3. **Search** — Search for apple or wheat, try the one-ingredient filter and open an entry. The sample uses all 152 plans.
 4. **Messages** — Replay a busy morning and compare A, B and C. Tap Pick to simulate collecting heather. On small screens use Current and Proposed to switch views.
 
-The mockup was checked in Chromium at phone and desktop viewport sizes. Physical device checks and game regression testing belong to a future implementation.
+The mockup was checked in Chromium at phone and desktop viewport sizes. The mockup uses sample controls. Check the stick and action buttons in the game.
 
 ## Source pointers
 

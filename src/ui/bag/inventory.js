@@ -50,11 +50,17 @@ export function relatedTo(id) {
   if(!links.has(id)) links.set(id,book.filter(r=>uses(r,id)||r.icon===id||outputId(r.icon)===id))
   return links.get(id)
 }
+// Recount after a nested craft or storage transfer. The page remembers the
+// requested amount and possible sources, never a second copy of the inventory.
+export const withStock = (s, row) => ({
+  ...row,
+  have: row.options.reduce((n, id) => n + carried(s, id), 0),
+  stored: row.options.reduce((n, id) => n + (s.personal.drawer[id] || 0), 0)
+})
 export function checklist(s,r) {
   return r.needs.map(([ids,need])=>{
     const options=alternatives(ids).filter(i=>ids!=='fish'||!s.satchel.favourites.includes(i))
-    return {options,label:[ids].flat().map(name).join(' or '), need, id:options.find(i=>carried(s,i)) || options[0] || 'fish',
-      have:options.reduce((n,i)=>n+carried(s,i),0), stored:options.reduce((n,i)=>n+(s.personal.drawer[i]||0),0)}
+    return withStock(s, {options,label:[ids].flat().map(name).join(' or '), need, id:options.find(i=>carried(s,i)) || options[0] || 'fish'})
   })
 }
 export function unlock(r) {
@@ -82,8 +88,8 @@ export function section(id) {
   if(fish[id])return 'Fish'
   if(includes('mushroom moon_fungus chanterelle bonnet shelf_mushroom ring_dust',id)) return 'Fungi'
   if(includes('crystal moon_crystal pebble stone mineral river_stone clay',id))return 'Minerals'
-  if(['Lighthouse coast','Sandy coast'].includes(art[id]?.zone))return 'Shoreline'
   if(group(id)==='Keepsakes')return 'Relics'
+  if(['Lighthouse coast','Harbour and lighthouse','Sandy coast'].includes(art[id]?.zone))return 'Shoreline'
   if(includes('wool soft_fleece honey wild_honey gold_comb wax firefly feather eggshell',id))return 'Wildlife'
   if(Object.values(FORAGE).some(ids=>ids.includes(id)))return 'Seasonal'
   return 'Flora & field'

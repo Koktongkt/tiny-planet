@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { foodKind } from '../bag/inventory.js'
+import { foodKind, withStock } from '../bag/inventory.js'
+import { rowHint } from '../bag/focus.js'
 import { clue } from '../bag/guidance.js'
 import { ingredientRoutes, targetPage, trackedPlan } from '../bag/tracking.js'
 import { Art, Mark, Title } from './parts.jsx'
@@ -21,7 +22,8 @@ export function Lesson({ lesson, go }) {
   </Row>
 }
 
-export function Sources({ s, here: { row }, go, update, guidanceEnv, station }) {
+export function Sources({ s, here, go, update, guidanceEnv, station }) {
+  const row = withStock(s, here.row)
   const routes = ingredientRoutes(s, row)
   return <div className="pk-scroll pp-sources">
     {station && <button className="pp-source-back" onClick={station.back}><Mark k="back"/>{station.parent}</button>}
@@ -30,6 +32,7 @@ export function Sources({ s, here: { row }, go, update, guidanceEnv, station }) 
     {routes.length > 1 && <p>{row.fish ? 'Any of these · favourites kept' : 'Use any of these'}</p>}
     {!routes.length && <p>{row.fish ? 'Unstar a cooking fish to use it.' : row.hint}</p>}
     {routes.map(route => {
+      const missing = route.rows.find(raw => raw.have < raw.need)
       const recipe = route.to?.page === 'recipe', key = recipe ? route.id : 'item:' + route.id
       const hint = !recipe && clue(s, route.id, guidanceEnv)
       const label = hint ? [hint.place, hint.when, hint.availability].filter(Boolean).join(' · ') : route.place
@@ -44,7 +47,7 @@ export function Sources({ s, here: { row }, go, update, guidanceEnv, station }) 
         </Link>
         {route.lesson && <Lesson lesson={route.lesson} go={go}/>}
         {station && hint?.action && <small>{hint.action}</small>}
-        {recipe && !route.lesson && <small>{route.ready ? 'Packed' : route.hint}{route.amount > 1 && ' · ×' + route.amount}</small>}
+        {recipe && !route.lesson && <small>{route.ready ? 'Ingredients packed' : missing ? rowHint(s, missing, guidanceEnv) : route.hint}{route.amount > 1 && ' · ×' + route.amount}</small>}
         {route.rows.map(raw => {
           const to = !station && ingredientPage(s, raw), Child = to || station ? 'button' : 'div'
           return <Child className="pp-source-row" key={raw.label} data-short={raw.have < raw.need || undefined}
@@ -64,6 +67,13 @@ export function Sources({ s, here: { row }, go, update, guidanceEnv, station }) 
 // For another technique, show where to go and allow tracking without starting a job.
 export function useStationSources(s, recipe, batch, change, choose, inactive) {
   const [trail, set] = useState([])
+  const [parents, remember] = useState([])
+  const previous = parents.at(-1)
+  function returnToParent() {
+    choose(previous.id)
+    remember(t => t.slice(0, -1))
+    set(previous.trail)
+  }
   const tip = trail.at(-1)
   const visible = tip?.parent === recipe.id && !inactive
   const plan = inactive && foodKind(recipe.id) ? null : trackedPlan(s, recipe.id)
@@ -73,7 +83,12 @@ export function useStationSources(s, recipe, batch, change, choose, inactive) {
     open: () => more({ ...row, need: row.need * batch }) }))
   const station = { back, more, parent: trail.at(-2)?.row.label || recipe.name,
     canOpen: id => !!foodKind(id) === !!foodKind(recipe.id),
-    choose: id => { set([]); choose(id) } }
-  return { needs, lesson: plan?.lesson, clear: () => set([]), back: visible && back,
+    choose: id => {
+      remember(t => [...t, { id: recipe.id, trail }])
+      set([])
+      choose(id)
+    } }
+  return { needs, lesson: plan?.lesson, clear: () => { set([]); remember([]) },
+    back: visible ? back : previous && !inactive && returnToParent,
     page: visible && <Sources key={trail.length} s={s} here={tip} station={station} update={change}/> }
 }

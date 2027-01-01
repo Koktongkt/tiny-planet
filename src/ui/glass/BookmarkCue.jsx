@@ -2,14 +2,14 @@
 import React, { useLayoutEffect } from 'react'
 import { G } from '../../game/store.js'
 import { focusFor, nextHint, stepText } from '../bag/focus.js'
-import { liveGuidance } from '../bag/liveGuidance.js'
+import { useLiveGuidance } from '../bag/liveGuidance.js'
 import { Art, Mark } from '../pocket/parts.jsx'
 import { trackedPlan } from '../bag/tracking.js'
 import './bookmarkCue.css'
 
 export default function BookmarkCue({ s, open }) {
   const goal = trackedPlan(s)
-  const env = liveGuidance(), hint = nextHint(s, goal, env)
+  const env = useLiveGuidance(), hint = nextHint(s, goal, env)
   const focus = focusFor(s, goal, env, hint)
   useLayoutEffect(() => {
     G.pocketFocus = focus

@@ -3,6 +3,7 @@ import { newPlan, openPlan } from '../../collections/fieldLessons.js'
 import { book, recipeById, relatedTo, unlock } from '../bag/inventory.js'
 import { isSaved, isTracking } from '../bag/bookmarks.js'
 import { ingredientPage, Lesson } from './Sources.jsx'
+import { rowHint } from '../bag/focus.js'
 import { trackedPlan } from '../bag/tracking.js'
 import { TrackControls } from './TrackControls.jsx'
 import { browseRecipes, craftKinds, destination, isMeal, recipeStatus } from '../../making/browse.js'
@@ -62,10 +63,10 @@ export function ItemRecipes(ctx) {
 }
 
 /** The same ingredient opens the same source in a recipe or a satchel shortage. */
-export function IngredientRows({ s, rows, go, amount = 1 }) {
+export function IngredientRows({ s, rows, go, amount = 1, guidanceEnv }) {
   return <div className="pp-ingredients">{rows.map(x => {
     const to = ingredientPage(s, x, amount), need = x.need * amount, short = x.have < need
-    const detail = (short ? x.hint : 'Packed') + (x.stored > 0 ? ' · ' + x.stored + ' at home' : '')
+    const detail = (short ? rowHint(s, x, guidanceEnv) : 'Packed') + (x.stored > 0 ? ' · ' + x.stored + ' at home' : '')
     const Row = to ? 'button' : 'div'
     return <Row key={x.label} data-short={short || undefined}
       aria-label={to ? `${x.label}, ${x.have} of ${need}` : undefined} aria-description={to ? detail : undefined} onClick={to ? () => go(to) : undefined}>
@@ -76,7 +77,7 @@ export function IngredientRows({ s, rows, go, amount = 1 }) {
   })}</div>
 }
 
-export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
+export function RecipePage({ here: { id }, s, go, making, update, roomy, guidanceEnv }) {
   const [wanted, amount] = useState(1)
   const r = recipeById(id), j = recipeStatus(s, r, making), plan = trackedPlan(s, r.id)
   const n = j.ready ? Math.max(1, Math.min(wanted, j.max || 1)) : 1, first = plan.rows.find(x => x.have < x.need)
@@ -95,7 +96,7 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
     </div>
     {perfected(s, r.icon) && <p className="pp-note">✦ Cooked perfectly</p>}
     {lesson ? <Lesson lesson={lesson} go={go}/> : <p>{j.locked ? unlock(r) : j.owned ? 'You already have one.' : r.purpose}</p>}
-    <IngredientRows s={s} go={go} rows={plan.rows} amount={n}/>
+    <IngredientRows s={s} go={go} guidanceEnv={guidanceEnv} rows={plan.rows} amount={n}/>
     {j.ready && <p className="pp-note">{j.here ? 'Ready here' : 'All packed'}</p>}
     <div className="pp-pack-actions">
       <TrackControls s={s} goalKey={r.id} update={() => { openPlan(s, r.id); update() }}/>
