@@ -40,6 +40,7 @@ import {farmClock, noteWork, noteThresh, noteBale, cartBales} from './world/rice
 import {hutNormal, hutSeatTop, hutPoint, hutForward, hutSide} from './world/farmHut.js'
 import { actors, bodyRadius, BLOCKERS, addBlockers, navRoute, usedBy, walkingClearance, pushOut, nearCache, nearList, insideBlocker, clearPaceLine, depth as blockerDepth } from './world/blockers.js'
 import { applyTo as applyWeather } from './systems/weather.js'
+import { groundShadows } from './world/shadowMotion.js'
 import { lightAnchor, outdoorSun, sunState } from './world/outdoorLight.js'
 import { outdoorFrameComplete } from './home/exitFrame.js'
 import { OutdoorScenery } from './world/OutdoorScenery.jsx'
@@ -304,7 +305,7 @@ function ShapedGround() {
   useEffect(() => () => coarse?.forEach(g => g.dispose()), [coarse])
   useEffect(() => () => fine?.forEach(g => g.dispose()), [fine])
   useEffect(() => { if (L && (fine || !SHORE_FINE)) { window.__groundReady = true; bootStage('ground', 1) } }, [L, fine])
-  const mat = useMemo(() => L && L.bankEdge(openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6)))), [L])
+  const mat = useMemo(() => L && groundShadows(L.bankEdge(openPondInGround(inkRim(paint(new THREE.MeshToonMaterial({ color: '#ffffff', vertexColors: true, gradientMap: WARM_RAMP }), 0.06, true, 1.6))))), [L])
   return <>{chunks?.map((g, i) => <mesh receiveShadow key={i} geometry={g} material={mat} />)}</>
 }
 function LegacyGround() {

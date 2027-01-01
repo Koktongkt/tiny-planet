@@ -9,6 +9,7 @@ const CloudsLazy = lazy(() => import('./Clouds.jsx').then(m => ({ default: m.Clo
 export function Clouds() { return <Suspense fallback={null}><CloudsLazy /></Suspense> }
 import { R, WS, rnd, randDir, wind } from '../world.js'
 import { lightAnchor } from './outdoorLight.js'
+import { createSunGrid, groundShift, trackSun } from './shadowMotion.js'
 import { planetRef, T, ss, C, CC, toon, VIEW } from '../common.jsx'
 import { VILLAGE, HAMLET } from './village.js'
 import { HOME } from '../home/state.js'
@@ -94,9 +95,10 @@ export function Lights() {
   const weatherStrength = useRef(null)
   const center = useMemo(() => new THREE.Vector3(), [])
   const localUp = useMemo(() => new THREE.Vector3(), [])
-  const [snapX, snapY, snapZ] = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], [])
+  const snapGrid = useMemo(createSunGrid, [])
   const cDay = C('#fff3dc'), cDusk = C('#ffa070'), tmp = new THREE.Color()
   useFrame((_, dt) => {
+    groundShift.value.set(0, 0)
     sun.current.position.copy(T.sun).multiplyScalar(20)
     if (planetRef.current && !HOME.inside) {
       const orbit = VIEW.mode === 'orbit'
@@ -107,14 +109,10 @@ export function Lights() {
         shadowCamera.right = shadowCamera.top = radius
         shadowCamera.updateProjectionMatrix()
       }
-      // Move the shadow box in whole shadow-map texels, across the light's view. Recentred freely on every step, each
-      // static shadow edge resampled differently and crawled over rocks and fields as she walked.
-      snapZ.copy(T.sun).normalize(); snapX.crossVectors(shadowCamera.up, snapZ)
-      if (snapX.lengthSq() > 1e-6) {
-        snapX.normalize(); snapY.crossVectors(snapZ, snapX)
-        const texel = 2 * radius / sun.current.shadow.mapSize.width, x = center.dot(snapX), y = center.dot(snapY)
-        center.addScaledVector(snapX, Math.round(x / texel) * texel - x).addScaledVector(snapY, Math.round(y / texel) * texel - y)
-      }
+      // A jump to another location must not carry the old map across the cut.
+      if (center.distanceToSquared(sun.current.target.position) > 1) lastMode.current = null
+      const continuous = VIEW.mode === 'follow' && lastMode.current === 'follow'
+      snapGrid(sun.current.shadow, center, T.sun, continuous ? sun.current.target.position : null)
       sun.current.target.position.copy(center)
       sun.current.target.updateMatrixWorld()
       sun.current.position.add(center)
@@ -125,9 +123,13 @@ export function Lights() {
       weatherStrength.current = THREE.MathUtils.damp(weatherStrength.current ?? targetStrength, targetStrength, 2, dt)
       const shadow = sun.current.shadow
       shadow.intensity = .58 * T.day * weatherStrength.current
-      // Keep slow-moving landscape shadows cached between updates. Mode switches refresh immediately.
-      if (shadow.intensity > .0001 && (lastMode.current !== VIEW.mode || ++shadowFrame.current % 5 === 0)) shadow.needsUpdate = true
-      lastMode.current = VIEW.mode
+      // Keep the full pass at one in five frames. Never reuse a map from
+      // another view, indoors or the previous evening.
+      if (shadow.intensity > .0001) {
+        if (lastMode.current !== VIEW.mode || ++shadowFrame.current % 5 === 0) shadow.needsUpdate = true
+        else if (VIEW.mode === 'follow' && shadow.map && !shadow.needsUpdate) trackSun(shadow, T.sun, T.sun.dot(localUp))
+        lastMode.current = VIEW.mode
+      } else lastMode.current = null
     } else {
       sun.current.target.position.set(0,0,0)
       sun.current.target.updateMatrixWorld()
