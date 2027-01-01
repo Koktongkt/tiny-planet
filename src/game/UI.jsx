@@ -19,6 +19,7 @@ const Kitchen=lazy(()=>import('../kitchen/Kitchen.jsx'))
 const Workshop=lazy(()=>import('../making/Workshop.jsx'))
 const loadBag = () => import('../ui/bag/BagSatchel.jsx')
 const BagSatchel = lazy(loadBag)
+const BookmarkCue = lazy(() => import('../ui/glass/BookmarkCue.jsx'))
 import { Hotbar, fireHot, HOT_N } from '../ui/glass/HudExtras.jsx'
 import { QuestGuide } from '../ui/glass/QuestGuide.jsx'
 import { armAudio } from '../audio/arm.js'
@@ -222,7 +223,7 @@ export function GameUI() {
   useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
-      if (['bag','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
+      if (['bag','bookmarks','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
@@ -246,7 +247,12 @@ export function GameUI() {
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
-    <QuestGuide />{!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
+    <div className="g-guidance">
+      <QuestGuide />
+      {G.s.satchel.tracked && !G.s.satchel.hideTracked && !panel && !G.ui.fish && !G.ui.place && !G.ui.lock && !G.ui.cook && view !== 'orbit' &&
+        <Suspense fallback={null}><BookmarkCue s={G.s} open={() => setPanel('bookmarks')}/></Suspense>}
+    </div>
+    {!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Notice /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
     {panel === 'cottage' && <Suspense fallback={null}><CottagePanel /></Suspense>}
@@ -254,7 +260,7 @@ export function GameUI() {
       change={emit} close={()=>setPanel(null)} visit={visit} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
       available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} visit={visit} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
-    {(panel === 'bag' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
+    {(panel === 'bag' || panel === 'bookmarks' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>

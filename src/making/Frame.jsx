@@ -1,7 +1,9 @@
 // The Cloud pocket panel (ui/pocket) around the workbench and the cookbook, and the pieces both lists share.
 import React,{useEffect,useRef,useState} from 'react'
-import {newPlan} from '../collections/fieldLessons.js'
+import {newPlan,openPlan} from '../collections/fieldLessons.js'
 import {Art,Find,Mark,Tool} from '../ui/pocket/parts.jsx'
+import {TrackControls} from '../ui/pocket/TrackControls.jsx'
+import {isSaved,isTracking} from '../ui/bag/bookmarks.js'
 import {usePocket} from '../ui/pocket/fits.js'
 import {tapSound} from '../ui/pocket/taps.js'
 import '../ui/pocket/pocket.css'
@@ -50,9 +52,19 @@ export function StationMenu({stations,value,select}){
 }
 /** one thing to make: picture, name and what stands in the way */
 export function Card({s,id,name,note,ready,locked,on,count,choose}){
-  const fresh=newPlan(s,id)
-  return <div className="pp-card" data-locked={locked||undefined}><button className="pp-open" data-id={id} aria-description={fresh?'New recipe':undefined} aria-current={on||undefined} onClick={choose}>
-    <Art id={id}/>{fresh&&<i className="pp-new" title="New recipe"/>}<b>{name}</b><small data-ready={ready||undefined}>{note}</small></button>{count>0&&<em className="pk-num" title="In your satchel">{count}</em>}</div>
+  const fresh=newPlan(s,id),tracking=isTracking(s,id),marker=tracking?'Tracking':isSaved(s,id)?'Bookmarked':''
+  const detail=[fresh&&'New recipe',marker].filter(Boolean).join(', ')
+  return <div className="pp-card" data-locked={locked||undefined}><button className="pp-open" data-id={id} aria-description={detail||undefined} aria-current={on||undefined} onClick={choose}>
+    <Art id={id}/>{fresh&&<i className="pp-new" title="New recipe"/>}
+    {tracking?<em className="pk-tick" title={marker} aria-hidden="true">✓</em>
+      :marker&&<i className="pp-pack-pin" title={marker}><Mark k="bookmark"/></i>}
+    <b>{name}</b><small data-ready={ready||undefined}>{note}</small></button>{count>0&&<em className="pk-num" title="In your satchel">{count}</em>}</div>
+}
+export function RecipeTitle({s,recipe,busy,change}){
+  return <div className="mk-title">
+    <h2 className="pp-title">{recipe.name}</h2>
+    {!busy&&<TrackControls s={s} goalKey={recipe.id} update={()=>{openPlan(s,recipe.id);change()}}/>}
+  </div>
 }
 export function Needs({rows,busy}){
   return <div className="pp-needs mk-needs">{rows.map(({key,id,label,have,need,open})=><button key={key} title={label} aria-label={label+', '+have+' of '+need} disabled={!open||busy} onClick={open}

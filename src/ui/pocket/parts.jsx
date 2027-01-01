@@ -14,6 +14,7 @@ export function Art({ id, hidden }) {
 }
 
 const marks = {
+  bookmark: 'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
   back: 'M15 5l-7 7 7 7', close: 'M5 5 19 19M19 5 5 19', more: 'M5 12h.01M12 12h.01M19 12h.01',
   star: 'M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8Z',
   search: 'M17 10.500a6.500 6.500 0 1 0-13 0 6.500 6.500 0 0 0 13 0ZM15.500 15.500 21 21', sort: 'M5 7h14M5 12h10M5 17h6', tick: 'M5 12.500l4.500 4.500L19 7.500',
@@ -46,7 +47,7 @@ export function Rail({ label, items, value, onChange }) {
     if (on) row.current.scrollLeft = on.offsetLeft - (row.current.clientWidth - on.offsetWidth) / 2
   }, [value])
   return <div className="pp-rail" role="group" aria-label={label} ref={row}>
-    {items.map(([k, art]) => <button key={k} aria-label={k} title={k} aria-pressed={k === value} onClick={() => onChange(k)}><Art id={art}/></button>)}
+    {items.map(([k, art, title = k, hidden]) => <button key={k} data-kind={k} aria-label={title} title={title} aria-pressed={k === value} onClick={() => onChange(k)}><Art id={art} hidden={hidden}/></button>)}
   </div>
 }
 export function Switch({ label, items, value, onChange, news }) {

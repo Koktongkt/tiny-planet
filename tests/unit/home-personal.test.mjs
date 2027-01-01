@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fresh, migrate } from '../../src/save/schema.js'
+import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
 import { transfer, spare, storeAll, noteLimit } from '../../src/home/personal.js'
 
 test('v8 keeps room and inventory and starts in the original outfit', () => {
   const room = { lamps: { desk: false }, quilt: 'messy' }
   const s = migrate({ v: 8, inv: { wood: 2 }, home: room })
-  assert.equal(s.v, 13)
+  assert.equal(s.v, SAVE_VERSION)
   assert.deepEqual(s.home, room)
   assert.deepEqual(s.personal, { outfit: 'denim', book: null, pages: {}, drawer: {} })
   Object.assign(s.personal, { outfit: 'plum', book: 'wind', pages: { 0: 'The mill' } })

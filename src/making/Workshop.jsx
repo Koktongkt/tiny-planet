@@ -3,7 +3,7 @@ import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
 import {projects,stations,worksite,byOutput,output,learned,check,finish,places,most,single} from './projects.js'
 import {Batch,MakingTabs} from './Batch.jsx'
-import {Card,Frame,ListHead,Needs,StationMenu,more} from './Frame.jsx'
+import {Card,Frame,ListHead,Needs,RecipeTitle,StationMenu,more} from './Frame.jsx'
 import {Rail,Title,Tool} from '../ui/pocket/parts.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {artwork} from '../ui/bag/artStyle.js'
@@ -112,7 +112,7 @@ export default function Workshop({s,review=false,initial='bench',available=stati
     page={<>
       <div className="pk-scroll pp-sheet">
         <Reveal recipe={r} run={run}/>{!run&&<Tool k="again" label="See how it is made, for free" onClick={()=>make(true)}/>}
-        <div className="mk-title"><h2 className="pp-title">{r.name}</h2></div>
+        <RecipeTitle s={s} recipe={r} busy={!!run} change={change}/>
         <p>{r.purpose}</p>
         <p className="mk-at">{r.station}{owned>0&&!s.tools[r.id]&&<> · {owned} in your satchel</>}</p>
         <Needs busy={!!run} rows={r.needs.map(([id,n])=>{const next=byOutput.get(output(id));return {key:id,id,label:name(id),have:have(id),need:n*batch,open:next&&(()=>{clear();choose(next.id)})}})}/>

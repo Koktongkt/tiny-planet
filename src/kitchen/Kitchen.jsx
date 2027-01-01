@@ -3,7 +3,7 @@ import {useJobKeys} from '../making/useJobKeys.js'
 import React,{useLayoutEffect,useRef,useState} from 'react'
 import {meals,dishFor,ingredients,steps,benefit,blocked,learnedMeal,beginMeal,portions} from './meals.js'
 import {Batch,MakingTabs} from '../making/Batch.jsx'
-import {Card,Frame,ListHead,Needs,more} from '../making/Frame.jsx'
+import {Card,Frame,ListHead,Needs,RecipeTitle,more} from '../making/Frame.jsx'
 import {Rail,Title} from '../ui/pocket/parts.jsx'
 import {name,unlock} from '../ui/bag/inventory.js'
 import {Counter} from './Counter.jsx'
@@ -117,7 +117,7 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
     page={<>
       <div className="pk-scroll pp-sheet">
         <Counter r={r} rows={rows} stage={run?.stage??-1} served={plate?.served} perfect={plate?.id.endsWith('_perfect')}/>
-        <div className="mk-title"><h2 className="pp-title">{r.name}</h2></div>
+        <RecipeTitle s={s} recipe={r} busy={!!run||!!plate} change={change}/>
         {run?<div className="kt-progress">
           <p>{actions[run.stage]} · {run.stage+1} of 5</p>
           <div className="kt-bar">{!run.auto&&<i/>}<b style={{left:run.t*100+'%'}}/></div>

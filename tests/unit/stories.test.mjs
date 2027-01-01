@@ -145,7 +145,7 @@ test('a story file that has become shorter never leaves her stuck', () => {
 })
 
 test('saves: version 13 starts everybody with no stories, and keeps only what makes sense', () => {
-  assert.equal(SAVE_VERSION, 13)
+  assert.equal(SAVE_VERSION, 14)
   assert.deepEqual(migrate({ v: 12, day: 6, friends: { day: 6, list: { baker: { hearts: 3 } } } }).stories, {})
   const s = migrate({ v: 13, stories: { a: { ch: 1, step: 1, got: [0], day: 4, asked: -1, set: { mark: 'star' } }, b: 7, c: { ch: 'x', got: 'no' } } })
   assert.deepEqual(s.stories, { a: { ch: 1, step: 1, got: [0], day: 4, asked: -1, set: { mark: 'star' } }, c: { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} } })

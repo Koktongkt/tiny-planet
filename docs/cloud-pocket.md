@@ -51,14 +51,39 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 - **Satchel** (cream): round picture buttons for the kinds. On a phone a tap opens a small menu under the item with its
   actions, Look closer, and the Guide and Recipes shortcuts. With room, the card beside the list has them. A shortcut shows
   only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search, sorting, favourites and
-  Settings are in the toolbar or behind the … button.
+  Settings are in the toolbar or behind the … button. The search button is always on the top row.
 - **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who
-  loves it and what it makes. An unknown page says where to look. Search and All / Found / Missing need the wider layout.
+  loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing use the wider layout.
 - **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan
   can be made from its page when she stands at the right place ([ready.js](../src/making/ready.js)). Otherwise the page leads
   to the missing thing.
 - **Journal** (blue): quests, neighbours with hearts and the gifts found so far, photos (removed after a second tap), and a
   diary of first times. A green dot marks new notes on the village board.
+
+### Bookmarks and Food · Milestones B and C
+
+A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
+its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
+it on short landscape phones. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+action buttons, clock and quest selection to their existing owners.
+
+- [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
+  Cookbook. **Track** saves and follows one goal. The bookmark button saves more for later. **Stop tracking**
+  keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
+  filtering active. Open the bookmark beside Close to switch goals or show the line again.
+- [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
+  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it. Save v14
+  preserves the pre-existing tracked plan, including old workbench names. Keep Journal data independent.
+- [Tracking](../src/ui/bag/tracking.js) reads the current inventory on each update. Count stored ingredients
+  separately, suggest the drawer when helpful, and respect suitable fish and favourites. Apple pie can lead
+  through the orchard, wheat, mill and stove. Opening an ingredient keeps the parent selection. Never reserve
+  ingredients or grant discoveries when she bookmarks something.
+- The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
+  for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
+  Search and favourites narrow the selected list. The goal picture beside the bowl shows relevant stacks and
+  shortages. Keep its bookmark distinct from a favourite star or new discovery.
+- Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
+  and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
 
 ### How much fits on a phone
 
