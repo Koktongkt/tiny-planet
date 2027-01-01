@@ -95,3 +95,7 @@ The railway clock drives [railAudio.js](railAudio.js). Rolling wheels, brake, wh
 ### Device output
 
 The five level controls, mono downmix and Gentle mix are managed in layers.js. The master folds stereo to one speaker channel before the limiter. The trim compensates for automatic compressor gain. The ambient tick scales incidental voices separately from the foreground speaker. See the Milestone K section of the [soundscape guide](../../docs/living-soundscape.md) for defaults and release conditions.
+
+### Shelter and direction
+
+The 10 Hz listener uses the square and harbour counters, station shelters and carriage state to blend open rain into patter. The shrine court eases the exposed wind. Keep cottage and museum roof levels independent. The pier, coast and lake follow camera right. Keep the audible shore during a competing decode, but cancel it on boarding, going indoors, orbit or mute. Interruptions never restore an old request. Lower incidental contacts under cover and during dialogue and fishing.

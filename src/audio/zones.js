@@ -1,3 +1,6 @@
+import { coverAt } from './shelter.js'
+import { summit } from '../world/keeperTrail.js'
+import { east } from '../world/harbourPlan.js'
 import {trainField} from './spatial.js'
 import { Vector3 } from 'three'
 import { musicDistrict } from './music/districts.js'
@@ -21,7 +24,7 @@ const c = (x) => x < 0 ? 0 : x > 1 ? 1 : x
 const ang = (n, z) => Math.acos(Math.max(-1, Math.min(1, n.x * z.x + n.y * z.y + n.z * z.z)))
 const near = (n, z, r, fall) => c(1 - Math.max(0, ang(n, z) - r) * R / fall) // 1 inside the zone, fading over `fall` world units
 const _n = { x: 0, y: 1, z: 0 }
-const direction = new Vector3()
+const direction = new Vector3(), shoreline = new Vector3()
 const PEAK = OLD_WORLD ? null : region('peak') // (reworked planet only: Keepers' Peak and the southern sea)
 // Camera and planet matrices are world-space. Convert the right axis once per audio tick.
 const right = [0, 0, 0]
@@ -62,6 +65,14 @@ export function zonesAt(L) {
   const coast = (Math.asin(Math.max(-1, Math.min(1, u.y))) - SEA_LAT) * R
   const sea = OLD_WORLD ? 0 : c(1 - coast / 3) ** 1.5
   const surf = OLD_WORLD ? 0 : c(1 - Math.abs(coast) / 3) ** 1.5
+  // Project onto the coast at the current longitude. Large surfaces retain
+  // a broad centre image instead of following a single hard-panned point.
+  if (surf) shoreline.set(u.x,0,u.z).setLength(Math.cos(SEA_LAT)).setY(Math.sin(SEA_LAT))
+  const surfPan = surf ? .6 * spatial(u,shoreline,L.right,R).pan : 0
+  const lakePan = lake ? .62 * spatial(u,ZONES.lake,L.right,R).pan : 0
+  const dockPan = harbour ? .72 * spatial(u,east.n,L.right,R).pan : 0
+  const cover = !L.inside && L.mode !== 'orbit' ? coverAt(u) : 0
+  const court = peak ? near(u,summit,.73/R,.57) : 0
   // Stage C: rain 0..1 from the weather hooks (__T.kind / __T.rain; Codor), read defensively
   const rain = c(L.rain ?? (typeof T.rain === 'number' ? T.rain : T.kind === 'rain' ? 1 : 0))
   const night = c(L.night ?? T.night)
@@ -75,7 +86,7 @@ export function zonesAt(L) {
     near(u, ZONES.harbour, ZONES.harbour.r, 1.8) > .55 ? 'harbour' :
     near(u, VILLAGE, 2.5 / R, 1.7) > .5 || village > .7 ? 'village' :
     forest > .65 ? 'forest' : lake > .55 ? 'lake' : meadow > .65 ? 'meadow' : null
-  return { region: district, harbour, surf, riverPan, falls: falls.gain ** 1.4, fallsPan: falls.pan,
+  return { region: district, harbour, surf, lakePan, surfPan, dockPan, cover, court, riverPan, falls: falls.gain ** 1.4, fallsPan: falls.pan,
     breeze: c(coastalWind.value), gust: gust ? c(gust.gain * force) : 0, gustPan: gust?.pan || 0,
     bees, beePan: bees ? beePan(u,L.right) : 0,
     ...marketCrowd(L, globalThis, VILLAGE, R, OLD_WORLD ? 0 : near(u, VILLAGE, 2.5 / R, 1.7), night, rain),

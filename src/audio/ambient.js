@@ -17,7 +17,7 @@ import { createDirector } from './music/director.js'
 // score (music/player.js, its own chunk, a few seconds later) and the activity SFX (sfx.js + hooks.js).
 // Contract (roadmap/stage-b-contract.md): startAudio({ getListener, getZones }) -> { setVolume, setMusic, setSfx, mute, dispose, sfx }
 // Extra: getAudioSettings() -> { volume, music, sfx, muted } (for <SettingsPanel value>), onAudioSettings(fn) -> unsubscribe.
-import { directional, spatial, focus } from './spatial.js'
+import { directional, spatial, focus, priority } from './spatial.js'
 import { R } from '../world.js'
 import { marketAmbience } from './market.js'
 import { beeHum } from './bees.js'
@@ -118,7 +118,10 @@ export function startAudio(opts = {}) {
       if (!gain || L.mode === 'orbit' || SET.muted || !SET.sfx || !SET.volume || document.hidden || ctx.state !== 'running') return false
       return S.play('keeper_resonance', {pan, vol:gain * (o.vol ?? 1)}, ruins.take(name))
     }
-    return gain > 0 && S.play(name, { ...o, pan, vol: gain * (o.vol ?? 1) })
+    const weight = priority(name) === 0
+      ? focus(window.__talk?.open || window.__talk?.desk?.open, window.__fishSt) * (1 - .28 * (D.mix?.cover || 0))
+      : 1
+    return gain > 0 && S.play(name, { ...o, pan, vol: gain * weight * (o.vol ?? 1) })
   }
   window.__tpAudio = { boat:boats.play, position, activity:bank.play, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi }
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
@@ -214,26 +217,29 @@ export function mixFor(L, Z, attention = 1) {
   const shore = Z.surf ?? Z.sea ?? 0, harbour = Z.harbour || 0
   const falls = Z.falls || 0, exposure = Math.max(Z.hill, Z.peak || 0, Z.sea || 0)
   const shelter = inside ? (house ? .08 : .17) : orbit ? 0 : 1
-  const water = shelter * attention
+  const cover = out * (Z.riding ? .86 : Z.cover || 0)
+  const water = shelter * attention * (1 - .23 * cover)
   const current = water * Z.river * (1 - .78 * falls) * (1 - .85 * Z.lake) * (1 - .84 * harbour) * (1 - .65 * (Z.sea || 0))
   return {
-    wind: attention * (inside ? shelter * .55 : orbit ? .75 :
+    cover,
+    wind: attention * (1 - .44 * cover) * (1 - .25 * out * (Z.court || 0)) * (inside ? shelter * .55 : orbit ? .75 :
       Math.min(1, (.16 + .43 * exposure + .37 * breeze + .09 * rain) * (1 - .38 * Z.forest) * (1 - .32 * Z.meadow))),
     windTone: orbit ? .9 : Math.min(1, exposure * .75 + breeze * .25),
     leaves: water * Z.forest * Math.min(1, .2 + .52*breeze + .65*gust + .15*rain),
     leavesPan: (Z.gustPan || 0) * gust,
     grass: out * attention * Z.meadow * (.24 + .76*breeze) * (1 - .65*Z.forest) * (1 - .5*rain),
     falls: water * falls, fallsPan: Z.fallsPan || 0, riverPan: Z.riverPan || 0,
+    lakePan: Z.lakePan || 0, surfPan: Z.surfPan || 0, dockPan: Z.dockPan || 0,
     surf: water * shore * (1 - .75*harbour) * (.6 + .4*breeze),
     dock: water * harbour * (.55 + .45*breeze),
     attention,
     birds: attention * dry * day * (inside ? 0.35 : out) * (0.25 + 0.75 * Math.max(Z.forest, 0.55 * Z.village, 0.6 * Z.meadow, 0.7 * (Z.peak || 0))),
     insects: attention * out * (Z.insects || 0), insectsPan: Z.insectsPan || 0, phrase: Z.phrase,
-    rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1),
-    roof: house ? rain * 0.32 : rain * inside,
+    rain: house ? 0 : rain * (orbit ? 0.35 : inside ? 0.5 : 1 - .64 * cover - .14 * out * Z.forest),
+    roof: house ? rain * 0.32 : rain * (inside + .46 * cover),
     quietRain: house,
     river: current, bubbles: current * .9, lake: water * Z.lake,
-    muffle: inside ? (house ? .12 : .23) : 1,
+    muffle: inside ? (house ? .12 : .23) : 1 - .24 * cover,
     // Stage C train: proximity (orbit = distant toy, indoors = faint), speed 0..1, riding = she's aboard (closer, louder)
     train: (Z.riding ? 1 : (Z.train || 0)) * (orbit ? 0.3 : inside ? 0.25 : 1), trainPan: Z.trainPan || 0, trainSpeed: Z.trainSpeed || 0, ...(Z.rail?{rail:Z.rail}:{}), riding: Z.riding ? 1 : 0,
   }

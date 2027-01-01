@@ -48,7 +48,7 @@ export function buildGraph(ctx, dest = ctx.destination, take) {
     grass.update(a * m.grass)
     river.update(a * m.river, m.riverPan)
     falls.update(a * m.falls, m.fallsPan)
-    dock.update(a * m.dock)
+    dock.update(a * m.dock, m.dockPan)
     rain.update(a * m.rain * m.attention)
     roof.update(a * m.roof * m.attention)
     insects.update(levels.animals > 0 ? m.insects : 0, m.insectsPan, 1, m.phrase)

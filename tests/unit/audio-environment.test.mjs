@@ -38,3 +38,17 @@ test('indoors and in orbit, local detail recedes and roof noise stays distinct',
     assert.ok(mix(z,{},.55)[key] < mix(z)[key])
   }
 })
+
+test('rain fades under the eaves without changing the indoor or orbit mix',()=>{
+  const weather={rain:1, surfPan:-.4, dockPan:.5, lakePan:-.2}
+  const open=mix(weather), edge=mix({...weather,cover:.5}), roof=mix({...weather,cover:1})
+  for(const k of ['rain','wind','muffle']) assert.ok(open[k]>edge[k] && edge[k]>roof[k])
+  assert.ok(open.roof<edge.roof && edge.roof<roof.roof)
+  assert.equal(roof.surfPan,-.4)
+  assert.equal(roof.dockPan,.5)
+  assert.equal(roof.lakePan,-.2)
+  assert.ok(mix({...weather,riding:true}).roof>0)
+  assert.ok(mix({...weather,court:1}).wind<open.wind)
+  for(const l of [{mode:'orbit'},{inside:true,loc:'house'},{inside:true,loc:'museum'}])
+    assert.deepEqual(mix({...weather,cover:1},l),mix(weather,l))
+})

@@ -19,17 +19,21 @@ export function localAmbience(ctx, graph, load = async (name, signal) => {
   if (!res.ok) throw Error('Local ambience unavailable')
   return ctx.decodeAudioData(await res.arrayBuffer())
 }) {
-  let selected, request, active, disposed = false, retry = 0
+  let selected, request, active, latest, disposed = false, retry = 0
 
   function stop() {
     request?.abort()
     request = selected = null
     retry = 0
+    retire(.026)
+  }
+
+  function retire(fade) {
     if (!active) return
     const {source, gain} = active
     active = null
-    gain.gain.setTargetAtTime(0, ctx.currentTime, .026)
-    source.stop(ctx.currentTime + .15)
+    gain.gain.setTargetAtTime(0, ctx.currentTime, fade)
+    source.stop(ctx.currentTime + 6 * fade)
   }
 
   async function start(name) {
@@ -51,7 +55,9 @@ export function localAmbience(ctx, graph, load = async (name, signal) => {
         if (pan.input !== bus) pan.input.disconnect()
       }
       source.start(ctx.currentTime, Math.random() * buffer.duration)
-      active = {source, gain, pan}
+      retire(.18)
+      active = {name, source, gain, pan}
+      update()
     } catch {
       if (!r.signal.aborted) retry = ctx.currentTime + 10
     } finally {
@@ -59,35 +65,48 @@ export function localAmbience(ctx, graph, load = async (name, signal) => {
     }
   }
 
+  function update() {
+    const { name, pan, gain } = active
+    const { home, heat, mix } = latest
+    if (name === 'fire') {
+      pan.move(.7 * Math.tanh(home.stoveFire[0] - home.hp.x))
+      gain.gain.setTargetAtTime(.36 * heat * mix.attention, ctx.currentTime, .1)
+    } else {
+      pan.move(name === 'lake' ? mix.lakePan : mix.surfPan)
+      gain.gain.setTargetAtTime((name === 'lake' ? .48 : .32) * mix[name], ctx.currentTime, .18)
+    }
+  }
+
   function tick(listener, home, mix, enabled) {
     if (disposed || !enabled || listener.mode === 'orbit') return stop()
     const heat = listener.loc === 'house' && home?.stoveFire ? fireLevel(home) : 0
+    latest = {home, heat, mix}
     let name
     if (heat) name = 'fire'
-    else if (!listener.inside) {
-      // Hysteresis keeps a listener walking along the edge from churning the load.
+    else if (!listener.inside && listener.loc !== 'train') {
       const water = mix.lake > mix.surf ? 'lake' : 'surf'
-      if (mix[water] > (selected === water ? .035 : .09)) name = water
+      // Keep the current shore through small level changes at the boundary.
+      if (selected && selected !== 'fire' && mix[selected] > .035 &&
+          mix[water] < mix[selected] + .085) name = selected
+      else if (mix[water] > .09) name = water
     }
+    if (!name) return stop()
     if (name !== selected) {
-      stop()
+      request?.abort()
+      request = null
+      retry = 0
+      if (name === 'fire' || selected === 'fire') retire(.026)
       selected = name
     }
-    if (!name) return
-    if (!active) {
-      if (!request && ctx.currentTime >= retry) return start(name)
-      return
-    }
-    if (name === 'fire') {
-      active.pan.move(.7 * Math.tanh(home.stoveFire[0] - home.hp.x))
-      active.gain.gain.setTargetAtTime(.36 * heat * mix.attention, ctx.currentTime, .1)
-    } else {
-      active.gain.gain.setTargetAtTime((name === 'lake' ? .48 : .32) * mix[name], ctx.currentTime, .24)
-    }
+    // Keep audible water while a different shore decodes. Never keep it
+    // through a scene change or after leaving both bodies of water.
+    if (active && active.name !== name && !(mix[active.name] > .01)) retire(.05)
+    if (active) update()
+    if (active?.name !== name && !request && ctx.currentTime >= retry) return start(name)
   }
   return {
     tick, stop,
-    get playing() { return active && selected },
+    get playing() { return active?.name },
     dispose() { disposed = true; stop() },
   }
 }
