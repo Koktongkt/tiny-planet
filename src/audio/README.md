@@ -37,7 +37,7 @@ Physical actions and interface or reward accents share a 12-voice limit. The ses
 | event | sound | hook |
 |---|---|---|
 | `startAct` / `blip(kind)` | e.g. pick, craft, water, place, feed, cook, bath, tea, read → page, reel → splash | [act.js](../act.js) forwards the requested sound to `__tpAudio.play` |
-| doors and gate | opening and closing at the cottage and gate, slower opening only at the museum, silent scene changes | [doors.js](../home/doors.js) shares cottage state with Pip and delays opening until hand contact |
+| doors and gate | opening and closing at the cottage and gate, heavy hall latch at the museum, silent scene changes | [doors.js](../home/doors.js) shares cottage state with Pip and delays opening until hand contact |
 | petting | Pip's soft recorded woof after a dog interaction. Each cat owns her reply. | `act('pet')` and [kinako.js](kinako.js) or `Cat.jsx` |
 | Pip's barks | recorded `woof` / `bark` (`pip.js`), called by `Dog.jsx` as `__tpAudio.pip(kind)` on the frame his mouth opens; level from his distance to her (`pipNear`) | direct call |
 | Pip's panting | the recorded loop (`pip.js`), level = `DOG.breath` × `pipNear` | 10 Hz, `hooks.js tick` |
@@ -59,6 +59,10 @@ Physical actions and interface or reward accents share a 12-voice limit. The ses
 ## Checks
 
 Run `node --test tests/unit/{audio-d,audio-habitats,audio-rail,door-contacts,fishing-sound,foley,music-crossfade}.test.mjs`. Follow the [listening checks](../../docs/living-soundscape.md#four-listening-checks) with Music off. Confirm that muting or hiding stops the field loops and pauses the song.
+
+## Household contacts
+
+[Hand contacts](../home/contacts.js) follow the reach, cup or seat animation. Ignore stale timers, indoor cuts and interrupted actions. The gate and cottage door still follow their visible movement. Both wells share the bucket travel clock and the player refill owns the pour. Run the audio-household, well-bucket and door-contacts tests.
 
 ## Her footsteps (`steps.js`, `steps/footsteps.mp3`)
 The carved Keeper trail and court use stone. The main, woodland and mill trails use packed earth. Six earth takes combine a softened pavement heel with dry grass grit at decode, using about 0.24 MiB at 48 kHz. Each footfall uses one source plus the existing optional wet overlay.

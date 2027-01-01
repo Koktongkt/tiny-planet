@@ -439,7 +439,7 @@ export function GameWorld() {
     if (!inside && NEAR.size) { const glint = (sp, gap) => { if (gap < range && !anim.current && !G.ui.panel) { range = gap; find = sp } }, ctx = { consider, P, pp: _pp, night, dt, glint }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
     if (!OLD_WORLD && !inside) for(const {n,bucket,id,pos:wellPos} of wells){
       const distance = _pp.distanceTo(wellPos)
-      const lifted=advanceBucket(bucket,dt)
+      const lifted=advanceBucket(bucket,dt,n)
       if(bucket.miller && bucket.phase==='full')pullBucket(bucket)
       if(lifted && bucket.miller)bucket.miller=false
       else if (lifted && distance < .85 && G.s.tools.can) {
