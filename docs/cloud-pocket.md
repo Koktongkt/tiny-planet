@@ -111,6 +111,17 @@ position. Use the [shared rules](../src/making/browse.js) for a single portion o
 Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
 [the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).
 
+### Ways to make an ingredient · Milestone F
+
+Tap flour in Apple pie to see how much wheat to gather for the remaining flour. A plank shows the branch
+and birch patterns separately. Either can fill the same stack. A general fish request suggests eligible
+catches, protects favourites and keeps unseen fish anonymous. [Ingredient pages](../src/ui/pocket/Sources.jsx)
+use the existing back stack and leave the selected bookmark alone until the player explicitly switches.
+
+[Unlock clues](../src/ui/bag/learning.js) read the real lesson and story records. For example, Kiko counts
+jam gifts on different days. Show the next useful action, including when she needs to wait until tomorrow.
+Keep this read-only. The original world actions still award every lesson.
+
 ### How much fits on a phone
 
 KT asked for less scrolling, compared three equal steps beside the first build, and chose page by page (25 December

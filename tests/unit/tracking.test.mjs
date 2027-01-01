@@ -1,14 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { lessons } from '../../src/collections/fieldLessons.js'
 import { insects } from '../../src/collections/insects.js'
 import { tableFish } from '../../src/game/fishStock.js'
 import { meals, beginMeal } from '../../src/kitchen/meals.js'
 import { projects, finish, output } from '../../src/making/projects.js'
-import { fresh } from '../../src/save/schema.js'
+import { fresh, migrate } from '../../src/save/schema.js'
+import taste from '../../src/stories/daikichi.js'
+import { finish as finishStory } from '../../src/stories/rules.js'
+import { giftLesson, shareMeal } from '../../src/systems/social.js'
 import { furnishings } from '../../src/systems/museumGoods.js'
 import { slot } from '../../src/ui/bag/artIndex.js'
 import { book, fieldGuide, group, name, recipeById, relatedTo } from '../../src/ui/bag/inventory.js'
-import { destination, foodKind, goalPage, targetPage, trackedPlan } from '../../src/ui/bag/tracking.js'
+import { destination, foodKind, goalPage, ingredientRoutes, targetPage, trackedPlan } from '../../src/ui/bag/tracking.js'
 
 test('every plan leads from the ingredient pages to the real craft or cook and its resulting stack', () => {
   assert.equal(book.length, projects.length + meals.length)
@@ -167,4 +171,168 @@ test('old selections keep their plans, unknown IDs are ignored and lessons and o
   assert.equal(destination(s, 'water'), 'Village well')
   assert.equal(trackedPlan(s, 'item:water').step.hint, 'Village well')
   assert.equal(trackedPlan(s, 'item:persimmon').step.hint, 'Bee farm')
+})
+
+test('all 45 special lessons show their next action without awarding anything, then disappear on learning', () => {
+  const counts = { gift: 0, study: 0, quest: 0 }
+  for (const r of book.filter(r => r.gift || r.study || r.quest)) {
+    const s = fresh(), before = structuredClone(s)
+    const p = trackedPlan(s, r.id), lesson = p.lesson
+    assert.deepEqual(s, before)
+    assert.ok(lesson.title && lesson.hint && lesson.progress && slot(lesson.id), r.id)
+    assert.equal(lesson.done, 0)
+    assert.ok(lesson.total > 0)
+    assert.equal(p.step.hint, lesson.hint)
+    counts[lesson.kind]++
+    const live = lessons(undefined, s)
+    if (r.gift) giftLesson(live, r.gift[0], lesson.id, s.day)
+    if (r.study) live.study(r.study[0])
+    if (r.quest) for (let i = 0; !live.known.has(r.id) && i < lesson.total; i++) live.progress(r.id, i)
+    const learned = trackedPlan(s, r.id)
+    assert.ok(!learned.locked && !learned.lesson, r.id)
+  }
+  assert.deepEqual(counts, { gift: 19, study: 17, quest: 9 })
+})
+
+test('gift lessons respect drawer storage, favourites, perfect grades, the daily limit and distinct days', () => {
+  const s = fresh(), live = lessons(undefined, s)
+  const gift = () => trackedPlan(s, 'carp').lesson
+  s.personal.drawer.onigiri = 1
+  assert.equal(gift().place, 'Cottage drawer')
+  s.inv.onigiri_perfect = 1
+  assert.equal(gift().id, 'onigiri_perfect')
+  assert.equal(gift().to.id, 'ball')
+  s.satchel.favourites = ['onigiri_perfect', 'onigiri']
+  assert.equal(gift().place, 'Favourites')
+  s.friends.list.angler = { giftedToday: true }
+  assert.match(gift().hint, /tomorrow/)
+  giftLesson(live, 'Kiko', 'jam_perfect', s.day)
+  giftLesson(live, 'Kiko', 'jam', s.day)
+  let tart = trackedPlan(s, 'tart')
+  assert.equal(tart.lesson.progress, '1 of 2 days')
+  assert.equal(tart.lesson.to.id, 'jam')
+  assert.match(tart.lesson.hint, /tomorrow/)
+  const reload = migrate(JSON.parse(JSON.stringify(s)))
+  reload.day++
+  tart = trackedPlan(reload, 'tart')
+  assert.equal(tart.lesson.done, 1)
+  assert.doesNotMatch(tart.lesson.hint, /tomorrow/)
+  giftLesson(lessons(undefined, reload), 'Kiko', 'jam', reload.day)
+  assert.equal(trackedPlan(reload, 'tart').lesson, null)
+})
+
+test('studies distinguish tutor visits, donations, the monkey and actions at landing', () => {
+  const s = fresh()
+  s.museum.donated.relic_lens = 0
+  assert.equal(trackedPlan(s, 'lens').step.place, 'Professor Hoshino')
+  s.inv.cicada_shell = 1
+  s.satchel.favourites.push('cicada_shell')
+  assert.equal(trackedPlan(s, 'album').step.place, 'Sota')
+  s.inv.monkey_cache = 1
+  assert.match(trackedPlan(s, 'badge').lesson.hint, /Return/)
+  s.satchel.favourites.push('monkey_cache')
+  assert.match(trackedPlan(s, 'badge').lesson.hint, /Unstar/)
+  s.museum.donated.koi = 0
+  s.inv.lake_lord = 1
+  assert.match(trackedPlan(s, 'koiwrap').lesson.hint, /photo/)
+  assert.match(trackedPlan(s, 'print').lesson.hint, /Release/)
+  assert.match(trackedPlan(s, 'puffer').lesson.hint, /Release/)
+})
+
+test('distinct gates, lake catches, time of catch and tea guests use the actual saved tokens', () => {
+  const s = fresh(), live = lessons(undefined, s)
+  assert.match(trackedPlan(s, 'loaf').lesson.hint, /Meet Genji/)
+  s.friends.list.genji = { metDay: 0 }
+  assert.match(trackedPlan(s, 'loaf').lesson.hint, /mill sails/)
+  s.friends.list.farmer = { metDay: 0 }
+  for (const gate of [0, 2, 2]) live.progress('goldbowl', gate)
+  const gates = trackedPlan(s, 'goldbowl').lesson
+  assert.equal(gates.progress, '2 of 4 gates')
+  assert.match(gates.hint, /gate 2/)
+  live.catchFish('catfish', 'lake', 'night', 'c1')
+  live.catchFish('catfish', 'lake', 'night', 'c1')
+  assert.equal(trackedPlan(s, 'pier').lesson.progress, '1 of 3 catches')
+  assert.match(trackedPlan(s, 'hotpot').lesson.hint, /evening/)
+  live.catchFish('catfish', 'river', 'evening', 'c2')
+  assert.equal(trackedPlan(s, 'hotpot').lesson, null)
+  s.inv = { teacup: 2, pine_tea_perfect: 1 }
+  assert.ok(shareMeal(s, 'baker', 'teacup', live))
+  s.day++
+  assert.ok(shareMeal(s, 'baker', 'teacup', live))
+  const tea = trackedPlan(s, 'springcup').lesson
+  assert.equal(tea.id, 'pine_tea_perfect')
+  assert.equal(tea.progress, '1 of 2 neighbours')
+  assert.match(tea.hint, /besides Kiko/)
+  assert.ok(shareMeal(s, 'angler', 'pine_tea_perfect', live))
+  assert.equal(trackedPlan(s, 'springcup').lesson, null)
+})
+
+test('Harbour bowl follows the actual story chapters and waits without moving the Journal', () => {
+  const s = fresh(), lesson = () => trackedPlan(s, 'harbourbowl').lesson
+  s.errands.track = 'other'
+  assert.match(lesson().hint, /day 5/)
+  s.day = 4
+  assert.match(lesson().hint, /soup/)
+  const complete = given => assert.ok(finishStory(s, 'taste', taste, 0, {}, given))
+  complete()
+  assert.match(lesson().hint, /tomorrow/)
+  s.day++
+  s.inv.berries = 1
+  assert.equal(lesson().id, 'berries')
+  complete('berries')
+  s.day++
+  assert.equal(lesson().place, 'Kiko')
+  complete()
+  assert.equal(lesson().place, 'Gonta')
+  complete()
+  s.day++
+  assert.match(lesson().hint, /two hearts/)
+  s.friends.list.cook = { hearts: 2 }
+  assert.equal(lesson().id, 'salt')
+  assert.equal(lesson().progress, '3 of 4 chapters')
+  assert.equal(s.errands.track, 'other')
+})
+
+test('all expanded ingredients have real destinations, exact routes and scaled nested rows', () => {
+  const s = fresh()
+  for (const r of book) for (const row of trackedPlan(s, r.id).rows.filter(x => x.expandable)) {
+    const routes = ingredientRoutes(s, row)
+    assert.ok(routes.length, r.id)
+    for (const route of routes) {
+      assert.ok(route.hint && route.place && slot(route.icon), route.id)
+      assert.equal(route.to.id, route.id)
+      for (const x of route.rows) assert.equal(typeof x.expandable, 'boolean')
+    }
+  }
+  const bread = () => ingredientRoutes(s, trackedPlan(s, 'toast').rows[0])[0]
+  assert.equal(bread().lesson.title, 'Genji')
+  assert.ok(trackedPlan(s, 'toast').relevant.has('wheat'))
+  const flour = () => ingredientRoutes(s, bread().rows[0])[0]
+  assert.equal(flour().rows[0].need, 4)
+  s.personal.drawer.flour = 1
+  assert.equal(flour().amount, 1)
+  assert.equal(flour().rows[0].need, 2)
+  s.personal.drawer.flour++
+  assert.ok(trackedPlan(s, 'toast').relevant.has('wheat'), 'Genji still needs wheat')
+  giftLesson(lessons(undefined, s), 'Genji', 'wheat', s.day)
+  assert.ok(!trackedPlan(s, 'toast').relevant.has('wheat'))
+})
+
+test('plank and syrup patterns stay separate, herbs can mix, and only eligible catches reveal their names', () => {
+  const s = fresh()
+  const routes = (key, i = 0) => ingredientRoutes(s, trackedPlan(s, key).rows[i])
+  s.inv.board = 1
+  assert.deepEqual(routes('bench').map(x => [x.to.id, x.rows[0].id, x.rows[0].need]),
+    [['board', 'wood', 4], ['birch_board', 'birch_log', 2]])
+  s.inv.birch_log = 2
+  assert.equal(routes('bench')[0].to.id, 'birch_board')
+  assert.deepEqual(routes('berrycup', 1).map(x => x.to.id), ['syrup', 'birch_syrup'])
+  s.inv.herbs = 1
+  assert.deepEqual(routes('cup').map(x => [x.id, x.amount]), [['herbs', 1], ['tea', 1]])
+  s.satchel.favourites = ['minnow']
+  s.seen.sardine = true
+  const fish = routes('grill')
+  assert.deepEqual(fish.map(x => x.id), tableFish.filter(id => id !== 'fish' && id !== 'minnow'))
+  assert.equal(fish.find(x => x.id === 'sardine').title, name('sardine'))
+  assert.ok(fish.filter(x => x.id !== 'sardine').every(x => x.hidden && x.title === 'Unseen catch'))
 })

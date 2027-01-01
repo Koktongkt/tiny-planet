@@ -1,7 +1,8 @@
 // Bookmarks belong to the Satchel. Opening this page never changes the Journal selection.
 import React from 'react'
 import { savedKeys, toggleBookmark, track } from '../bag/bookmarks.js'
-import { goalPage, targetPage, trackedPlan } from '../bag/tracking.js'
+import { ingredientPage, Lesson } from './Sources.jsx'
+import { goalPage, trackedPlan } from '../bag/tracking.js'
 import { GuidanceControl } from './GuidanceControl.jsx'
 import { focusFor, nextHint, stepText } from '../bag/focus.js'
 import { Art, Mark, Title, Tool } from './parts.jsx'
@@ -23,11 +24,11 @@ function Active({ plan, s, go, update, close, guidanceEnv }) {
       </OpenRow>
       <Tool k="bookmark" label={'Remove bookmark for ' + title} aria-pressed="true" onClick={() => { toggleBookmark(s, plan.key); update() }}/>
     </div>
-    <div className="pp-goal-next">
+    {step.lesson ? <Lesson lesson={step.lesson} go={go}/> : <div className="pp-goal-next">
       <Art id={step.id} hidden={step.hidden}/><span><b>{step.place}</b>{step.hint && step.hint !== step.place && <small>{step.hint}</small>}</span>
       <b>{step.count}</b>
-    </div>
-    {type === 'recipe' && rows.map(row => <OpenRow key={row.label} to={targetPage(s, row.id)} go={go}>
+    </div>}
+    {type === 'recipe' && rows.map(row => <OpenRow key={row.label} to={ingredientPage(s, row)} go={go}>
       <Art id={row.id} hidden={row.hidden}/><span>{row.label}{row.stored > 0 && <small>{row.stored} at home</small>}</span>
       <b className="pp-goal-qty" data-packed={row.have >= row.need}>{row.have} / {row.need}</b>
     </OpenRow>)}

@@ -15,13 +15,13 @@ import './workshop.css'
 
 const doors=[['satchel','Satchel','satchel'],['guide','Guide','relic_lens'],['recipes','Recipes','noodles'],['journal','Journal','album']]
 /** A phone shows the list or the picked page; a roomier screen shows both, side by side. `busy` keeps her on the job in hand. */
-export function Frame({label,kind='',calm,busy,listing,back,close,visit,list,page,extra}){
+export function Frame({nested,label,kind='',calm,busy,listing,back,close,visit,list,page,extra}){
   const roomy=!usePocket(),root=useRef(null)
   useEffect(()=>root.current?.focus({preventScroll:true}),[])
   return <div ref={root} className={'pk pp mk'+kind} data-sec="recipes" data-roomy={roomy||undefined} data-calm={calm} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClickCapture={tapSound}
     onPointerDown={e=>{if(e.target===e.currentTarget&&!busy)close()}}>
     <div className="pk-stage">
-      {!roomy&&!listing&&<button className="pk-x pp-back" aria-label="Back to the list" disabled={busy} onClick={back}><Mark k="back"/></button>}
+      {!roomy&&!listing&&<button className="pk-x pp-back" aria-label={nested?"Back to recipe":"Back to the list"} disabled={busy} onClick={back}><Mark k="back"/></button>}
       <button className="pk-x" aria-label="Close" onClick={close}><Mark k="close"/></button>
       <section className="pk-page">
         {(roomy||listing)&&<div className="pp-view" key="list" inert={busy?'':undefined}>{list}</div>}

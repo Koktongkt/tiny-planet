@@ -1,12 +1,13 @@
 import {openPlan} from '../collections/fieldLessons.js'
 import {useJobKeys} from './useJobKeys.js'
 import React,{useState,useRef,useLayoutEffect} from 'react'
-import {projects,stations,worksite,byOutput,output,check,finish,places,most,single} from './projects.js'
+import {projects,stations,worksite,output,check,finish,places,most,single} from './projects.js'
 import {Batch,MakingTabs} from './Batch.jsx'
 import {Frame,Needs,RecipeTitle,StationList,StationMenu,useStationList} from './Frame.jsx'
 import {craftKinds} from './browse.js'
 import {Rail,Title,Tool} from '../ui/pocket/parts.jsx'
-import {name,unlock} from '../ui/bag/inventory.js'
+import {useStationSources} from '../ui/pocket/Sources.jsx'
+import {unlock} from '../ui/bag/inventory.js'
 import {artwork} from '../ui/bag/artStyle.js'
 
 const featured=['bench','flour','syrup','scarf','chime','vase','board']
@@ -81,24 +82,25 @@ export default function Workshop({s,review=false,initial='bench',available=stati
   useLayoutEffect(()=>{if(go)make(false)},[])
   const owned=have(pick)
   const tabs=kitchen&&<MakingTabs disabled={!!run} cook={()=>{clearJob();kitchen()}}/>
+  const sources=useStationSources(s,r,batch,change,choose,!!run)
   const verb=r.category==='Processing'?'Process':'Make'
-  const reason=problem==='Pattern locked'?unlock(r):problem.startsWith('Visit ')?'Visit '+worksite(r.station):problem
+  const reason=problem==='Pattern locked'?sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:unlock(r):problem.startsWith('Visit ')?'Visit '+worksite(r.station):problem
   const notice=run==='preview'?'Just showing you how…':run?(r.category==='Processing'?'Processing…':'Making…'):report||(reason||'Ready to make')
-  return <Frame label="Making workshop" calm={calm} busy={!!run} listing={showList} back={()=>list(true)} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
+  return <Frame nested={!!sources.page} label="Making workshop" calm={calm} busy={!!run} listing={showList} back={sources.back||(()=>list(true))} close={()=>{clearJob();close()}} visit={visit&&(k=>{clearJob();visit(k)})}
     extra={review&&<><button disabled={!!run} onClick={()=>{allow(!free);tell('')}}>{free?'Use learning mode':'Unlock all patterns'}</button>
       <button disabled={!!run} onClick={()=>{reset();clear();tell('Materials restored')}}>Restock sample</button></>}
     list={<StationList s={s} browser={browser} tabs={tabs||<Title>Workshop</Title>} recipes={ordered} near={{stations:available}}
-      sample={preview} current={pick} choose={p=>choose(p.id)} select={id=>{select(id);amount(1);tell('')}} count={p=>s.tools[p.id]?0:have(p.id)}>
+      sample={preview} current={pick} choose={p=>{sources.clear();choose(p.id)}} select={id=>{sources.clear();select(id);amount(1);tell('')}} count={p=>s.tools[p.id]?0:have(p.id)}>
       <Rail label="Kinds" items={craftKinds} value={view.category} onChange={category=>look({category,station:''})}/>
       <StationMenu stations={stations} value={view.station} select={station=>look({category:'All',station})}/>
     </StationList>}
-    page={<>
+    page={sources.page||<>
       <div className="pk-scroll pp-sheet">
         <Reveal recipe={r} run={run}/>{!run&&<Tool k="again" label="See how it is made, for free" onClick={()=>make(true)}/>}
         <RecipeTitle s={s} recipe={r} busy={!!run} change={change}/>
         <p>{r.purpose}</p>
         <p className="mk-at">{r.station}{owned>0&&!s.tools[r.id]&&<> · {owned} in your satchel</>}</p>
-        <Needs busy={!!run} rows={r.needs.map(([id,n])=>{const next=byOutput.get(output(id));return {key:id,id,label:name(id),have:have(id),need:n*batch,open:next&&(()=>choose(next.id))}})}/>
+        <Needs busy={!!run} rows={sources.needs}/>
         <p className="pp-note" role="status" data-stuck={!run&&!report&&!!problem||undefined}>{notice}</p>
       </div>
       <div className="pp-acts">

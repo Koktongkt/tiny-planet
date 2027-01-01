@@ -2,7 +2,8 @@ import React, { useState } from 'react'
 import { newPlan, openPlan } from '../../collections/fieldLessons.js'
 import { book, recipeById, relatedTo, unlock } from '../bag/inventory.js'
 import { isSaved, isTracking } from '../bag/bookmarks.js'
-import { targetPage, trackedPlan } from '../bag/tracking.js'
+import { ingredientPage, Lesson } from './Sources.jsx'
+import { trackedPlan } from '../bag/tracking.js'
 import { TrackControls } from './TrackControls.jsx'
 import { browseRecipes, craftKinds, destination, isMeal, recipeStatus } from '../../making/browse.js'
 import { NoRecipes, RecipeBrowse } from './RecipeBrowse.jsx'
@@ -63,7 +64,7 @@ export function ItemRecipes(ctx) {
 /** The same ingredient opens the same source in a recipe or a satchel shortage. */
 export function IngredientRows({ s, rows, go, amount = 1 }) {
   return <div className="pp-ingredients">{rows.map(x => {
-    const to = targetPage(s, x.id), need = x.need * amount, short = x.have < need
+    const to = ingredientPage(s, x, amount), need = x.need * amount, short = x.have < need
     const detail = (short ? x.hint : 'Packed') + (x.stored > 0 ? ' · ' + x.stored + ' at home' : '')
     const Row = to ? 'button' : 'div'
     return <Row key={x.label} data-short={short || undefined}
@@ -79,12 +80,12 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
   const [wanted, amount] = useState(1)
   const r = recipeById(id), j = recipeStatus(s, r, making), plan = trackedPlan(s, r.id)
   const n = j.ready ? Math.max(1, Math.min(wanted, j.max || 1)) : 1, first = plan.rows.find(x => x.have < x.need)
-  const seek = first && targetPage(s, first.id)
-  const lesson = r.study || r.quest || r.gift ? plan.step.hint : unlock(r)
+  const seek = first && ingredientPage(s, first)
+  const lesson = plan.lesson || plan.step.lesson
   const place = destination(r)
   const act = <div className="pp-acts">
       {j.ready && j.here ? <>{j.max > 1 && !j.single && <Batch value={n} max={j.max} onChange={amount} noun={isMeal(r) ? 'portions' : 'to make'}/>}<button className="pk-pill main" onClick={() => making.make(r.id, n)}>{verb(r)}</button></>
-        : <>{seek && !j.locked && !j.owned && <button className="pk-pill leaf main" onClick={() => go(seek)}>Find {brief(first.id).toLowerCase()}</button>}
+        : <>{seek && !j.locked && !j.owned && <button className="pk-pill leaf main" onClick={() => go(seek)}>{first.fish ? 'Find cooking fish' : 'Find ' + brief(first.id).toLowerCase()}</button>}
           {making && (j.ready || roomy) && <button className="pk-pill pale" onClick={() => making.make(r.id)}>{isMeal(r) ? 'Cookbook' : 'Workshop'}</button>}</>}
     </div>
   return <><div className="pk-scroll pp-sheet">
@@ -93,7 +94,7 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy }) {
       <div><Title>{r.name}</Title><small>{verb(r)} at {place}</small></div>
     </div>
     {perfected(s, r.icon) && <p className="pp-note">✦ Cooked perfectly</p>}
-    <p>{j.locked ? lesson : j.owned ? 'You already have one.' : r.purpose}</p>
+    {lesson ? <Lesson lesson={lesson} go={go}/> : <p>{j.locked ? unlock(r) : j.owned ? 'You already have one.' : r.purpose}</p>}
     <IngredientRows s={s} go={go} rows={plan.rows} amount={n}/>
     {j.ready && <p className="pp-note">{j.here ? 'Ready here' : 'All packed'}</p>}
     <div className="pp-pack-actions">

@@ -1,0 +1,18 @@
+.pk.pp .pp-sources{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;padding:6px 16px 22px}
+.pk.pp .pp-sources>*{flex:none;max-width:100%}
+.pk.pp .pp-sources p{margin:0;font-size:16px}
+.pk.pp .pp-source{width:min(100%,380px);padding:6px 9px 10px;background:var(--pk-paper);border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pk.pp :is(.pp-source-name,.pp-source-row,.pp-lesson,.pp-source-back){display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:4px 6px;font-size:16px;line-height:1.16;text-align:left;border-radius:20px}
+.pk.pp .pp-source-back{justify-content:center;background:var(--pp-soft);width:auto;padding:5px 14px}
+.pk.pp .pp-source-name .pk-art{width:44px}
+.pk.pp :is(.pp-source-name,.pp-source-row,.pp-lesson)>span:not(.pk-art){flex:1;min-width:0;overflow-wrap:anywhere}
+.pk.pp :is(.pp-source-row,.pp-lesson) .pk-art{width:32px}
+.pk.pp :is(.pp-source,.pp-lesson) b{font-weight:600}
+.pk.pp :is(.pp-source,.pp-lesson) small{display:block;font-size:14px;color:#75563d;line-height:1.22;margin-top:2px}
+.pk.pp .pp-source-row b{padding:4px 9px;border-radius:19px;background:#dfedcf;color:#395a2c;font-size:15px;white-space:nowrap}
+.pk.pp .pp-source-row[data-short] b{background:#ffeadf;color:#933e36}
+.pk.pp .pp-source .pp-track{margin-top:3px}
+.pk.pp .pp-lesson{background:var(--pp-soft);padding:8px 10px;flex:none;max-width:420px;margin:0 auto}
+.pk.pp .pp-sources .pp-mark.back{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.5}
+.pk.pp .pp-source-name .pp-mark.back{transform:rotate(180deg)}
+@media(hover:hover){.pk.pp .pp-source button:is(.pp-source-name,.pp-source-row):hover{background:var(--pp-soft)}}

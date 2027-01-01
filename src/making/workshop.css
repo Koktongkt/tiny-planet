@@ -29,7 +29,7 @@
 .mk .mk-title{line-height:1;display:flex;flex-direction:column;align-items:center;gap:6px}
 /* A phone can use the space beside the picture and keep the counts and the action in view. */
 @container (min-width:300px){
-.pk.mk .mk-one .pp-track{position:absolute;top:4px;left:14px;right:18px;justify-content:space-between}
+.pk.mk .mk-one .mk-title .pp-track{position:absolute;top:4px;left:14px;right:18px;justify-content:space-between}
 .pk.mk .mk-one .pp-sheet:has(>.pp-tool) .pp-track{right:68px}
 .pk.mk .mk-one .pp-track-toggle{padding:0 8px;font-size:15px}
 .pk.mk .mk-one .mk-tabletop:has(~ .mk-title .pp-track){max-height:calc(100cqw - 240px)}

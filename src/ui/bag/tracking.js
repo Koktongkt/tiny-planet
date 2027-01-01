@@ -1,6 +1,6 @@
 // One read-only plan per selection, rebuilt from the actual stacks after a game
 // change. No reserved supplies, background ticks, or dependence on quest selection.
-import { giftQuests, goals } from '../../collections/fieldLessons.js'
+import { nextLesson } from './learning.js'
 import { insects } from '../../collections/insects.js'
 import { tableFish } from '../../game/fishStock.js'
 import { standing } from '../../making/ready.js'
@@ -65,20 +65,12 @@ export function goalPage(s, plan) {
   return carried(s, plan.id) ? { sec: 'satchel', page: 'item', id: plan.id } : targetPage(s, plan.id)
 }
 
-function lesson(s, r, relevant) {
-  const item = r.gift?.[1] || r.study?.[0] || giftQuests[r.id]
-  const id = item ? outputId(item) : r.icon
-  if (item) {
-    relevant.add(id)
-    if (foodKind(id)) relevant.add(id + '_perfect')
-  }
-  let place = r.quest?.[0] || r.gift?.[0] || destination(s, id)
-  if (r.study && carried(s, id)) place = 'Study'
-  if (!goals[r.id]) return step(id, place, 'Learn', unlock(r))
-  const prefix = 'lesson:' + r.id + ':'
-  const n = Object.keys(s.unlocked).filter(k => k.startsWith(prefix) && s.unlocked[k]).length
-  const hint = r.id === 'tart' && s.unlocked[prefix + s.day] ? 'Bring Kiko jam again tomorrow' : unlock(r)
-  return step(id, place, n + '/' + goals[r.id], hint)
+function lessonFor(s, r, relevant) {
+  const detail = nextLesson(s, r)
+  if (!detail) return null
+  const { items = [], id, ...lesson } = detail
+  for (const k of items) relevant.add(k)
+  return { ...lesson, id: id || r.icon, to: id ? targetPage(s, id) : null }
 }
 
 function gather(s, x) {
@@ -89,38 +81,95 @@ function gather(s, x) {
   return step(x.id, place, n, hint, x.hidden)
 }
 
-// Work backwards only through what is missing. A carried intermediate no
-// longer marks its raw ingredients. Keep both legal routes highlighted.
-function shortage(s, x, relevant, depth = 0) {
-  if (x.stored) {
-    const id = x.options.find(k => s.personal.drawer[k])
-    if (!x.have) x.id = id
-    return step(id, drawer, ratio(x), drawer)
+// Scale a whole pattern, including intermediate steps. Keep alternative routes
+// independent: e.g. two branches OR one birch log, never both for the same plank.
+function recipePlan(s, r, amount = 1, relevant = new Set(), depth = 0) {
+  const { locked, owned, max } = standing(s, r.id)
+  const ready = !owned && !locked && max >= amount
+  const rows = checklist(s, r)
+  let first
+  for (const [i, row] of rows.entries()) {
+    row.need *= amount
+    row.fish = r.needs[i][0] === 'fish'
+    if (row.fish && !row.have) row.id = 'fish'
+    row.expandable = !owned && expandable(row)
+    if (owned) { row.hint = 'Owned'; continue }
+    for (const k of row.options) relevant.add(k)
+    if (row.have >= row.need) { row.hint = 'Packed'; continue }
+    const next = shortage(s, row, relevant, depth)
+    row.hint = next.hint
+    first ||= next
   }
-  const r = production(s, x.options)
-  if (!r || depth >= book.length) return gather(s, x)
-  if (!x.have) x.id = outputId(r.id)
-  for (const id of x.options) {
-    for (const recipe of producers.get(id) || []) {
-      for (const row of checklist(s, recipe)) for (const k of row.options) relevant.add(k)
-    }
-  }
-  const state = standing(s, r.id)
-  if (state.locked && (r.gift || r.quest || r.study)) return lesson(s, r, relevant)
-  const n = x.need - x.have
-  // Two plank patterns can contribute to the same stack. If one is ready
-  // already, direct her to the mill before asking her for extra wood.
-  if (!state.max || (state.max < n && producers.get(outputId(r.id)).length === 1)) {
-    const raw = checklist(s, r).find(y => y.have < y.need * n)
-    if (raw) {
-      raw.need *= n
-      const next = shortage(s, raw, relevant, depth + 1)
-      if (next.id === raw.id && next.place !== drawer) next.hint = raw.label + ' ' + ratio(raw) + ' · ' + next.place
-      return next
-    }
-  }
+  const lesson = locked && !owned ? lessonFor(s, r, relevant) : null
   const place = station(r)
-  return step(r.icon, place, ratio(x), (foodKind(r.id) ? 'Cook ' : 'Make ') + r.name + ' · ' + place)
+  const next = owned ? step(r.icon, 'Satchel', 'Owned', 'Already owned')
+    : lesson ? { ...step(lesson.id, lesson.place, lesson.total === 1 ? 'Learn' : lesson.done + '/' + lesson.total, lesson.hint), lesson }
+      : first || step(r.icon, place, ready ? 'Ready' : 'Learn', ready ? 'Ready · ' + place : unlock(r))
+  return { key: r.id, id: r.id, type: 'recipe', title: r.name, icon: r.icon, rows, relevant,
+    step: next, ready, owned, locked, lesson, max, place }
+}
+
+function expandable(row) {
+  if (row.hidden) return false
+  if (row.fish) return row.options.some(k => k !== 'fish')
+  return row.options.length > 1 || row.options.some(k => producers.has(k) || recipeById(k))
+}
+
+function shortage(s, x, relevant, depth = 0) {
+  const inDrawer = x.options.find(k => s.personal.drawer[k])
+  if (inDrawer && !x.have) x.id = inDrawer
+  const remaining = x.need - x.have - x.stored
+  const r = production(s, x.options)
+  // If only part of this stack is at home, still mark the materials for the rest.
+  let selected
+  if (r && remaining > 0 && depth < book.length) {
+    for (const k of x.options) for (const pattern of producers.get(k) || []) {
+      const plan = recipePlan(s, pattern, remaining, relevant, depth + 1)
+      if (pattern === r) selected = plan
+    }
+  }
+  if (inDrawer) return step(inDrawer, drawer, ratio(x), drawer)
+  if (!selected) return gather(s, x)
+  if (!x.have) x.id = outputId(r.id)
+  // When two patterns contribute to one stack, make what's available first.
+  if (!selected.ready && (selected.locked || !selected.max || producers.get(outputId(r.id)).length === 1)) {
+    const next = selected.step
+    const raw = selected.rows.find(y => y.have < y.need)
+    if (raw?.id === next.id && !next.lesson && next.place !== drawer) {
+      return { ...next, hint: raw.label + ' ' + ratio(raw) + ' · ' + next.place }
+    }
+    return next
+  }
+  return step(r.icon, selected.place, ratio(x), (foodKind(r.id) ? 'Cook ' : 'Make ') + r.name + ' · ' + selected.place)
+}
+
+// Called on demand when she opens a row. Keep the exact pattern in 'to' even
+// when two of them produce the same stack. A stored portion never counts as paid.
+export function ingredientRoutes(s, row) {
+  if (!row || row.hidden) return []
+  const amount = Math.max(1, row.need - row.have - row.stored)
+  const routes = []
+  for (const id of new Set(row.options.map(outputId))) {
+    if (id === 'fish' || row.fish && s.satchel.favourites.includes(id)) continue
+    const have = carried(s, id), stored = s.personal.drawer[id] || 0
+    const counts = { have, stored, need: row.need, amount }
+    const recipes = producers.get(id.replace(/_perfect$/, ''))
+    if (recipes) {
+      for (const r of recipes) {
+        const { title, icon, rows, ready, max, place, step, lesson } = recipePlan(s, r, amount)
+        const hint = id.endsWith('_perfect') && ready ? 'Cook perfectly' : step.hint
+        routes.push({ id: r.id, title, icon, rows, ready, max, place, hint, lesson, ...counts,
+          hidden: false, to: { sec: 'recipes', page: 'recipe', id: r.id } })
+      }
+    } else {
+      const hidden = !!row.fish && !known(s, id)
+      const title = hidden ? 'Unseen catch' : name(id)
+      const { where, when } = info(id), place = cap(where)
+      const hint = when && when !== 'All seasons' ? place + ' · ' + when : place
+      routes.push({ id, title, icon: id, rows: [], hidden, ready: have > 0, place, hint, ...counts, to: targetPage(s, id) })
+    }
+  }
+  return routes.sort((a, b) => Number(b.ready) - Number(a.ready) || b.have - a.have || b.stored - a.stored)
 }
 
 function itemPlan(s, id) {
@@ -132,6 +181,9 @@ function itemPlan(s, id) {
   const row = checklist(s, { needs: [[id, 1]] })[0]
   row.label = title
   row.hidden = hidden
+  row.fish = id === 'fish'
+  if (row.fish && !row.have) row.id = 'fish'
+  row.expandable = expandable(row)
   if (observed) row.have = Number(known(s, id))
   const relevant = new Set(row.options)
   const ready = row.have > 0
@@ -142,29 +194,12 @@ function itemPlan(s, id) {
     next = step(id, place, '0/1', (id.endsWith('_perfect') ? 'Cook perfectly' : 'See recipe') + ' · ' + place, hidden)
   } else next = shortage(s, row, relevant)
   row.hint = next.hint
-  return { key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready }
+  return { key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready, lesson: null }
 }
 
 export function trackedPlan(s, key = s.satchel.tracked) {
   if (!key || typeof key !== 'string') return null
   if (key.startsWith('item:')) return itemPlan(s, key.slice(5))
   const r = recipeById(key)
-  if (!r) return null
-  const { locked, owned, max } = standing(s, r.id)
-  const ready = !owned && !locked && max > 0
-  const rows = checklist(s, r), relevant = new Set()
-  let first
-  for (const row of rows) {
-    if (owned) { row.hint = 'Owned'; continue }
-    for (const k of row.options) relevant.add(k)
-    if (row.have >= row.need) { row.hint = 'Packed'; continue }
-    const next = shortage(s, row, relevant)
-    row.hint = next.hint
-    first ||= next
-  }
-  const place = station(r)
-  const next = owned ? step(r.icon, 'Satchel', 'Owned', 'Already owned')
-    : locked && (r.study || r.quest || r.gift) ? lesson(s, r, relevant)
-      : first || step(r.icon, place, ready ? 'Ready' : 'Learn', ready ? 'Ready · ' + place : unlock(r))
-  return { key: r.id, id: r.id, type: 'recipe', title: r.name, icon: r.icon, rows, relevant, step: next, ready, owned, locked }
+  return r ? recipePlan(s, r) : null
 }

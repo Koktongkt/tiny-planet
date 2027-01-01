@@ -1,11 +1,12 @@
 import {openPlan} from '../collections/fieldLessons.js'
 import {useJobKeys} from '../making/useJobKeys.js'
 import React,{useLayoutEffect,useRef,useState} from 'react'
-import {meals,dishFor,ingredients,steps,benefit,blocked,beginMeal,portions} from './meals.js'
+import {meals,ingredients,steps,benefit,blocked,beginMeal,portions} from './meals.js'
 import {Batch,MakingTabs} from '../making/Batch.jsx'
 import {Frame,Needs,RecipeTitle,StationList,useStationList} from '../making/Frame.jsx'
 import {Rail,Title} from '../ui/pocket/parts.jsx'
-import {name,unlock} from '../ui/bag/inventory.js'
+import {useStationSources} from '../ui/pocket/Sources.jsx'
+import {unlock} from '../ui/bag/inventory.js'
 import {Counter} from './Counter.jsx'
 import {activity,stopActivity,cookingSound,calmer} from '../collections/activity.js'
 import './kitchen.css'
@@ -15,7 +16,6 @@ const dishes=[...featured.map(id=>meals.find(r=>r.id===id)),...meals.filter(r=>!
 const shelves=[['All','soup'],['Stove','ball'],['Oven','bread'],['Drinks','cup']]
 const stations={Stove:'Kitchen',Oven:'Bakery oven',Drinks:'Kitchen kettle'}
 const clock=()=>performance.now()
-const label=row=>row.fish?(row.have?name(row.id):'Cooking fish'):row.options.map(name).join(' or ')
 export default function Kitchen({s,initial='soup',review=false,atStove=true,atBench=false,workshop,list:listFirst=false,go=0,close,visit,reset,complete,change,eat}){
   const [pick,select]=useState(initial)
   const browser=useStationList(),{view,look,clear}=browser
@@ -95,16 +95,17 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
   const kind=r.method==='Chill'?'Mix':r.drink?'Brew':r.method==='Bake'?'Bake':'Cook'
   const available=count(r)
   const tabs=workshop&&<MakingTabs cooking disabled={!!run} craft={()=>{stop();workshop()}}/>
+  const sources=useStationSources(s,r,batch,change,id=>choose(meals.find(d=>d.id===id)),!!run||!!plate)
   const verb=s.settings.autoCook?'Auto-cook':kind
-  return <Frame label="Cottage cookbook" kind=" kt" calm={calmer(s.settings)} busy={!!run} listing={list} back={()=>show(true)} close={()=>{stop();close()}} visit={visit&&(k=>{stop();visit(k)})}
+  return <Frame nested={!!sources.page} label="Cottage cookbook" kind=" kt" calm={calmer(s.settings)} busy={!!run} listing={list} back={sources.back||(()=>show(true))} close={()=>{stop();close()}} visit={visit&&(k=>{stop();visit(k)})}
     extra={review&&<><button disabled={!!run} onClick={()=>{allow(!sample);tell('')}}>{sample?'Use learning mode':'Unlock all recipes'}</button>
       <button disabled={!!run} onClick={()=>{reset();clear();setPlate(null);tell('Ingredients restored')}}>Restock sample</button></>}
     list={<StationList s={s} browser={browser} tabs={tabs||<Title>Cookbook</Title>} recipes={dishes} near={access}
-      sample={access.sample} current={pick} choose={choose} select={id=>{select(id);amount(1);setPlate(null);tell('')}} count={count}>
+      sample={access.sample} current={pick} choose={d=>{sources.clear();choose(d)}} select={id=>{sources.clear();select(id);amount(1);setPlate(null);tell('')}} count={count}>
       <Rail label="Kinds" items={shelves} value={Object.keys(stations).find(k=>stations[k]===view.station)||'All'} onChange={k=>look({station:stations[k]||''})}/>
       <label className="kt-auto">Auto-cook<input type="checkbox" checked={!!s.settings.autoCook} onChange={e=>{s.settings.autoCook=e.target.checked;change()}}/></label>
     </StationList>}
-    page={<>
+    page={sources.page||<>
       <div className="pk-scroll pp-sheet">
         <Counter r={r} rows={rows} stage={run?.stage??-1} served={plate?.served} perfect={plate?.id.endsWith('_perfect')}/>
         <RecipeTitle s={s} recipe={r} busy={!!run||!!plate} change={change}/>
@@ -116,8 +117,8 @@ export default function Kitchen({s,initial='soup',review=false,atStove=true,atBe
           <p className="pp-note" role="status">{plate.served?'Ready to enjoy · +'+effect.energy+' energy':report}</p></>:<>
           <p>{r.purpose}</p>
           <p className="mk-at">{r.station}{available>0&&<> · {available} in your satchel</>}</p>
-          <Needs rows={rows.map(row=>{const source=dishFor(row.id);return {key:row.id,id:row.id,label:label(row),have:row.have,need:row.need*batch,open:source&&(()=>choose(source))}})}/>
-          <p className="pp-note" role="status" data-stuck={!report&&!!problem||undefined}>{report||(problem==='Recipe locked'?unlock(r):problem==='Visit the stove'?'Visit the cottage stove':problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</p></>}
+          <Needs busy={!!run} rows={sources.needs}/>
+          <p className="pp-note" role="status" data-stuck={!report&&!!problem||undefined}>{report||(problem==='Recipe locked'?sources.lesson?sources.lesson.progress+' · '+sources.lesson.hint:unlock(r):problem==='Visit the stove'?'Visit the cottage stove':problem||'+'+effect.energy+' energy · '+effect.name+' · '+effect.duration+' min')}</p></>}
       </div>
       <div className="pp-acts">
         {run?<>{!run.auto&&<button className={'pk-pill main'+(run.hot?' hot':'')} disabled={run.tried} aria-keyshortcuts="T" title="Taste (T)" onClick={taste}>{run.tried?'Tasted':'Taste'}</button>}

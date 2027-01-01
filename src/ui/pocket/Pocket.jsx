@@ -3,6 +3,7 @@
 // the satchel she can hop straight to its guide page or to the recipes that use it.
 // Phones show one page at a time. Roomier screens keep the list open on the left with the picked page in a card beside it.
 import React, { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { Sources } from './Sources.jsx'
 import { Bookmarks } from './Bookmarks.jsx'
 import { Art, Mark } from './parts.jsx'
 import { SatchelList, ItemPage, ItemMenu, Options, satchelRows } from './SatchelPages.jsx'
@@ -17,7 +18,7 @@ import './pages.css'
 
 const sections = [['satchel', 'Satchel', 'satchel'], ['guide', 'Guide', 'relic_lens'], ['recipes', 'Recipes', 'noodles'], ['journal', 'Journal', 'album']]
 const lists = { satchel: SatchelList, guide: GuideList, recipes: RecipeList, journal: JournalList }
-const pages = { bookmarks: Bookmarks, item: ItemPage, options: Options, entry: GuidePage, uses: ItemRecipes, recipe: RecipePage, neighbour: NeighbourPage, photo: PhotoPage, quest: QuestPage }
+const pages = { sources: Sources, bookmarks: Bookmarks, item: ItemPage, options: Options, entry: GuidePage, uses: ItemRecipes, recipe: RecipePage, neighbour: NeighbourPage, photo: PhotoPage, quest: QuestPage }
 // What each list holds right now, first thing first: the card opens on that when nothing is picked.
 const rows = { satchel: satchelRows, guide: guideRows, recipes: recipeRows, journal: journalRows }
 const fresh = roomy => ({ filter: 'All', food: 'All', sort: 'As packed', stars: false, query: null, kind: 'Flora & field', found: 'All', making: 'Cooking', recipeFilter: 'All', shelf: roomy ? 'Quests' : 'Photos', group: 'All' })
@@ -39,7 +40,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
   const before = trail[trail.length - 2], sec = here.sec
   const saved = here.page === 'bookmarks'
   const home = before?.sec === 'satchel' && before.page !== 'bookmarks' && sec !== 'satchel'
-  const deep = !!before && (!roomy || trail.length > 2 || saved || before.page === 'bookmarks' || before.sec !== sec || !!here.filter)
+  const deep = !!before && (!roomy || trail.length > 2 || saved || here.page === 'sources' || before.page === 'bookmarks' || before.sec !== sec || !!here.filter)
 
   const shut = () => { setMenu(null); tell('') }
   const go = to => {
