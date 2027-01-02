@@ -12,7 +12,7 @@ export const START = { ch: 0, step: 0, got: [], day: -1, asked: -1, set: {} }
 export const entryOf = (s, id) => s.stories[id] || START
 export const over = (def, e) => e.done != null || e.ch >= def.chapters.length
 
-const begun = e => !!e && (e.ch > 0 || e.step > 0 || e.got.length > 0)
+export const begun = e => !!e && (e.ch > 0 || e.step > 0 || e.got.length > 0)
 const mayBegin = (s, { from }) => s.day >= (from.day || 0) && (!from.after || entryOf(s, from.after[0]).ch >= from.after[1]) && (!from.all || from.all.every(id => s.stories[id]?.done != null && s.stories[id].done < s.day))
 
 /** the stories with something for her: those under way first, then new ones while there is room for one. The other half of a

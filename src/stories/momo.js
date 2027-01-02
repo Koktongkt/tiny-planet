@@ -11,7 +11,7 @@ export default {
           { act: 'Crouch down to look', back: ['sad: Not there. I looked there. With my WHOLE face.'] },
           { you: 'Not today', later: true, back: ['Okay. …He’s waiting, though.'] }],
         next: { say: ['You look too. You can see the high-up ones.', '@big sister: soft: He puts a bean out for Goro, every supper. I eat it when he isn’t looking. So he thinks Goro came.'] } }] },
-    { title: 'Not Goro', steps: [
+    { title: 'Not Goro', thanks: ['toddler', 'acorn', 3], steps: [
       { with: 'toddler', needs: { stone: 3 }, todo: 'Bring Momo three stones, to look at.', hint: 'Grey stones, by the paths and the lake',
         say: ['That’s not Goro. That’s Auntie Flat.', 'That’s not Goro. That’s Uncle No. He’s cross. Not with you.', 'surprise: And that’s a BABY.'],
         replies: [
@@ -19,7 +19,7 @@ export default {
           { you: 'Shall I take them back?', back: ['surprise: NO! They live here. They’ve got a wall.'] },
           { act: 'Draw a face on the baby', draw: true, back: ['happy: He’s smiling! He likes the wall!'] }],
         next: { say: ['happy: Goro’s got a big family now.', 'soft: He doesn’t know yet.'] } }] },
-    { title: 'Holiday', after: ['sock', 3], wait: 'Kenta at the harbour is mad about rocks.', steps: [
+    { title: 'Holiday', thanks: ['toddler', 'strawberry', 2], after: ['sock', 3], wait: 'Kenta at the harbour is mad about rocks.', steps: [
       { with: 'toddler', todo: 'Take Goro home to Momo.',
         say: ['surprise: GORO!', 'surprise: …He’s got a number on. Natsu! NATSU! Goro’s FORTY-TWO!'],
         replies: [

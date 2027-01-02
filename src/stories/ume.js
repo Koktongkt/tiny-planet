@@ -11,7 +11,7 @@ export default {
           { you: 'Does it matter?', back: ['Not a bit, dear. That’s how you know it’s a good one.'] },
           { you: 'Not today', later: true, back: ['They’ve kept it from me for seventy-four years. They’ll manage another night.'] }],
         next: { say: ['Look under things. Leaves, bark, that old log. In daylight, mind. Anybody can find a moth at night.'] } }] },
-    { title: 'Under things', steps: [
+    { title: 'Under things', thanks: ['old lady', 'moonleaf', 2], steps: [
       { todo: 'Look for moths in the forest by day.', any: [
         { deed: 'under leaf', when: { period: light }, todo: 'Under a big leaf', tell: 'A snail. It was asleep. You put the leaf back.' },
         { deed: 'under bark', when: { period: light }, todo: 'Behind some loose bark', tell: 'A beetle, standing very straight.' },
@@ -22,7 +22,7 @@ export default {
           { you: 'The acorns are Momo’s', back: ['soft: You never saw them, and nor did I. Everybody ought to have a log.'] },
           { you: 'They’re good at hiding', back: ['They’re laughing at me. I can feel it. I’ve been laughed at by better.'] }],
         next: { say: ['Go and ask young Sota. He’s out at the lamps half the night. His mother thinks he’s asleep.', 'laugh: That’s gossip, by the way. You can have that one free.'] } }] },
-    { title: 'The wrong end of the night', steps: [
+    { title: 'The wrong end of the night', thanks: ['old lady', 'teacup', 1], steps: [
       { with: 'cap boy', todo: 'Ask Sota where moths go.',
         say: ['surprise: You looked for them in the DAY? No wonder! That’s the wrong end!', 'Don’t look where they are. Look where they go, when it stops being night. You’ve got to follow one home.'],
         replies: [

@@ -10,14 +10,14 @@ export default {
           { you: 'Have you tried pushing?', back: ['laugh: Once! I went in so fast that I came out of the other side!'] },
           { you: 'Not today', later: true, back: ['Right you are! It’ll be here! It’s always here! That’s the trouble with it!'] }],
         next: { say: ['soft: She’s got a lot to look after, for a small person. I’d like there to be one thing less, and I’d like it not to be me.', 'happy: A HANDLE. That’s what a pulling man needs. Bring me a nice bit of driftwood. And not a word to Suzu!'] } }] },
-    { title: 'Not a word to Papa', steps: [
+    { title: 'Not a word to Papa', thanks: ['miller girl', 'wheat', 3], steps: [
       { with: 'miller girl', todo: 'Suzu wants a word about the door.',
         say: ['surprise: You can’t tell Papa. PROMISE. It’s about the door.', 'I’ve counted. He pulls it fourteen times a day. He’s never pushed it first. Not ONCE. So it isn’t Papa who’s wrong.', 'If the wind doesn’t do what your drawing says, you don’t tell off the wind. It’s the DOOR that’s wrong.'],
         replies: [
           { you: 'I promise', back: ['Good. Write it down.', 'surprise: No! DON’T write it down!'] },
           { act: 'Keep a very straight face', back: ['curious: What’s the matter with your face? Is it flour? Have you got flour in it?'] }],
         next: { say: ['I’m going to turn the hinges round, so it opens the other way. I can reach the bottom one. I need somebody tall.'] } }] },
-    { title: 'It’s when it stops', steps: [
+    { title: 'It’s when it stops', thanks: ['genji', 'flour', 3], steps: [
       { with: 'genji', by: 'sails', when: { period: ['morning', 'day', 'evening'] }, needs: { driftwood: 1 }, hint: 'Along the beach, by the harbour', todo: 'Take Genji driftwood, and turn the sails.',
         say: ['*The sails go round into the wind. If the mill goes quiet, they both look up. So it mustn’t go quiet.', 'happy: That’s a lovely bit of wood! Listen to that rumble! She won’t hear a thing under that!'] },
       { deed: 'hinge', todo: 'Hold the top hinge for Suzu.', tell: 'You hold the top one. She does the bottom one. Neither of you says a word.' },

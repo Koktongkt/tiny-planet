@@ -13,14 +13,14 @@ export default {
           replies: [
             { you: 'Why don’t you go?', back: ['surprise: Me? Go up to a person, and HUM? …I’ve got fish to do. Look at all this fish.'] },
             { you: 'I’ll carry it', back: ['Keep it level! And don’t go past Sachi, or it’ll come back with soup in it!'] }] } }] },
-    { title: 'Feet were cold', steps: [
+    { title: 'Feet were cold', thanks: ['angler', 'lotus', 1], steps: [
       { with: 'angler', when: { at: 'dock', place: 'at the lake' }, todo: 'Carry the tune to Jiro, at the lake.',
         say: ['surprise: Go on, then. …Dum, dum, da… but that’s how mine STARTS, dear friend.', '*He plays it. It goes on from where Mio’s stops, and it turns round twice, and it climbs up to something.', '*Then it isn’t there any more.', 'And that’s all there is. Eleven years I’ve had it. I’ve never found out how it ends.'],
         replies: [
           { you: 'Where did you get it?', back: ['soft: From the reeds, I always say. It’s nicer. But no. I was standing up. And my feet were cold.'] },
           { act: 'Look at the place where it stops', back: ['soft: Yes. That’s just where I look, too. There’s never anybody there.'] }],
         next: { say: ['Take her my middle. It’s no good to me without an end on it.'] } }] },
-    { title: 'In the queue', steps: [
+    { title: 'In the queue', thanks: ['mio', 'clam', 3], steps: [
       { with: 'mio', by: 'counter', when: { stage: 'fishShop', place: 'at the fish counter' }, todo: 'Hum Jiro’s middle to Mio.',
         say: ['*You hum the middle. Mio joins in, and the two of you go up and up, and then you both fall off.', 'surprise: It’s the SAME STEP! His stops there too! How can there be a hole in two people?', '@nagi: Is that Jiro’s? He does that one in your queue. Every time he’s down. Two herrings, and hums the lot.', 'surprise: He HUMS? In MY queue?', '@nagi: He never gets to the end, poor man. You always shout.'],
         replies: [

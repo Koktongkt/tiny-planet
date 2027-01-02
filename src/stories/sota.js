@@ -10,7 +10,7 @@ export default {
           { you: 'Did Momo do the tests?', back: ['Momo did one. By accident. He was asleep. It was the staying still one.', 'The first one’s finding the Captains. All four. They’re on an expedition.'] },
           { you: 'Not today', later: true, back: ['That’s all right. Explorers are never late. They’re only exploring something else.'] }],
         next: { say: ['You’ve got to call them. If you shout “Captain” and it turns its back on you, that’s one of ours.'] } }] },
-    { title: 'Four Captains', steps: [
+    { title: 'Four Captains', thanks: ['cap boy', 'cicada_shell', 2], steps: [
       { any: [
         { deed: 'captain bark', todo: 'Behind the loose bark in the forest.' },
         { deed: 'captain hat', todo: 'On the scarecrow’s hat.' },
@@ -22,7 +22,7 @@ export default {
           { you: 'Exploring', back: ['happy: I KNEW it. Were they walking like this? With their elbows out? That’s their expedition walk.'] },
           { you: 'Ignoring me', back: ['happy: Then it was definitely them! They’ve never listened to anybody! That’s what makes them captains!'] }],
         next: { say: ['surprise: One got to the PIER? I’m not even allowed at the pier without somebody.', 'soft: I was going to ask you to bring them home. …They’ve got further than I have, though.'] } }] },
-    { title: 'Up before the birds', steps: [
+    { title: 'Up before the birds', thanks: ['cap boy', 'birch_bark', 2], steps: [
       { with: 'cap boy', by: 'jars', when: { period: 'morning' }, todo: 'Be at Sota’s house first thing.',
         say: ['happy: You came! The birds haven’t even STARTED! That’s test two. You’ve passed. I’ve only done it six times.', 'This is everybody. That’s Seven. That’s Half Past. They’re only visiting. I always ask them first.', 'That one’s been visiting since Tuesday.'],
         replies: [

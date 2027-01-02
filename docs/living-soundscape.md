@@ -205,6 +205,15 @@ The villagers' stories use the sounds that are already here. Two names borrow a 
 
 [Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays its own heavy latch at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Tutorial progress is silent, including after arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
 
+### The quest card's wind chimes
+
+KT picked these on 2 January 2027 over a glass bell and a thumb piano. [`chimes.mp3`](../src/audio/chimes.mp3) holds one tune in three
+lengths: `story_start` goes up and stays open, `story_part` comes home, `story_end` plays it through. [`tools/chimes.py`](../tools/chimes.py)
+makes them from plain maths and prints the offsets for [chimeIndex.js](../src/audio/chimeIndex.js). They belong to the interface: no
+place in the world, one per card, on the Interface slider. The recording is fetched when a story talk opens (`__tpAudio.warm()`) and let
+go 20 seconds after a story last asked for it (128 KB, 2.5 MB decoded at 48 kHz). The card gives it one second to arrive, then stays quiet.
+Check `tests/unit/{audio-field,quest-news}.test.mjs`.
+
 ## Milestone J — trains, boats and encounters
 
 | Phase | Runtime contract |

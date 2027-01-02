@@ -11,7 +11,7 @@ export default {
           { you: 'Whose boot is it?', back: ['Somebody with one boot.'] },
           { you: 'Not today', later: true, back: ['It’s a boot. It’ll keep.'] }],
         next: { say: ['Walk the gates for me. All four. Listen at each one. If the mud’s got more to say, I’d sooner know.'] } }] },
-    { title: 'Four gates', steps: [
+    { title: 'Four gates', thanks: ['farmer', 'rice', 3], steps: [
       { any: [
         { deed: 'spill top', todo: 'Listen at the top gate.', tell: 'Low and round.' },
         { deed: 'spill high', todo: 'Listen at the gate below it.', tell: 'High and thin. You turn it down a little, and it goes round.' },
@@ -23,7 +23,7 @@ export default {
           { you: 'The scarecrow’s only got one boot', back: ['He’s always only had one. I thought that was how he was made.'] },
           { act: 'Point across the field', back: ['What? The scarecrow? What about him?', 'surprise: …Oh.'] }],
         next: { say: ['Thirty years I’ve mended that shoulder. Same shoulder. He never complains. That’s how you know to check.', 'soft: I never checked his feet.'] } }] },
-    { title: 'Good boots', steps: [
+    { title: 'Good boots', thanks: ['farmer', 'turnip', 2], steps: [
       { with: 'farmer', by: 'boot', when: { on: 'mend', place: 'by the scarecrow' }, todo: 'Take him the boot. He mends that day.',
         say: ['It fits. Same heel. Worn down on the outside.', 'soft: I know that heel. I used to walk behind it.'],
         replies: [

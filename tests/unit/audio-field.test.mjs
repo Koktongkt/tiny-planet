@@ -6,6 +6,9 @@ import { blip } from '../../src/act.js'
 import { fieldLoop } from '../../src/audio/fieldLoop.js'
 import { createSfx, feedback } from '../../src/audio/sfx.js'
 import { objectBank, materials } from '../../src/audio/objects.js'
+import { chimes, KEEP } from '../../src/audio/chimeIndex.js'
+import { effectLayer } from '../../src/audio/layers.js'
+import { priority } from '../../src/audio/spatial.js'
 import { objects } from '../../src/audio/objectIndex.js'
 import { clips } from '../../src/audio/activities.js'
 import { spans } from '../../src/audio/contactIndex.js'
@@ -133,6 +136,16 @@ test('mono detail bank is bounded, guarded and abortable, with no late take', as
   await late.ready
   assert.ok(signal.aborted)
   assert.equal(late.take('whirr'),undefined)
+})
+
+test('the wind chimes of the quest card: three takes, small, and let go when no story needs them', async () => {
+  assert.ok(readFileSync(new URL('../../src/audio/chimes.mp3', import.meta.url)).length < 140000)
+  let end = 0
+  for (const [name, [offset, duration]] of Object.entries(chimes)) { assert.ok(offset - end > .095 && duration < 6, name); assert.ok(feedback[name], name); assert.equal(effectLayer(name), 'interface'); assert.equal(priority(name), 2); end = offset + duration }
+  const ctx = { currentTime: 0 }, buffer = { length: 48000, numberOfChannels: 1 }, bank = objectBank(ctx, async () => buffer, chimes, false)
+  assert.equal(bank.take('story_start'), undefined)
+  await bank.tick(true); assert.equal(bank.take('story_end').buffer, buffer)
+  ctx.currentTime = KEEP; bank.tick(false); assert.equal(bank.bytes, 0)
 })
 
 test('regional contacts share a request, expire away, and ignore stale decodes on return',async()=>{

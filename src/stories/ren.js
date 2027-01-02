@@ -10,7 +10,7 @@ export default {
           { you: 'I could go and look', back: ['surprise: Would you? But not with a rod. Or a basket. You’d have to go with nothing in your hands.'] },
           { you: 'What should I look for?', back: ['Nothing. I’m afraid that’s the difficult part. You’d have to go with nothing in your hands, and sit.'] },
           { you: 'Not today', later: true, back: ['That’s fine. It isn’t there today anyway. I’ve got my brushes with me.'] }] }] },
-    { title: 'Nothing in your hands', steps: [
+    { title: 'Nothing in your hands', thanks: ['tall teen', 'blue', 1], steps: [
       { deed: 'still', todo: 'Sit by the lake, and do nothing.', walk: ['A frog goes in.', 'The far bank gets a little further off.', 'After a while you stop waiting for it.', 'Oh.'], tell: 'Then a duck goes through it.' },
       { with: 'tall teen', todo: 'Tell Ren, before it turns into words.',
         say: ['surprise: You’ve got a look. You’ve got the LOOK. What was it like? Quickly, before it turns into words.'],
@@ -18,7 +18,7 @@ export default {
           { you: 'Like the inside of a shell', set: { colour: 'shell' }, back: ['surprise: …Yes. YES. I said that to you once. No. You said it to me. Did we both say it?'] },
           { you: 'Like a lamp in the next room', set: { colour: 'lamp' }, back: ['Oh. Oh, I hadn’t got that. That’s so much better than what I’d got.'] },
           { you: 'Like the end of a good yawn', set: { colour: 'yawn' }, back: ['curious: That’s… how is that right? That’s exactly right, and I can’t even spell it.'] }] }] },
-    { title: 'Where it had just been', steps: [
+    { title: 'Where it had just been', thanks: ['tall teen', 'yellow', 1], steps: [
       { with: 'tall teen', todo: 'See what Ren mixed in the night.',
         say: ['I mixed what you said. All night. That’s it, there. What do you think?'],
         replies: [

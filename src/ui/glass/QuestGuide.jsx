@@ -1,6 +1,7 @@
 // The quest guide: one small card with what to do next, who it is for, and a pointer that shows the way. It follows the
 // story or favour she last took up, or the one she tracks in the journal; the number turns to the next one. It
-// is one line that opens only when she taps or clicks it. What it says: quest.js and stories/guide.js.
+// is one line that opens when she taps or clicks it, and by itself for a few seconds when a story begins or has moved on
+// (QuestNews.jsx). What it says: quest.js and stories/guide.js.
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { planetRef, VIEW, subscribeView } from '../../common.jsx'
@@ -12,6 +13,9 @@ import { PROFILES } from '../../talk/profiles.js'
 import { TOUCH } from '../../touch.jsx'
 import { Face } from '../pocket/Face.jsx'
 import { quests } from './quest.js'
+import { done, news, shown } from './questNews.js'
+import { QuestNews } from './QuestNews.jsx'
+import { TALK } from '../../talk/state.js'
 import { GL } from './glyphs.js'
 import './questGuide.css'
 
@@ -33,6 +37,9 @@ const nearest = goal => { const P = window.__player; let best = null, d = Infini
   for (const g of goal || []) { const at = G.whereIs?.(g), a = at && P ? P.n.angleTo(at.n) : Infinity; if (a < d) { d = a; best = at } }
   return best }
 
+/** nothing else is going on, so the card can tell her its news */
+const calm = view => !(TALK.open || G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || G.ui.cook || HOME.fade || view === 'orbit' || G.watching?.())
+
 export function QuestGuide({ open, toggle }) {
   const [, tick] = useState(0), [view, setView] = useState(VIEW.mode), needle = useRef(null), seen = useRef(null)
   useEffect(() => subscribeView(setView), [])
@@ -45,12 +52,17 @@ export function QuestGuide({ open, toggle }) {
     if (!fresh) return
     if (G.s.errands) G.s.errands.track = fresh
     emit() })
-  useEffect(() => { let n = 0
-    const id = setInterval(() => { const el = needle.current
+  const told = calm(view) ? news() : null, telling = useRef(null); telling.current = told
+  useEffect(() => { let n = 0, last = performance.now()
+    const id = setInterval(() => { const el = needle.current, t = performance.now(), x = telling.current
+      if (x ? shown(x, Math.min(.5, (t - last) / 1000)) : news() && calm(VIEW.mode)) tick(x => x + 1)
+      last = t
       if (el) { const a = bearing(nearest(goal.current)?.n); el.style.opacity = a == null ? 0 : 1; if (a != null) el.style.transform = `rotate(${a}rad)` }
       if (++n % 15 === 0) tick(x => x + 1) }, 100) // people move, and the evening comes
     return () => clearInterval(id) }, [])
   const goal = useRef(null); goal.current = quest?.goal
+  if (told) { const about = all.find(x => x.id === told.id), line = about?.lines.find(l => l.state === 'now') || about?.lines[0]
+    return <QuestNews key={told.id + told.kind} n={told} line={told.line || line?.text} still={!!G.s.settings.reduceMotion} onClick={() => { done(told); if (!open) toggle(); else tick(x => x + 1) }} /> }
   if (!quest || HOME.alt || TOUCH && (quest.kind === 'tutorial' || quest.kind === 'board' || view === 'orbit' || G.ui.panel)) return null
   const next = () => { const x = all[(at + 1) % all.length]; if (G.s.errands) G.s.errands.track = x.id; emit() }
   const spot = nearest(quest.goal), place = quest.wait || quest.hint || spot?.place, line = quest.lines.find(l => l.state === 'now') || quest.lines[0]

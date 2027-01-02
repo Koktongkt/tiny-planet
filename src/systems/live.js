@@ -11,6 +11,7 @@ import '../game/itemsB.js'
 import * as Gd from './garden.js'
 import * as Fr from './friendship.js'
 import * as Er from './errands.js'
+import { tell } from '../ui/glass/questNews.js'
 import * as Bf from './buffs.js'
 import { eatRestore, foodKey } from './energy.js'
 import { ACT } from '../act.js'
@@ -96,12 +97,16 @@ export function giveGift(npcId, itemId) {
 export function meet(npcId) { if (Fr.meet(S().friends, npcId, S().day)) emit() }
 
 // ---------- errands ----------
-export function acceptErrand(id) { if (!Er.accept(S().errands, id)) return false; emit(); return true }
+export function acceptErrand(id) {
+  const e = S().errands.list.find(x => x.id === id); if (!Er.accept(S().errands, id)) return false
+  tell({ id, kind: 'start', favour: true, who: e.npcId }); emit(); return true // the quest card opens by itself (ui/glass/questNews.js)
+}
 export function deliverErrand(id) {
   const e = S().errands.list.find(x => x.id === id), r = Er.deliver(S().errands, id, S().inv); if (!r) return null
   if (r.coins) add('coin', r.coins, true)
   if (r.itemId) add(r.itemId, 1, true)
   if (r.hearts) Fr.addHearts(S().friends, e.npcId, r.hearts, S().day)
+  tell({ id, kind: 'end', favour: true, who: e.npcId, gifts: [...r.coins ? [['coin', r.coins]] : [], ...r.itemId ? [[r.itemId, 1]] : []] })
   emit(); return r
 }
 

@@ -14,7 +14,7 @@ export default {
           replies: [
             { you: 'Don’t run with them', back: ['happy: They get dizzy! Yes! You’re a picker now. It’s a real job.'] },
             { you: 'No crying if they wilt', back: ['laugh: That was four. We stopped doing four. You can be a picker anyway.'] }] } }] },
-    { title: 'Five places', steps: [
+    { title: 'Five places', thanks: ['basket girl', 'flower', 3], steps: [
       { any: [
         { deed: 'flower meadow', todo: 'Pick one flower in the meadow.' },
         { deed: 'flower forest', todo: 'Pick one flower in the forest.' },
@@ -27,7 +27,7 @@ export default {
           { you: 'Every one', back: ['happy: I can tell. They’ve got their polite faces on.'] },
           { you: 'I forgot one', back: ['Which? …Sorry, that one. There. It says it’s all right, it wanted to come.'] }],
         next: { say: ['surprise: This one’s from the lake! It’s never been in a village before. It’s being so brave.', 'I went there once, behind a butterfly. I was a bit lost. I can’t go again until I’m bigger.', 'soft: So you go, and I’ll have the flowers. Then it’s like half of me went.'] } }] },
-    { title: 'The other favourite', steps: [
+    { title: 'The other favourite', thanks: ['grandma', 'sunflower', 1], steps: [
       { with: 'basket girl', todo: 'Hana has one yellow flower left over.',
         say: ['I’ve got one yellow one left over. That’s Grandma Fuku’s favourite. Her REAL one.'],
         replies: [

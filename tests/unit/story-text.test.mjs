@@ -17,6 +17,10 @@ import { turns } from '../../src/stories/things/calendar.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
 import { fresh } from '../../src/save/schema.js'
 import { outfits } from '../../src/home/personal.js'
+import { output, projects } from '../../src/making/projects.js'
+import { meals } from '../../src/kitchen/meals.js'
+import finds from '../../src/ui/bag/fieldIds.json' with { type: 'json' }
+import { slot } from '../../src/ui/bag/artIndex.js'
 import { things, SHAPE } from '../../src/stories/things/keepsakes.js'
 
 const list = x => x == null ? [] : Array.isArray(x) ? x : [x]
@@ -114,4 +118,20 @@ test('every story leaves its own thing on the shelf, with a line everybody has h
     const said = s => s ? [...list(s.say), ...said(s.next)] : [], heard = chapters.at(-1).steps.flatMap(said)
     assert.ok(heard.some(t => t.includes(text)), `${card.id}: ${text}`)
   }
+})
+
+test('every part she has done something for brings a thank-you from a neighbour’s own hands', () => {
+  const known = id => ITEMS[id] || finds.includes(id) || projects.some(p => output(p.id) === id) || meals.some(m => m.makes === id)
+  let n = 0
+  for (const card of cards) { const { chapters } = defs[card.id]
+    chapters.forEach((c, i) => {
+      // saying yes earns nothing yet, and the last part leaves the keepsake
+      if (!i && c.steps.length === 1 || i === chapters.length - 1) return assert.equal(c.thanks, undefined, `${card.id}: ${c.title}`)
+      const [who, id, count] = c.thanks || []; n++
+      assert.ok(PROFILES[who] && known(id) && slot(id) && count >= 1 && count <= 4, `${card.id}: ${c.title}`)
+      assert.ok(who === card.who || c.steps.flatMap(s => s.any || [s]).some(s => s.with === who), `${who} has a part in ${c.title}`)
+      // never the very thing the same story is about to ask for
+      for (const s of chapters.slice(i + 1).flatMap(x => x.steps.flatMap(y => y.any || [y]))) assert.ok(!s.needs?.[id] && !s.oneOf?.includes(id), `${card.id} asks for ${id} later`)
+    }) }
+  assert.ok(n >= 60, String(n))
 })

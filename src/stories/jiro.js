@@ -16,7 +16,7 @@ export default {
           { you: 'Maybe he isn’t hungry', back: ['He’s never been hungry. He’s only been curious. It’s why we get on.'] },
           { you: 'Not today', later: true, back: ['That’s all right. He’s not going anywhere, and neither am I. It’s how we met.'] }],
         next: { say: ['Three evenings, three flies. You choose, and I’ll sit on my hands. Stand on the good board. It’s oiled.'] } }] },
-    { title: 'Three evenings', steps: [
+    { title: 'Three evenings', thanks: ['angler', 'feather', 2], steps: [
       { with: 'angler', by: 'board', when: evening, todo: 'Try a fly on the Mayor. The first evening.',
         say: ['*He opens the tin. A blue one, a yellow one and a green one.', 'Let it down by the lily. And don’t look at it. Look near it.'], replies: tin },
       { with: 'angler', by: 'board', when: evening, tomorrow: true, todo: 'Try another fly. The second evening.',
@@ -24,7 +24,7 @@ export default {
       { with: 'angler', by: 'board', when: evening, tomorrow: true, todo: 'Try the last fly. The third evening.',
         say: ['Last one. I haven’t slept. I’ve never not slept. It’s very interesting.'], replies: tin,
         next: { say: ['*Before he goes down again, for a moment, he’s just under the lamp. He has long whiskers.', '*There’s something small and brown at the corner of his mouth.'] } }] },
-    { title: 'Opinion', steps: [
+    { title: 'Opinion', thanks: ['angler', 'lotus_root', 2], steps: [
       { with: 'angler', when: lake, todo: 'Tell Jiro what you saw.',
         say: ['curious: You’ve got a face like a heron with a question. Go on.'],
         replies: [

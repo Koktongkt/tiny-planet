@@ -3,7 +3,7 @@
 export default {
   keep: { what: 'The letter about the gate', end: 'You know the writing now. It presses hard at the start, and then it relaxes.', say: 'soft: …Well. It knows the way.' },
   chapters: [
-    { title: 'Nothing for you today', steps: [
+    { title: 'Nothing for you today', thanks: ['postman', 'heather', 2], steps: [
       { with: 'postman', by: 'post', when: { period: 'morning' }, todo: 'Tanabe is waiting at your gate.',
         say: ['*The gate opens without a squeak.', 'I’ve got nothing for you today. I’ve come to ask for one.', 'I’ve carried one letter with no name on it, and I saw what it did. I’d like to carry another before I retire.', 'It can be to anybody. Somebody who did a small thing, and thinks nobody noticed.'],
         replies: [

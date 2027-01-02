@@ -10,7 +10,7 @@ export default {
           { you: 'Maybe she’s busy', back: ['That’s what Mum said. She said it in her thinking voice.'] },
           { you: 'Not today', later: true, back: ['Okay. She’s not going anywhere. She’s not allowed.'] }],
         next: { say: ['curious: I’ve worked out what it is. She hasn’t got any HANDS. So how’s she going to hold the pencil?', 'You’ve got hands.'] } }] },
-    { title: 'The little door', steps: [
+    { title: 'The little door', thanks: ['koharu', 'clover', 3], steps: [
       { deed: 'desk', when: { period: ['evening', 'night'] }, todo: 'Write the queen’s answer at your desk.',
         asks: [
           { lead: 'Dear Koharu,', replies: [
@@ -24,7 +24,7 @@ export default {
         tell: 'Love from the Queen. It’s for the little door, when the bees are asleep.' },
       { deed: 'hive', when: { period: 'night' }, todo: 'Post it in the hive after dark.',
         tell: ['There’s already a letter in the little door.', 'It’s very neat, it’s sealed with beeswax, and it isn’t from a bee.'] }] },
-    { title: 'Two queens', steps: [
+    { title: 'Two queens', thanks: ['mitsuki', 'honey', 1], steps: [
       { with: 'mitsuki', todo: 'Ask Mitsuki about the other letter.',
         say: ['surprise: Ah. So you’ve met mine. I’ve started it nine times. I can’t get the voice right.', 'I keep trying to think what a queen would say. And it comes out like a woman with a lot of washing.'],
         replies: [

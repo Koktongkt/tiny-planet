@@ -12,7 +12,7 @@ export default {
           { you: 'What does it mean?', back: ['happy: I don’t know! That’s the best part! We’re standing right at the edge of it!'] },
           { you: 'Not today', later: true, back: ['Naturally. It’s kept for eight hundred years. I’ll put it back in its sock.'] }],
         next: { say: ['curious: I want to know where that duck points. Three readings. I’d go myself, but I’ve been up a ladder once.'] } }] },
-    { title: 'Three readings', steps: [
+    { title: 'Three readings', thanks: ['scholar', 'shard', 2], steps: [
       { todo: 'See where the harbour’s duck points.', any: [
         reading('morning', 'In the morning', 'It points at the ruins.'),
         reading('day', 'In the daytime', 'The ruins. The wind doesn’t seem to come into it.'),
@@ -23,7 +23,7 @@ export default {
           { you: 'Who nailed it?', back: ['Ishi’s grandad. Made it, too. He did ducks, spoons, teeth.'] },
           { you: 'How old is it?', back: ['curious: Older than me. Younger than the pier. Ishi’s grandad nailed it. Why, what’s the professor say?'] }],
         next: { say: ['surprise: Eight HUNDRED? …Hm. I’d not tell him. I’d not know how to stop his face.'] } }] },
-    { title: 'Five spoons', steps: [
+    { title: 'Five spoons', thanks: ['grandpa', 'chestnut', 3], steps: [
       { with: 'grandpa', when: { stage: 'bench', place: 'on his bench' }, todo: 'Ask Ishi about his grandfather’s duck.',
         say: ['laugh: Ah. You’ve been to look at the duck. I wondered who’d get there first.', 'My grandfather nailed it up to face the ruins. We had our picnics there. He said a duck ought to point at lunch.',
           'curious: Look here. This is his basket. Six spoons, a duck on every handle. Now count them.'],

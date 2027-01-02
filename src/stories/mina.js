@@ -11,7 +11,7 @@ export default {
           { you: 'Throw it further', back: ['I did. I hit Gonta. He said “Hm”, and he threw it back.'] },
           { you: 'Not today', later: true, back: ['That’s all right. I’ve had it since I was seven. It’s used to waiting.'] }],
         next: { say: ['soft: It wants to go out past the second buoy. And I… don’t.', 'Would you take it? And when you’re out there, stop, and listen. And tell me what it sounds like.'] } }] },
-    { title: 'Where the sound changes', steps: [
+    { title: 'Where the sound changes', thanks: ['sailor girl', 'glass', 2], steps: [
       { deed: 'bottle sea', todo: 'Take the skiff past the second buoy.', walk: ['You can’t hear the bell any more.', 'Now the gulls have gone.', 'And now the boards.'], tell: 'It bobs there for a moment, as if it’s looking both ways, and it sets off.' },
       { with: 'sailor girl', todo: 'Tell Mina what it sounded like.',
         say: ['surprise: You went! I watched you till you were a dot. Then I watched the dot. What did it SOUND like?'],
@@ -20,7 +20,7 @@ export default {
           { you: 'Like snow', set: { sound: 'snow' }, back: ['surprise: SNOW! I’ve never… is that what it’s like? I’d have stayed, if I’d known it was snow.'] },
           { you: 'Like somebody listening', set: { sound: 'listening' }, back: ['soft: …To me? You mean it doesn’t go quiet. It just stops to hear what you’ll say.'] }],
         next: { say: ['I’m putting that on the list. In your words. I only ever wrote “no.”'] } }] },
-    { title: 'Number one', steps: [
+    { title: 'Number one', thanks: ['sailor girl', 'spiral_shell', 1], steps: [
       { with: 'sailor girl', when: { period: 'evening' }, todo: 'Ask Mina if the bottle came back.',
         say: ['It hasn’t come back. It’s past lunch. It’s past TEA.', 'So I got the chart out. If it goes out there and never turns, it goes right across. And it comes out at number one.'],
         replies: [
@@ -31,7 +31,7 @@ export default {
         asks: [{ aside: true, lead: 'You look up the beach, and you look down it. There’s nobody there but you.', replies: [
           { act: 'Here. It’s sunny. Come over', set: { note: 'here' } }, { act: 'Right at the top of your list', set: { note: 'list' } }, { act: 'On the other side of you', set: { note: 'side' } }] }],
         tell: 'You throw it as far as you can.' }] },
-    { title: 'The T', nights: 2, steps: [
+    { title: 'The T', thanks: ['sailor girl', 'sand_dollar', 1], nights: 2, steps: [
       { with: 'sailor girl', todo: 'Mina has had a letter.',
         say: ['surprise: They ANSWERED! It came in by itself! Look! LOOK! And it’s not even wet!', '*You see her look at the writing, and then at you, and then at the writing.', 'soft: …Oh, you. You went all that way and you wrote it THERE. So it’s true. There was somebody there.'],
         replies: [

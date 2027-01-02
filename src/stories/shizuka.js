@@ -13,14 +13,14 @@ export default {
           { you: 'What did you say?', back: ['laugh: If I told you, you’d stop wondering. And you wonder so beautifully.'] },
           { you: 'Not today', later: true, back: ['Of course. It’ll be even bigger by tomorrow.'] }],
         next: { say: ['curious: I want to know how far it’s gone, and nobody will say it to MY face. Would you pour for two of my guests?', 'Wrist, not arm. And don’t ask them anything. A full cup asks for you.'] } }] },
-    { title: 'Two cups', steps: [
+    { title: 'Two cups', thanks: ['yukata lady', 'tea', 3], steps: [
       { enough: 2, todo: 'Pour for two guests at the tea house.', any: [
         guest('scholar', 'tea scholar', ['I shan’t ask about the marmalade. I’ll only point out that there isn’t an orange on this whole planet.', 'curious: I’ve checked. So it came by sea, it’s extremely old, or it’s a code. …Is there another cup?']),
         guest('farm wife', 'tea farm wife', ['sad: It’s not mine, is it? The marmalade? I did hum something in the bakery once, and it had words.', 'soft: No, I’ll stay a minute. The rice can stand by itself. I keep forgetting that it can.']),
         guest('grandpa', 'tea grandpa', ['It’s about me, of course. I’ve been living it down for years. I only wish I knew what I’d done.', 'happy: Fill it up, would you? I haven’t sat facing this way before. It’s a different square.']),
         guest('grandma', 'tea grandma', ['I’ve known Shizuka a long time, dear. I know exactly what’s in that jar.', 'laugh: No, I won’t say. But I will have the other half of that cup.']),
       ] }] },
-    { title: 'A very tidy room', steps: [
+    { title: 'A very tidy room', thanks: ['yukata lady', 'mochi', 2], steps: [
       { with: 'yukata lady', when: lit, todo: 'Tell Shizuka what they think it is.',
         say: ['curious: You spilled once. On the right person, too. Well? What do they think it is?'],
         replies: [

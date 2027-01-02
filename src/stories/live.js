@@ -1,7 +1,7 @@
 // The stories in the running game (lazy, after systems/live.js): fetches the files that are wanted, answers the talk box, and
 // keeps what she did in the save (G.s.stories). The rules are pure, in rules.js. Guide: docs/characters/village-stories.md
 import * as THREE from 'three'
-import { G, emit, toast, DAY_HOOKS } from '../game/store.js'
+import { G, add, emit, toast, DAY_HOOKS } from '../game/store.js'
 import { SB } from '../systems/live.js'
 import { PROFILES } from '../talk/profiles.js'
 import { ITEMS } from '../game/items.js'
@@ -16,6 +16,7 @@ import * as R from './rules.js'
 import { guide, pages } from './guide.js'
 import { PLACES } from '../minimap/places.js'
 import { R as PLANET } from '../world.js'
+import { tell } from '../ui/glass/questNews.js'
 
 export const defs = {}
 const HEART = .5, BESIDE = 2.6 // a finished chapter, in hearts; how near two people are to be together, in world units
@@ -66,20 +67,29 @@ G.storyGuide = T => guide(S(), cards, defs, aboutKey, T)
 G.storyPages = T => { load(cards.filter(c => told(c.id).done != null)); return pages(S(), cards, defs, aboutKey, T) } // finished ones are fetched when the journal lists them
 
 export function complete(r, set, given) {
-  const out = R.finish(S(), r.id, defs[r.id], r.n, set, given)
+  const card = cardOf(r.id), def = defs[r.id], fresh = !R.begun(S().stories[r.id]), out = R.finish(S(), r.id, def, r.n, set, given)
   if (!out) { const [short] = R.lacks(S(), r.step); if (short) toast(`Need ${short[1]} more · ${ITEMS[short[0]].name}`, short[0], 3200); return null }
-  if (out.chapter) chapter(cardOf(r.id), defs[r.id])
-  load(); emit()
+  const thanks = out.chapter ? chapter(card, def) : []
+  load(); said(card, def, fresh, out, thanks); emit()
   return out
 }
+/** the quest card opens by itself: she has taken a story up, or a part of it is done (ui/glass/questNews.js) */
+function said(card, def, fresh, { chapter, over }, [from, ...gift]) {
+  const kind = over ? 'end' : chapter && gift.length ? 'part' : fresh ? 'start' : chapter ? 'part' : null; if (!kind) return
+  const { ch } = told(card.id), then = chapter && def.chapters[ch], nights = then && (then.nights || 1)
+  tell({ id: card.id, kind, title: card.title, who: from || card.who, ...then && { line: `${nights > 1 ? `In ${nights} days` : 'Tomorrow'}: ${then.steps[0].todo}` }, from, gifts: gift.length ? [gift] : [], part: ch, parts: def.chapters.length, ...over && { keep: def.keep.what, at: card.wall ? 'wall' : 'shelf' } })
+}
+/** hearts for a finished chapter, what it teaches, and a thank-you from their own hands -> [who, item, how many] */
 function chapter(card, def) {
   const { ch } = told(card.id), done = def.chapters[ch - 1]
   SB.Fr.addHearts(S().friends, card.who, HEART, S().day)
   if (done.learn) for (const part of ['jam', 'top']) G.fieldBook?.progress(done.learn, 'story ' + part)
-  if (ch < def.chapters.length) return
+  if (done.thanks) add(done.thanks[1], done.thanks[2], true)
+  if (ch < def.chapters.length) return done.thanks || []
   const { wear, gives } = def.keep
   if (wear) S().unlocked['wear:' + wear[0]] = wear[1]
   if (gives) S().unlocked[gives.key] = true
+  return []
 }
 /** a gift that goes into a story's own thing: a new flower for the crown */
 G.storyGift = (key, id) => { if (key === 'basket girl' && forCrown(S(), id)) weaveIn(S(), id) }
@@ -88,7 +98,7 @@ let called = null
 /** a talk that begins at a place: `r` from deed() */
 export function begin(npc, r) { called = r; TALK.start?.(npc); called = null }
 TALK.stories = {
-  open(npc) { const r = called || waiting(npc); return r && openStory(PROFILES[npc.key], r, S()) },
+  open(npc) { const r = called || waiting(npc); if (r) window.__tpAudio?.warm?.(); return r && openStory(PROFILES[npc.key], r, S()) },
   answer(lines, i) {
     const next = answerStory(lines, i), reply = lines.replies?.[i]; if (!next) return null
     if (next.story.later) R.postpone(S(), next.story.id)

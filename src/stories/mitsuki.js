@@ -9,7 +9,7 @@ export default {
           { you: 'I could follow her', back: ['happy: You’d have to pick her out of nine thousand. A little flour on her back would do it.'] },
           { you: 'She might like her privacy', back: ['She might. I’d only ask where. I shouldn’t ask who with.', 'You could follow her. A little flour on her back, and you’d know her anywhere.'] },
           { you: 'Not today', later: true, back: ['She won’t mind. She’ll only be late again.'] }] }] },
-    { title: 'A little flour', steps: [
+    { title: 'A little flour', thanks: ['mitsuki', 'seedpack', 2], steps: [
       { deed: 'flour', todo: 'Fetch a pinch of flour from the mill.', tell: 'One pinch, from the open sack. It’s in your pocket now, and a bit on your sleeve.' },
       { with: 'mitsuki', by: 'dust', when: { period: 'evening' }, todo: 'Take the flour to the hives.',
         say: ['soft: Slowly. Sideways. Don’t breathe on her.'],
@@ -17,7 +17,7 @@ export default {
           { act: 'Dust her with flour', back: ['laugh: There. Now she looks like Genji.'] },
           { you: 'Sorry, bee', back: ['She doesn’t mind. She thinks it’s weather.'] }],
         next: { say: ['@koharu: That’s not a ghost bee. That’s BEE.', 'Be here when they set off. She doesn’t hurry. She just doesn’t stop.'] } }] },
-    { title: 'Further than you’d think', steps: [
+    { title: 'Further than you’d think', thanks: ['mitsuki', 'wild_honey', 1], steps: [
       { deed: 'bee', when: { period: 'morning' }, todo: 'Follow the floury bee.',
         walk: ['She goes past the patch by the gate, and doesn’t look at it.', 'She goes round the mill. Twice.', '@genji: surprise: There’s a bee here dressed as ME!', 'Over the meadow, and across the square, above everybody’s heads.', 'She keeps going. She goes down a lane you know.', 'And over a gate that you know very well.'],
         tell: 'She lands in the middle of your own garden, and gets to work as if she’s been coming for years.' }] },

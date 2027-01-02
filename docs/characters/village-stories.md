@@ -13,15 +13,17 @@ village. The design and the alternatives are in the [design](../superpowers/spec
 | The game's side: loads files, answers the talk box, finds people and places | [`live.js`](../../src/stories/live.js) |
 | Signs over heads, and what stands in the world | [`World.jsx`](../../src/stories/World.jsx), [`Remains.jsx`](../../src/stories/Remains.jsx), [`Shelf.jsx`](../../src/stories/Shelf.jsx) |
 | Deeds, places, shapes, letters and other thanks | [`src/stories/things/`](../../src/stories/things) |
-| Checks | `story-text`, `stories`, `story-guide`, `story-after` unit tests, [`tests/smoke/stories.spec.js`](../../tests/smoke/stories.spec.js) |
+| Checks | `quest-news`, `story-text`, `stories`, `story-guide`, `story-after` unit tests, [`tests/smoke/stories.spec.js`](../../tests/smoke/stories.spec.js) |
 
 ## What a player meets
 - **A sign** over a neighbour who has something for her: an **exclamation bubble** for a story she has not begun, a **thought**
   for one she is partway through. Talking to them opens the chapter in the usual [talk box](village-talk.md#the-box).
 - Every first chapter can be answered with "Not today". They ask again the next morning, and nothing is lost.
 - One chapter a day from each villager. Up to three stories run at once.
-- **The quest guide** says what to do now, in one line, with a pointer to the person or place. It shows the chapter she has just
-  begun by itself. On a phone it folds away after nine seconds and opens with a tap.
+- **The quest guide** says what to do now, in one line, with a pointer to the person or place. A tap or click opens it.
+- **The quest card opens by itself** for a few seconds when she takes a story up, when a part is done and when it is over, with a
+  wind chime. See [below](#the-card-that-opens-by-itself).
+- **A thank-you** from a neighbour's own hands for every part she has done something for.
 - The voices, poses and sounds are the ones the game already has. A chapter's lines carry the same cues as everyday talk.
 
 No deadlines, streaks, points or wrong answers. A story never moves anybody: a chapter waits until its people are where it needs
@@ -41,6 +43,7 @@ export default {
 | Field | Meaning |
 |---|---|
 | `keep` | What the shelf says once it is over: the thing, how it ended, and a line she hears again |
+| `thanks` | On a chapter: `['grandma', 'seedpack', 2]`, who gives it, what, and how many. See [the thank-you](#a-thank-you-for-every-part) |
 | `title`, `hearts` | On a chapter. `hearts`: how close they must be first. Only a last chapter asks for it (2) |
 | `with` | Whom she talks to. `say`, `replies`, `next`, `back` and cues work as in [village talk](village-talk.md#one-conversation) |
 | `@grandpa: ` before a line | Somebody who is there says that page. The box shows their face, and their own voice speaks |
@@ -143,6 +146,27 @@ the photo out of the album does not take it off the wall. The save holds only th
   and a `pace` on the place a scene gives him lets him walk on while he is being watched (Tanabe, down the road from her gate).
 - The third buoy is a blocker for boats only once it is there, and it is clear of the way Gonta takes on his fishing trips.
 
+## The card that opens by itself
+| When | The band says | On the card | Chime |
+|---|---|---|---|
+| She takes a story up | New story | The neighbour, the name of the story, and what comes next ("Tomorrow: …") | Three notes, left open |
+| A part is done | Part 2 of 5 done | A row of small flowers, the newest one opening, and what she was given by whom | Four notes that come home |
+| The story is over | Story finished | All the flowers, and the keepsake that now stands on her shelf | The whole tune |
+| A favour from the board | New favour, Favour done | What to bring, or what she got for it | The first, the second |
+
+- [`questNews.js`](../../src/ui/glass/questNews.js) keeps what there is to tell (pure, one at a time, never saved), and
+  [`QuestNews.jsx`](../../src/ui/glass/QuestNews.jsx) draws it where the folded guide stands. `complete` in `live.js` and the
+  favours in `systems/live.js` call `tell`.
+- It waits until nothing else is going on: no talk, menu, letter, fishing, planet view or scene. It stays six to eight seconds, folds
+  into the one line, and a tap sends it on. With reduced motion it simply appears.
+- A first part that is one talk counts as taking the story up. A part that is done before its card was seen is told once.
+- The [chimes](../living-soundscape.md#the-quest-cards-wind-chimes) are made by `tools/chimes.py`.
+
+## A thank-you for every part
+Each part but the last brings one kind of thing (one to four of it) from the work of whoever she has just helped: seeds from Fuku,
+honey bread from Kiko, Lake blue from Ren. They are all things she already collects, so she can cook them, make with them, or give
+them away. Saying yes earns nothing yet, and the last part leaves the keepsake. A story never gives what it is about to ask for.
+
 Everyday talk moves on too: a chat can stop once a story has begun (`until`) or begin once it is over (`since`), see
 [village talk](village-talk.md#one-conversation).
 
@@ -154,6 +178,9 @@ Everyday talk moves on too: a chat can stop once a story has begun (`until`) or 
 | The sign over a neighbour | A thought, and then: an exclamation for a new story, a thought for one under way | A note, a little bird |
 | Fuku's gift | The shawl over the red chair, once the quilt was out | |
 | The words of all the stories | Approved as written: the first five, the square and forest, then the rest | |
+| How she hears about a story (2 January 2027) | The quest card opens by itself | A small note at the top, a card in the middle |
+| Its sound (2 January 2027) | Wind chimes | A glass wind bell, a thumb piano |
+| The reward for a finished part (2 January 2027) | A thank-you from their own hands | A stamp in a stamp book, a parcel to open |
 
 ## Adding a story
 1. Write the words first and let KT read them. One small mystery, a turn she didn't expect, and something that stays.
