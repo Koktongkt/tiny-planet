@@ -288,7 +288,7 @@ The bench, C, the satchel and the journal all lead to one menu with Crafting and
 
 ### E18–20 • Finished goods and inventory polish
 
-Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
+Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table. Swift, Lucky and Cozy keep their normal duration after eating. Keep their countdowns off the gameplay screen so the quest and tracker stay clear.
 
 The shared icon renderer reads separate sheets for field finds and finished goods, and one for [menu and action pictures](cloud-pocket.md#menu-and-action-pictures). Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 13 grid of 144-pixel cells. Its `goods.json` companion records the pictures in order: the recipe designs, generic fish, then the six birch goods and the orchard, toadstool glade, heather rocks and sandy coast goods, six each. Birch planks reuse the wooden plank picture. Add new pictures at the end. All 30 fish use a third sheet, `catches.webp`, 6 by 5 cells of 192 pixels in `FISH_IDS` order, baked from their own models by `studios/fishArt.js`. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
 

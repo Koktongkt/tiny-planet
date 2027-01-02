@@ -9,9 +9,11 @@ test('a bookmark follows inventory independently of the quest and touch pad', as
   await waitFrames(page, () => window.__sbReady && window.__game.G.making, 360)
   await page.evaluate(() => {
     const { G, acceptErrand } = window.__sb
-    Object.assign(G.s.inv, { apple: 2, wheat: 1, flour: 1, honey: 1, applecup: 1, soup: 1 })
+    Object.assign(G.s.inv, { apple: 2, wheat: 1, flour: 1, honey: 1, applecup: 1, jam: 1, soup: 2 })
     for (const id of Object.keys(G.s.inv)) G.s.seen[id] = true
     acceptErrand(G.s.errands.list[0].id)
+    window.__sb.eatFood('jam')
+    window.__sb.eatFood('soup')
   })
   const quest = page.locator('.g-quest.is-errand .qg-main')
   await expect(quest).toBeVisible()
@@ -42,6 +44,8 @@ test('a bookmark follows inventory independently of the quest and touch pad', as
   await expect(bag.locator('.pp-grid .pk-item')).toHaveCount(4)
   await button('Close').tap()
 
+  expect(await page.evaluate(() => window.__sb.activeBuffs().length)).toBeGreaterThanOrEqual(2)
+  await expect(page.locator('.tp-buffs,.tp-buff')).toHaveCount(0)
   const cue = page.locator('.g-bookmark')
   await expect(cue).toContainText('Apple orchard')
   await expect(cue).toContainText('2/3')
