@@ -77,7 +77,7 @@ export function complete(r, set, given) {
 function said(card, def, fresh, { chapter, over }, [from, ...gift]) {
   const kind = over ? 'end' : chapter && gift.length ? 'part' : fresh ? 'start' : chapter ? 'part' : null; if (!kind) return
   const { ch } = told(card.id), then = chapter && def.chapters[ch], nights = then && (then.nights || 1)
-  tell({ id: card.id, kind, title: card.title, who: from || card.who, ...then && { line: `${nights > 1 ? `In ${nights} days` : 'Tomorrow'}: ${then.steps[0].todo}` }, from, gifts: gift.length ? [gift] : [], part: ch, parts: def.chapters.length, ...over && { keep: def.keep.what, at: card.wall ? 'wall' : 'shelf' } })
+  tell({ id: card.id, kind, title: card.title, who: from || card.who, ...then && { line: then.after && told(then.after[0]).ch < then.after[1] ? then.wait : `${nights > 1 ? `In ${nights} days` : 'Tomorrow'}: ${then.steps[0].todo}` }, from, gifts: gift.length ? [gift] : [], part: ch, parts: def.chapters.length, ...over && { keep: def.keep.what, at: card.wall ? 'wall' : 'shelf' } })
 }
 /** hearts for a finished chapter, what it teaches, and a thank-you from their own hands -> [who, item, how many] */
 function chapter(card, def) {
