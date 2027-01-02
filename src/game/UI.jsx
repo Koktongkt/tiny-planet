@@ -222,7 +222,7 @@ function Guidance({ showTracker }) {
   return <div className="g-guidance">
     <QuestGuide open={expanded === 'quest'} toggle={() => toggle('quest')}/>
     {showTracker && <Suspense fallback={null}>
-      <BookmarkCue s={G.s} open={() => setPanel('bookmarks')}/>
+      <BookmarkCue key={G.s.satchel.tracked} s={G.s} expanded={expanded === 'goal'} toggle={() => toggle('goal')}/>
     </Suspense>}
   </div>
 }

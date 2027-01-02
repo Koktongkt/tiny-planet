@@ -300,3 +300,8 @@ that nothing spills at four sizes. `tests/unit/pocket.test.mjs` checks the recip
 A. Under the clock, one cream sheet holds the quest and the tracked find. Keep the
 quest first and the phone rows at least 44px tall. Sharing the sheet must never
 change the selected Journal quest or the actual touch pad.
+
+B. Tap a row to expand it and fold the other. A recipe lists only outstanding
+ingredients. Tapping one changes its clue and Focus target, keeping the recipe
+art and quest intact. The destination opens the map in Focus. Finished recipes
+show the station. A single tracked find has a clue and no quota.
