@@ -4,7 +4,9 @@
 @keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
 .g-quest button{border:0;margin:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
 .qg-main{display:flex;align-items:center;gap:13px;max-width:100%}
-html:not(.tp-touch) .qg-main{pointer-events:none}
+.g-quest .qg-main{width:100%;min-height:44px;cursor:pointer}
+.qg-main::after,.g-goal-toggle::after{content:'';flex:none;width:6px;height:6px;border:solid #8c735a;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 3px 0 auto}
+.qg-main[aria-expanded=true]::after,.g-goal-toggle[aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
 .qg-title{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;min-width:0}
 .qg-title b{font-size:18px;line-height:1.15;font-weight:600}
 .qg-title em{padding:1px 8px;border-radius:9px;background:var(--g-on);font-style:normal;font-size:14px;font-weight:600}
@@ -35,8 +37,8 @@ html.tp-touch .g-quest{left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(e
 html.tp-touch .g-quest.slip{padding:4px 16px 4px 4px}
 html.tp-touch .qg-main{min-height:44px;gap:10px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.tp-touch .qg-who{width:36px;height:36px}
-html.tp-touch .qg-title b{font-size:17px}
-html.tp-touch .slip .qg-title b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;font-weight:500;line-height:1.18}
+html.tp-touch .qg-title b{font-size:15px}
+html.tp-touch .slip .qg-title b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;font-weight:500;line-height:1.18}
 html.tp-touch .g-quest li{font-size:15px}
 html.tp-touch .g-quest .qg-next{min-height:44px;margin:-4px -8px -5px auto;padding:0 15px;border-radius:22px}
 html.tp-touch:has(.tk-talking) .g-quest{display:none}

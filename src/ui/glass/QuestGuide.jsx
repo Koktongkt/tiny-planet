@@ -33,8 +33,8 @@ const nearest = goal => { const P = window.__player; let best = null, d = Infini
   for (const g of goal || []) { const at = G.whereIs?.(g), a = at && P ? P.n.angleTo(at.n) : Infinity; if (a < d) { d = a; best = at } }
   return best }
 
-export function QuestGuide() {
-  const [, tick] = useState(0), [open, setOpen] = useState(!TOUCH), [view, setView] = useState(VIEW.mode), needle = useRef(null), seen = useRef(null)
+export function QuestGuide({ open, toggle }) {
+  const [, tick] = useState(0), [view, setView] = useState(VIEW.mode), needle = useRef(null), seen = useRef(null)
   useEffect(() => subscribeView(setView), [])
   const all = quests(G.s, { steps: STEPS, ...names, touch: TOUCH, stories: G.storyGuide?.(names) }), track = G.s.errands?.track
   const at = Math.max(0, all.findIndex(x => x.id === track)), quest = all[at]
@@ -58,7 +58,7 @@ export function QuestGuide() {
   const face = <span className="qg-who">{quest.who ? <Face id={quest.who} /> : <i className="g-svg g-scroll" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GL.scroll }} />}
     {!!quest.goal?.length && <i className="qg-way" ref={needle} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 1.500 19 13.500Q12 9.500 5 13.500Z" /></svg></i>}</span>
   return <div className={'g-quest is-' + quest.kind + (open ? '' : ' slip')} role="status" aria-label={'Quest: ' + quest.title}>
-    <button type="button" className="qg-main" aria-expanded={open} tabIndex={TOUCH ? 0 : -1} onClick={() => { if (!TOUCH) return; setOpen(o => !o) }}>
+    <button type="button" className="qg-main" aria-expanded={open} onClick={toggle}>
       {face}<span className="qg-title">{open ? <><b>{quest.title}</b>{quest.progress && <em>{quest.progress}</em>}</> : <b>{line.text}</b>}</span></button>
     {open && <ul>{quest.lines.map((l, i) => <li key={i} className={l.state + (parts && !l.count ? ' say' : '')}><span>{l.text}</span>{l.count && <em>{l.count}</em>}</li>)}</ul>}
     {open && (place || all.length > 1) && <div className="qg-foot">{place && <p className={quest.wait ? 'qg-when' : 'qg-where'}><svg viewBox="0 0 24 24" aria-hidden="true">{quest.wait ? <><circle cx="12" cy="12" r="8.500" /><path d="M12 7v5l3.500 2" /></> : quest.hint ? <><path d="M9 17.500h6M10 20.500h4M12 3.500a6 6 0 0 1 3.500 10.900q-.5.4-.5 1.100H9q0-.7-.5-1.100A6 6 0 0 1 12 3.500Z" /></> : <><path d="M12 21q-7-7-7-11a7 7 0 0 1 14 0q0 4-7 11Z" /><circle cx="12" cy="10" r="2.200" /></>}</svg>{place}</p>}

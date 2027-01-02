@@ -47,7 +47,7 @@ export function browseRecipes(s, recipes, { query, recipeFilter = 'All', making 
     if (recipeFilter === 'Ready here' && !(j.ready && j.here)) continue
     if (recipeFilter === 'One left' && (j.locked || j.owned || j.gaps.length !== 1)) continue
     if (recipeFilter === 'To learn' && (!j.locked || j.owned)) continue
-    list.push({ r, j, tracked: isTracking(s, r.id) })
+    list.push({ r, j, tracked: !s.satchel.hideTracked && isTracking(s, r.id) })
   }
   return list.sort((a, b) => b.tracked - a.tracked || rank(a.j) - rank(b.j)
     || (rank(a.j) === 2 ? a.j.gaps.length - b.j.gaps.length || shortage(a.j) - shortage(b.j) : 0))

@@ -3,30 +3,28 @@
 .pk .pp-track .pp-track-save{width:44px;padding:0}
 .pk .pp-track .pp-mark{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .pk .pp-track button[aria-pressed=true]{color:var(--pk-leaf);background:#dfeecd}
-.pk .pp-track-save[aria-pressed=true] .pp-mark{fill:currentColor}
+.pk .pp-track [aria-pressed=true] .pp-mark{fill:currentColor;fill-rule:evenodd}
 
 /* Bookmarks use the same corner row, leaving room for five Satchel columns. */
 .pk.pp .pp-saved{right:60px;color:var(--pk-leaf)}
-.pk.pp .pp-saved[data-filled] .pp-mark,.pp .pp-goal-head .bookmark{fill:currentColor}
+.pk.pp .pp-saved[data-filled] .pp-mark{fill:currentColor}
 .pk.pp .pp-saved[aria-pressed=true]{background:#dfeecd}
 .pp .pp-saved .pp-mark{width:22px}
 @media(max-height:520px){.pk.pp .pp-saved{top:120px;right:-60px}}
 .pk.pp .pp-view .pp-bookmarks{max-width:510px;margin:0 auto;padding:0 18px 26px}
 .pp .pp-bookmarks .pp-title{text-align:center;margin:0 0 10px}
 .pp .pp-bookmarks>p{margin:16px 0 4px 8px;color:var(--pk-leaf);font-weight:600}
-.pp .pp-goal-head,.pp .pp-goal-next,.pp .pp-bookmarks .pp-goal-row{display:flex;align-items:center;gap:8px}
+.pp .pp-goal-head,.pp .pp-bookmarks .pp-goal-row{display:flex;align-items:center;gap:8px}
 .pp .pp-goal-head .pp-tool{background:transparent;color:var(--pk-leaf);width:44px;height:44px}
 .pp .pp-bookmarks .pp-goal-row{flex:1;width:100%;min-height:46px;border-radius:22px;text-align:left;padding:3px 8px;font-size:16px}
 .pp .pp-goal-head .pp-goal-row{min-height:58px}
-.pp .pp-goal-row span:not(.pk-art),.pp .pp-goal-next span:not(.pk-art){flex:1;min-width:0;line-height:1.15}
-.pp .pp-goal-row b,.pp .pp-goal-next b{font-weight:600}
+.pp .pp-goal-row span:not(.pk-art){flex:1;min-width:0;line-height:1.15}
+.pp .pp-goal-row b{font-weight:600}
 .pp .pp-bookmarks small{display:block;font-size:14px;color:#795c46;line-height:1.2;margin:2px 0}
 .pp .pp-bookmarks .pp-mark{width:20px;flex:none;color:var(--pk-leaf);stroke-width:2.2}
 .pp .pp-bookmarks .pk-art{width:34px}
 .pp .pp-goal-head .pk-art{width:46px}
-.pp .pp-bookmarks .pp-goal-next{border-radius:24px;background:#fff0c4;padding:10px 12px;margin:6px auto 9px}
 .pp .pp-bookmarks .pp-goal-qty{background:#ffe6dc;color:#9a473c;white-space:nowrap;padding:3px 10px;border-radius:16px;font-size:15px}
-.pp .pp-bookmarks .pp-goal-qty[data-packed=true]{background:#e6efd7;color:#466837}
 .pp .pp-goal-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:12px auto 0}
 .pk.pp .pp-goal-actions button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;border-radius:22px;padding:0 12px;font-size:15px;font-weight:600;background:#f9edda}
 .pp .pp-goal-actions button:first-child{background:#dfeecd;color:var(--pk-leaf)}
@@ -35,5 +33,15 @@
 .pp .pp-save-first>.pk-art{margin:0 auto 14px;width:76px}
 @media(hover:hover){.pp .pp-bookmarks button.pp-goal-row:hover{background:#f9edda}}
 .pk.pp .pp-pack-pin{position:absolute;z-index:1;top:1px;right:0;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--pk-leaf);color:white;pointer-events:none}
-.pk.pp .pp-pack-pin .pp-mark{width:12px;height:12px;fill:currentColor;stroke-width:1}
+.pk.pp .pp-pack-pin .pp-mark{width:13px;height:13px;fill:currentColor;fill-rule:evenodd;stroke-width:1}
 .pk.pp .pp-card .pp-pack-pin{top:6px;right:6px}
+.pk.pp .pp-active-goal{background:#fff2cc;border-radius:25px;padding:12px 8px 9px}
+.pp .pp-active-goal h3{color:var(--pk-leaf);font-size:15px;font-weight:600;margin:0 0 0 10px}
+.pk.pp .pp-goal-head .pp-tool{flex:none;display:grid;place-items:center;border-radius:50%}
+.pk.pp .pp-goal-head .pp-tool[aria-pressed=true]{background:#deedce}
+.pk.pp .pp-goal-head .pp-tool[aria-pressed=true] .pin{fill:currentColor;fill-rule:evenodd}
+.pp .pp-bookmarks .pp-goal-row{min-width:0;overflow-wrap:anywhere}
+.pp .pp-active-goal>.pp-goal-row{border-top:1px solid #eedeb8;border-radius:0;padding-block:9px}
+.pk.pp .pp-grid .pk-item[data-needed]:not([aria-pressed=true],[aria-current=true]){background:#e7efcf;border-radius:50%}
+.pk.pp .pp-pack-pin:has(.pin){background:#49653d}
+.pk.pp .pp-pack-pin .pin{width:15px;height:15px}

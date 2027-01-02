@@ -3,10 +3,9 @@ import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { carried, discovered, fieldGuide, foodKind, group, info, name, relatedTo } from '../bag/inventory.js'
 import { Art, Find, Hero, Mark, Rail, Rows, Switch, Title, Tool, brief, turn } from './parts.jsx'
 import { handOver, munch } from './play.js'
-import { nextHint, stepText } from '../bag/focus.js'
-import { goalPage, trackedPlan } from '../bag/tracking.js'
-import { IngredientRows } from './RecipePages.jsx'
-import { TrackControls } from './TrackControls.jsx'
+import { goalMark } from '../bag/bookmarks.js'
+import { trackedPlan } from '../bag/tracking.js'
+import { GoalMark, TrackControls } from './TrackControls.jsx'
 import './trackedPages.css'
 
 const groups = [['All', 'satchel'], ['Food', 'soup'], ['Foraging', 'mushroom'], ['Materials', 'wood'], ['Ingredients', 'rice'], ['Fish', 'koi'], ['Tools', 'net'], ['Furniture', 'table'], ['Keepsakes', 'wreath']]
@@ -18,11 +17,10 @@ const sorts = {
   'By kind': () => (a, b) => group(a).localeCompare(group(b)), 'By name': () => (a, b) => name(a).localeCompare(name(b)),
 }
 // Apply every constraint to the same list. Searching a category must never widen it.
-function inside(s, view, plan = view.filter === 'Goal' && trackedPlan(s), all = packed(s)) {
+function inside(s, view, all = packed(s)) {
   const words = view.query?.trim().toLowerCase()
   const items = all.filter(id => {
     if (view.stars && !starred(s, id) || words && !name(id).toLowerCase().includes(words)) return false
-    if (view.filter === 'Goal') return !plan || plan.relevant.has(id)
     if (view.filter === 'Food') {
       const kind = foodKind(id)
       return kind && (!view.food || view.food === 'All' || view.food === kind)
@@ -60,33 +58,16 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
   ].filter(Boolean).map(a => ({ ...a, label: pending !== a.k ? a.k : a.to ? 'To ' + a.to + '?' : 'Yes, ' + a.k.toLowerCase() }))
 }
 
-function GoalSummary({ s, plan, show, filterByGoal, go, guidanceEnv }) {
-  const step = stepText(plan.step, nextHint(s, plan, guidanceEnv))
-  const target = goalPage(s, plan)
-  const packedCount = plan.rows.filter(x => x.have >= x.need).length
-  const note = plan.type === 'item' ? step.place : plan.ready || plan.owned || plan.locked ? step.hint
-    : packedCount + ' of ' + plan.rows.length + ' packed'
-  const open = show ? target && (() => go(target)) : filterByGoal
-  const Row = open ? 'button' : 'div'
-  return <Row className="pp-pack-goal" onClick={open}>
-    <Art id={plan.icon} hidden={plan.hidden}/>
-    <span>{!show && 'For '}{plan.title}<small>{note}</small></span>
-    <Mark k="bookmark"/>
-  </Row>
-}
-
-export function SatchelList({ s, guidanceEnv, view, look, menu, setMenu, tell, roomy, pick, here, go }) {
-  const plan = trackedPlan(s), all = packed(s)
-  const filter = view.filter === 'Goal' && !plan ? 'All' : view.filter
-  const food = filter === 'Food', forGoal = filter === 'Goal'
+export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, here, go }) {
+  const plan = s.satchel.hideTracked ? null : trackedPlan(s), all = packed(s)
+  const filter = view.filter
+  const food = filter === 'Food'
   const rail = groups.filter(([k]) => k === 'All' || k === 'Food' || k === filter || all.some(id => group(id) === k))
-  if (plan) rail.splice(2, 0, ['Goal', plan.icon, 'For ' + plan.title, plan.hidden])
-  const items = inside(s, view, plan, all)
+  const items = inside(s, view, all)
   const change = patch => { setMenu(null); tell(''); look(patch) }
   const choose = filter => change({ filter, query: null, food: 'All', stars: false })
   const clear = () => change({ query: null, stars: false, food: 'All' })
   const emptyFood = food && !all.some(foodKind)
-  const missing = forGoal && !plan.owned ? plan.rows.filter(x => x.have < x.need) : []
   const refined = view.stars || view.query?.trim() || (food && view.food && view.food !== 'All')
   return <>
     <div className="pp-bar pp-bag-bar">
@@ -96,28 +77,24 @@ export function SatchelList({ s, guidanceEnv, view, look, menu, setMenu, tell, r
       {roomy && <><Tool k="sort" label="Sort" aria-expanded={!!menu?.sort} aria-pressed={view.sort !== 'As packed'} onClick={() => setMenu(menu?.sort ? null : { sort: true })}/>
         {menu?.sort && <div className="pk-menu pp-sorts" role="group" aria-label="Sort">{Object.keys(sorts).map(k => <button key={k} className={k === view.sort ? 'go' : ''} aria-pressed={k === view.sort} onClick={() => look({ sort: k })}>{k}</button>)}</div>}</>}
     </div>
-    {view.query != null && <Find hint={food ? 'Find a dish or drink' : forGoal ? 'Find a goal item' : 'Find an item'} value={view.query} onChange={query => change({ query })}/>}
+    {view.query != null && <Find hint={food ? 'Find a dish or drink' : 'Find an item'} value={view.query} onChange={query => change({ query })}/>}
     {food ? <Switch label="Food type" items={['All', 'Meals & snacks', 'Drinks']} value={view.food || 'All'} onChange={food => change({ food })}/> :
-      !roomy && !forGoal && view.query == null && (filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : filter}</Title>}
+      !roomy && view.query == null && (filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : filter}</Title>}
     <div className="pk-scroll">
-      {plan && (forGoal || filter === 'All' && !refined) && <GoalSummary s={s} guidanceEnv={guidanceEnv} plan={plan} show={forGoal} filterByGoal={() => choose('Goal')} go={go}/>}
       {!!items.length && <div className="pk-grid pp-grid">
         {items.map((id, i) => <button className="pk-item" key={id} style={turn(i, roomy ? 7 : 5)} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)}
+          data-needed={plan?.type === 'recipe' && plan.relevant.has(id) || undefined}
           aria-description={plan?.relevant.has(id) ? 'For ' + plan.title : undefined} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
           onClick={() => { met.set(id, s.satchel.last[id]); if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
           <Art id={id}/><em className="pk-num">{carried(s, id)}</em>
-          {plan?.relevant.has(id) && <i className="pp-pack-pin" title={'For ' + plan.title}><Mark k="bookmark"/></i>}
+          <GoalMark mark={goalMark(s, 'item:' + id)}/>
           {starred(s, id) ? <Mark k="star"/> : isNew(s.satchel, id) ? <i className="pp-new" title="Just found"/> : null}</button>)}
-        {!roomy && !forGoal && !food && Array.from({ length: Math.max(0, 25 - items.length, -items.length % 5 + 5) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
+        {!roomy && !food && Array.from({ length: Math.max(0, 25 - items.length, -items.length % 5 + 5) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
       </div>}
       {emptyFood ? <div className="pp-none"><Art id="soup"/><b>No food packed</b>
         <button className="pk-pill soft" onClick={() => go({ sec: 'recipes', making: 'Cooking' })}>Cooking recipes</button></div>
-        : !items.length && (refined || !forGoal) && <p className="pp-none">{refined || filter !== 'All' ? 'Nothing like that in here.' : 'Your satchel is empty. Flowers, shells and fallen branches are all waiting outside.'}
+        : !items.length && <p className="pp-none">{refined || filter !== 'All' ? 'Nothing like that in here.' : 'Your satchel is empty. Flowers, shells and fallen branches are all waiting outside.'}
           {refined ? <button className="pk-pill soft" onClick={clear}>Clear filters</button> : filter !== 'All' && <button className="pk-pill soft" onClick={() => choose('All')}>Show everything</button>}</p>}
-      {forGoal && !refined && !plan.owned && plan.type === 'recipe' && <div className="pp-shortages">
-        <h3>{missing.length ? 'Still needed' : 'All packed'}</h3>
-        {!!missing.length && <IngredientRows s={s} go={go} guidanceEnv={guidanceEnv} rows={missing}/>}
-      </div>}
     </div>
   </>
 }
@@ -214,7 +191,7 @@ export function ItemPage(ctx) {
 export function Options({ preferences, reset }) {
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id="lantern"/></Hero><Title>Settings</Title>
-    <p>Stars mark favourites. Green bookmarks mark items for your goal. A sparkle marks a new find until you tap it.</p>
+    <p>A pin marks what you’re tracking. Bookmarks save things for later. Stars protect favourites. A sparkle marks a new find.</p>
     <button className="pk-pill wide" onClick={preferences}>Sound, camera and more</button>
     <button className="pk-pill soft wide" onClick={reset}>Start over…</button>
   </div>

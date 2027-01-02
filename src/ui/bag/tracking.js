@@ -197,6 +197,12 @@ function itemPlan(s, id) {
   return { repeatable, key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready, lesson: null }
 }
 
+// Both surfaces show the same actionable list. Locked lessons take precedence.
+export function remainingRows(plan) {
+  if (plan?.type !== 'recipe' || plan.owned || plan.lesson) return []
+  return plan.rows.filter(row => row.next && row.have < row.need)
+}
+
 export function trackedPlan(s, key = s.satchel.tracked) {
   if (!key || typeof key !== 'string') return null
   if (key.startsWith('item:')) return itemPlan(s, key.slice(5))

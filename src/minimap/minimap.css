@@ -41,13 +41,9 @@ html:has(.tpx-veil,.tp-veil) .pn,html.tp-photo .pn{display:none}
 html.tp-touch:has(.g-guidance :is(.g-quest,.g-bookmark)) .mm-touch:not(.mm-big) {
   left:auto;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 78px)
 }
-html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance :is(.g-quest,.g-bookmark) {
+html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance:has(.g-bookmark),
+html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance .g-quest {
   max-width:min(300px,calc(100vw - 132px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))
-}
-@media (max-height:520px) and (min-width:545px){
-  html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance:has(.g-bookmark) :is(.g-quest,.g-bookmark){
-    max-width:min(284px,calc((100vw - 140px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))
-  }
 }
 /* Keep the full touch target. Only the small paper disc sits on the rim.
    The separate Map launcher keeps its original size. */

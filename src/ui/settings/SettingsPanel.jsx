@@ -5,6 +5,7 @@
 import React, { useEffect } from 'react'
 import { Icon, IconDefs } from '../../game/icons.jsx'
 import { Card } from '../pocket/Card.jsx'
+import { GuidanceControl } from '../pocket/GuidanceControl.jsx'
 import './settings.css'
 const SIZES = [[0.9, 'Small'], [1, 'Normal'], [1.15, 'Large'], [1.3, 'Huge']]
 const ART = { mono:'volume',gentle:'feather', animals:"sfx",villagers:"talk",footsteps:"boots",interface:"chime", volume: 'volume', music: 'music', sfx: 'sfx', ambience: 'chime', muted: 'mute', activityCaptions: 'talk', autoCook: 'soup', autoFish: 'minnow',
@@ -20,7 +21,7 @@ function Toggle({ k, v, set }) {
   return <div className="tps-row"><Ico k={k} /><span className="tps-l">{LBL[k]}</span>
     <button className="tps-sw" role="switch" aria-checked={!!v} aria-label={LBL[k]} onClick={() => set(k, !v)}><i /></button></div>
 }
-export function SettingsPanel({ output, onOutput, onReset, layers, onLayer, value = {}, onChange, onClose, onTutorial }) {
+export function SettingsPanel({ guidance, onGuidance, output, onOutput, onReset, layers, onLayer, value = {}, onChange, onClose, onTutorial }) {
   useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose && onClose() }; addEventListener('keydown', k); return () => removeEventListener('keydown', k) }, [onClose])
   const set = (k, v) => onChange && onChange({ [k]: v }), muted = !!value.muted, has = (k) => value[k] !== undefined
   return <Card className="tps" label="Settings" title="Settings" close={onClose} foot={<button className="pk-pill" onClick={onClose}>Done</button>}>
@@ -41,7 +42,8 @@ export function SettingsPanel({ output, onOutput, onReset, layers, onLayer, valu
           <button className="tps-reset" onClick={onReset}>Reset layer levels</button>
           <p className="tps-help">Resets Ambience, Animals, Villagers, Footsteps and Interface on this device.</p>
         </>}
-        <h3 className="tps-h">Cooking &amp; fishing</h3>
+        <h3 className="tps-h">Gameplay</h3>
+        {onGuidance && <GuidanceControl value={guidance} onChange={onGuidance}/>}
         {has('autoCook') && <Toggle k="autoCook" v={!!value.autoCook} set={set} />}
         <Toggle k="autoFish" v={!!value.autoFish} set={set} />
         <Toggle k="quietFishing" v={!!value.quietFishing} set={set} />

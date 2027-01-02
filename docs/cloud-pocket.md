@@ -63,15 +63,14 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 ### Bookmarks and Food · Milestones B and C
 
 A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
-its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
-it on short landscape phones. A tracked recipe keeps its finished picture and name on the HUD while
-the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) shares the same sheet. A tracked recipe keeps its finished picture and name on the HUD while
+the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line reveals shortages in place. Leave the movement stick,
 action buttons, clock and quest selection to their existing owners.
 
 - [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
   Cookbook. **Track** saves and follows one goal. The bookmark button saves more for later. **Stop tracking**
-  keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
-  filtering active. Open the bookmark beside Close to switch goals or show the line again.
+  keeps the bookmark. Removing the active bookmark stops the line. Use the pin to stop or switch tracking.
+  Open the bookmark beside Close to manage saved goals.
 - [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
   checks what it takes to cook one. Tracking the pie as an item checks whether she carries it.
   An item tracker shows its picture, name and clue without a quantity. A tracked find continues to guide
@@ -83,19 +82,18 @@ action buttons, clock and quest selection to their existing owners.
   ingredients or grant discoveries when she bookmarks something.
 - The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
   for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
-  Search and favourites narrow the selected list. The goal picture beside the bowl shows relevant stacks and
-  shortages. Keep its bookmark distinct from a favourite star or new discovery.
+  Search and favourites narrow the selected list. A small bookmark on a stack marks a useful ingredient. Keep its bookmark distinct from a favourite star or new discovery.
 - Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
   and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
 
 ### Guide and discovery · Milestone D
 
-The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
+Choose **Settings → Gameplay → Item guidance**. Save v15 starts everyone on **Gentle** and keeps the previous
 selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
 matters. Focus also lights a single area on the [map](map-and-planet-view.md) and prioritises the glint for a matching find.
 A [gold bookmark](../src/ui/glass/FocusMarker.jsx) marks one nearby source, points towards it at the
 screen edge and yields to its action prompt on arrival. It never captures a touch. The map can still
-show the region when the next bonus or catch must wait. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+show the region when the next bonus or catch must wait. Tap the expanded location in Focus mode for the map. Unpinning clears the focus.
 
 [Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
 [collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will
@@ -134,7 +132,7 @@ Keep this read-only. The original world actions still award every lesson.
 - In Recipes, Workshop and Cookbook, follow an ingredient to a second plan. Make one, then go Back.
   Check that the original plan, search and filters remain and that the quantities reflect the new stock.
 - In [the phone test](../tests/smoke/bookmarks.mobile.spec.js), keep a selected quest under the clock.
-  Check the icon-only Food tab, the tracker, Natural clues, Focus map and Hide tracker. Compare the
+  Check the icon-only Food tab, the tracker, ingredient selection, Focus map and pin toggling. Compare the
   stick and action button positions and sizes before and after tracking.
 - Check narrow portrait, short landscape and desktop at the largest text setting. Every action needs
   a readable name, a 44 px target and a reachable way Back. Keep reduced motion enabled for one pass.
@@ -295,3 +293,34 @@ the first-day steps use the touch wording everywhere ([tutorial.js](../src/syste
 walks the phone pages at four sizes, one of them sideways. `tests/smoke/journal.spec.js` walks the desktop pages and checks
 that nothing spills at four sizes. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
 `tests/smoke/prompt.spec.js` checks the bubble over a thing, and `tests/unit/prompt-words.test.mjs` its short words.
+
+### Compact pocket
+A. Under the clock, one cream sheet holds the quest and the tracked find. Keep the
+quest first and the phone rows at least 44px tall. Sharing the sheet must never
+change the selected Journal quest or the actual touch pad.
+
+B. Tap a row to expand it and fold the other. A recipe lists only outstanding
+ingredients. Tapping one changes its clue and Focus target, keeping the recipe
+art and quest intact. The destination opens the map in Focus. Finished recipes
+show the station. A single tracked find has a clue and no quota.
+
+C. The Bookmarks page shows a single pin beside each saved goal. Tap the
+picture or name for details and bookmark removal. Unpinning keeps the saved
+entry. Older hidden goals remain available under Saved for later.
+
+D. The corner bookmark opens the saved list. Never add a second goal category,
+banner or duplicate shortage list to the Satchel when the tracked goal changes.
+
+E. A pin means tracking, a bookmark means saved, and a star protects a favourite.
+Use the same marks on Satchel, Guide, Recipes, Workshop and Cookbook cards.
+A pale green backing marks relevant stacks without bookmarking them. Switching
+the pin keeps previous goals saved and leaves the Journal and favourites alone.
+
+F. Settings owns the single selector for Natural, Gentle and Focus. Store it
+in the existing Satchel preference so a returning player keeps the same choice.
+The Guide and tracker both read it. There is no duplicate selector in either.
+
+G. Use the same remaining ingredients in Bookmarks and on the HUD. Keep the
+chosen ingredient through temporary panels, including Settings. A new pin starts
+collapsed. Check the actual phone controls, quest, map, food effects and clues
+together in bookmarks.mobile.spec.js.

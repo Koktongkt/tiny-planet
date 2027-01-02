@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, migrate, SAVE_VERSION } from '../../src/save/schema.js'
-import { isSaved, isTracking, savedKeys, toggleBookmark, track } from '../../src/ui/bag/bookmarks.js'
+import { goalMark, isSaved, isTracking, savedKeys, toggleBookmark, track } from '../../src/ui/bag/bookmarks.js'
 import { book, fieldGuide } from '../../src/ui/bag/inventory.js'
 
 const reload = s => migrate(JSON.parse(JSON.stringify(s)))
@@ -66,4 +66,25 @@ test('v15 keeps selected bookmarks and gives guidance only at the requested leve
   }
   old.satchel.guidance = 'bogus'
   assert.equal(reload(old).satchel.guidance, 'gentle')
+})
+
+test('a goal has one consistent mark across lists, including old hidden trackers', () => {
+  const s = fresh(), item = 'item:apple'
+  s.satchel.favourites.push('apple')
+  for (const key of [...fieldGuide.map(id => 'item:' + id), ...book.map(r => r.id)]) {
+    track(s, key)
+    assert.equal(goalMark(s, key), 'pin', key)
+    s.satchel.hideTracked = true
+    assert.equal(goalMark(s, key), 'bookmark', key)
+    track(s, '')
+    assert.equal(goalMark(s, key), 'bookmark', key)
+    toggleBookmark(s, key)
+    assert.equal(goalMark(s, key), null, key)
+  }
+  track(s, 'apple_pie')
+  assert.equal(goalMark(s, item), null)
+  toggleBookmark(s, item)
+  assert.equal(goalMark(s, item), 'bookmark')
+  assert.equal(goalMark(s, 'apple_pie'), 'pin')
+  assert.deepEqual(s.satchel.favourites, ['apple'])
 })
