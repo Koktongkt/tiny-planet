@@ -64,3 +64,21 @@
 @media(min-height:620px){
  .pk[data-cloud][data-food]:not([data-cloud=A]) .pp-view>.pk-scroll:has(>.pp-grid):not(:has(.pp-grid button:nth-child(16))){background:url('./pantry.svg') no-repeat right 28px bottom 30px / 134px auto}
 }
+
+/* E: recipe book. */
+.pk.pp[data-cloud][data-craft]{--pk-page:#f8edd9;--pk-on:#eac496;--wash:#c39157;--pp-side:#eed9bc}
+.pk[data-cloud] .pp-card{box-shadow:0 2px 1px #9d59211a;background:#fffdf6;border-radius:24px 30px 23px 28px}
+.pk[data-cloud=B] .pp-card{background:radial-gradient(ellipse 65% 51% at 50% 22%,#ffebcb99,transparent),#fffdf6}
+.pk[data-cloud=C] .pp-card{outline:1px dashed #bd85538c;outline-offset:-5px;box-shadow:0 3px #b469342b}
+.pk[data-cloud] .pp-card .pp-open{border-radius:inherit;gap:4px;padding:10px 5px;line-height:1.13}
+.pk[data-cloud] .pp-card .pp-open .pk-art{width:48px}
+.pk[data-cloud] .pp-card .pp-open[aria-current=true]{background:var(--pk-on);box-shadow:inset 0 0 0 3px #fff7e6}
+.pk[data-cloud] .pp-card .pp-open b{overflow-wrap:anywhere}
+.pk[data-cloud] .cloud-status{position:absolute;top:9px;left:9px;width:17px;height:17px;fill:#ba865c;stroke:#fffaf0;stroke-width:1.5}
+.pk[data-cloud] .cloud-status.ready{fill:#528544}
+.pk[data-cloud] .pp-side{box-shadow:inset 0 1px 5px #84461e18}
+.pk[data-cloud][data-sec=recipes] .pp-side .pp-sheet{gap:14px}
+@media(min-width:741px) and (min-height:521px){
+ .pk[data-cloud] .pp-card .pp-open .pk-art{width:65px}
+ .pk[data-cloud][data-sec=recipes] .pp-side .pk-art:first-child{max-width:100%}
+}

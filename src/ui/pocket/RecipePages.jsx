@@ -13,13 +13,19 @@ import { Batch } from '../../making/Batch.jsx'
 import { Art, Hero, Mark, Rail, Switch, Title, brief } from './parts.jsx'
 
 const verb = r => isMeal(r) ? 'Cook' : 'Make'
-function Cards({ s, list, making, pick, roomy, here, uses }) {
+function Cards({ compare, s, list, making, pick, roomy, here, uses }) {
   const best = !roomy && making && list.find(x => x.j.ready && x.j.here)
   return <div className="pp-cards">{list.map(({ r, j }) => <div className="pp-card" key={r.id} data-best={best?.r === r || undefined} data-locked={j.locked || undefined}>
-    <button className="pp-open" data-id={r.id} aria-label={r.name} aria-description={newPlan(s, r.id) ? 'New recipe' : undefined} aria-current={roomy && here.id === r.id || undefined}
+    <button className="pp-open" data-id={r.id} aria-label={r.name} aria-description={[newPlan(s, r.id) && 'New recipe', compare && j.note].filter(Boolean).join(', ') || undefined} aria-current={roomy && here.id === r.id || undefined}
       onClick={() => { openPlan(s, r.id); pick({ sec: 'recipes', page: 'recipe', id: r.id, uses }) }}>
       <Art id={r.icon}/>{newPlan(s, r.id) && <i className="pp-new" title="New recipe"/>}{perfected(s, r.icon) && <i className="pp-perfect" title="Cooked perfectly">✦</i>}<b>{r.name}</b>
-      {best?.r !== r && j.note && <small data-ready={j.ready && j.here || undefined}>{j.note}</small>}</button>
+       {compare && (j.locked || (j.ready && j.here)) && !newPlan(s, r.id) && !perfected(s, r.icon) && best?.r !== r &&
+        <svg className={'cloud-status' + (j.ready ? ' ready' : '')} viewBox="0 0 22 22" aria-hidden="true">
+          <title>{j.note}</title>
+          {j.locked ? <path d="M4 2h14v18H4Q1 18 4 15H18H4Q2 15 2 13V5Q2 2 4 2ZM7 2v13"/> :
+            <><path d="M3 19Q-1 3 20 2Q20 23 3 19Z"/><path d="m6 12 3 3 7-8" fill="none"/></>}
+        </svg>}
+      {best?.r !== r && j.note && !(compare && (j.locked || j.ready)) && <small data-ready={j.ready && j.here || undefined}>{j.note}</small>}</button>
     {best?.r === r && <button className="pk-pill" onClick={() => making.make(r.id, 1)}>{verb(r)}</button>}
     <GoalMark mark={goalMark(s, r.id)}/>
   </div>)}</div>

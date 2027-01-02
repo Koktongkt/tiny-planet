@@ -99,7 +99,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
 
   if (giving()) return drawn.current
   const List = lists[sec], Page = pages[here.page]
-  return drawn.current = <div className="pk pp" ref={root} data-food={cloud && sec === 'satchel' && view.filter === 'Food' || undefined} data-cloud={cloud} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
+  return drawn.current = <div className="pk pp" ref={root} data-food={cloud && sec === 'satchel' && view.filter === 'Food' || undefined} data-craft={cloud && sec === 'recipes' && view.making === 'Crafting' || undefined} data-cloud={cloud} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
     onKeyDown={e => { if (!roomy || e.key === 'Tab' || e.target.matches('input')) e.stopPropagation() }}
     onPointerDown={e => {
       if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool,.cloud-picker')) shut()
