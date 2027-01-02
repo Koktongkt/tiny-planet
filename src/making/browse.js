@@ -26,8 +26,8 @@ export function recipeStatus(s, r, making) {
   const at = making?.standing(r.id) || standing(s, r.id)
   const gaps = checklist(s, r).filter(x => x.have < x.need)
   const ready = !at.locked && !at.owned && !gaps.length && at.max > 0
-  const note = at.owned ? 'You have it' : at.locked ? 'Not learned yet'
-    : ready ? at.here ? 'Ready here' : 'Packed'
+  const note = at.owned ? 'You have it' : at.locked ? 'Unlearned'
+    : ready ? at.here ? 'Ready here' : null
     : gaps.length > 1 ? gaps.length + ' kinds left' : '1 kind left'
   return { ...at, gaps, ready, note }
 }

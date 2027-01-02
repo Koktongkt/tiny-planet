@@ -34,6 +34,8 @@ test('the default list ranks shortages ahead of locked and owned plans and ignor
   assert.deepEqual(ids(s, {}, [...list].reverse()), ['apple_pie', 'tart', 'rod'])
   assert.equal(recipeStatus(s, list[0]).gaps.length, 1)
   assert.equal(recipeStatus(s, list[1]).locked, true)
+  assert.equal(recipeStatus(s, list[1]).note, 'Unlearned')
+  assert.equal(recipeStatus(s, list[0]).note, '1 kind left')
   assert.equal(recipeStatus(s, list[2]).owned, true)
   assert.equal(recipeStatus(s, list[0]).ready, false)
   s.inv.apple = 3
@@ -44,7 +46,8 @@ test('packed at a distance, ready at the right bench, mill or stove', () => {
   const s = fresh(), list = ['apple_pie', 'soup', 'flour', 'wreath'].map(recipeById)
   s.inv = { apple: 3, flour: 2, honey: 1, mushroom: 3, water: 2, wheat: 5, flower: 5, reed: 1 }
   const here = near => ids(s, { making: at(s, near), recipeFilter: 'Ready here' }, list)
-  assert.equal(recipeStatus(s, list[0]).note, 'Packed')
+  assert.equal(recipeStatus(s, list[0]).ready, true)
+  assert.equal(recipeStatus(s, list[0]).note, null)
   assert.equal(recipeStatus(s, list[0], at(s, { atStove: true })).note, 'Ready here')
   assert.deepEqual(here({}), [])
   assert.deepEqual(here({ atBench: true, stations: benchStations }), ['soup', 'wreath'])

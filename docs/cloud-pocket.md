@@ -109,7 +109,9 @@ position. Use the [shared rules](../src/making/browse.js) for a single portion o
 - Keep the category pictures, search and a single **Ready here** toggle. Tapping it again restores the list.
 - Show the tracked plan first, then prioritise recipes available here and those with ingredients on hand.
   Missing amounts count ingredient types. Three apples count as one missing type.
-- Open saved plans from Bookmarks. Keep locked recipes visible in the ordinary list.
+- Open saved plans from Bookmarks. Label locked recipes **Unlearned**.
+- Omit **Packed** on cards and ingredient rows. Keep **Ready here** for an available station,
+  and retain shortage hints, quantities, home storage and station names in the details.
 
 Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
 [the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).
