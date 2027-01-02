@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { newPlan, openPlan } from '../../collections/fieldLessons.js'
 import { book, recipeById, relatedTo, unlock } from '../bag/inventory.js'
-import { isSaved, isTracking } from '../bag/bookmarks.js'
+import { isSaved } from '../bag/bookmarks.js'
 import { ingredientPage, Lesson } from './Sources.jsx'
 import { rowHint } from '../bag/focus.js'
 import { trackedPlan } from '../bag/tracking.js'
@@ -100,7 +100,6 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy, guidanc
     {j.ready && <p className="pp-note">{j.here ? 'Ready here' : 'All packed'}</p>}
     <div className="pp-pack-actions">
       <TrackControls s={s} goalKey={r.id} update={() => { openPlan(s, r.id); update() }}/>
-      {isTracking(s, r.id) && <button className="pp-in-bag" onClick={() => go({ sec: 'satchel', filter: 'Goal' })}><Art id="satchel"/>In bag</button>}
     </div>
     {!roomy && act}
   </div>{roomy && act}</>

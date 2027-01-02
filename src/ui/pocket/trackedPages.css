@@ -5,20 +5,14 @@
 @media(max-width:359px){
 .pk.pp[data-sec=recipes] .pp-switch button{padding:0 12px}
 }
-.pk.pp .pp-bag-bar [data-kind=Goal]{position:relative}
-.pk.pp .pp-bag-bar [data-kind=Goal]:after{content:'';position:absolute;right:0;bottom:2px;width:9px;height:12px;background:var(--pk-leaf);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);pointer-events:none}
 .pk.pp[data-sec=satchel] .pp-switch{max-width:calc(100% - 22px)}
 .pk.pp[data-sec=satchel] .pp-switch button{padding:0 clamp(8px,2.5vw,16px);font-size:15px;line-height:1.1}
-.pk.pp .pp-pack-goal{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px 16px 6px 9px;margin:0 auto 12px;background:var(--pp-soft);border-radius:26px}
-.pk.pp .pp-pack-goal .pk-art{width:38px}
-.pk.pp .pp-pack-goal .pp-mark{width:18px;flex:none;color:var(--pk-leaf);fill:currentColor}
-.pk.pp .pp-shortages h3{margin:10px 0 4px;padding-left:8px;font-size:17px;font-weight:600}
 
 /* A checked ingredient and a missing one share a hit target, label and live tally. */
 .pk.pp .pp-ingredients{width:100%;max-width:410px;display:grid;gap:3px;margin:0 auto}
 .pk.pp .pp-ingredients>*{display:flex;gap:9px;align-items:center;width:100%;min-height:48px;padding:3px 4px;opacity:1;border-radius:24px}
-.pk.pp :is(.pp-pack-goal,.pp-ingredients>*)>span:not(.pk-art){flex:1;min-width:0;text-align:left;font-weight:600;line-height:1.16;overflow-wrap:anywhere}
-.pk.pp :is(.pp-pack-goal,.pp-ingredients) small,.pk.pp .pp-recipe-head small{display:block;margin-top:2px;font-size:14px;font-weight:400;line-height:1.15;color:#6c5646}
+.pk.pp .pp-ingredients>*>span:not(.pk-art){flex:1;min-width:0;text-align:left;font-weight:600;line-height:1.16;overflow-wrap:anywhere}
+.pk.pp .pp-ingredients small,.pk.pp .pp-recipe-head small{display:block;margin-top:2px;font-size:14px;font-weight:400;line-height:1.15;color:#6c5646}
 .pk.pp .pp-ingredients .pk-art{width:42px}
 .pk.pp .pp-ingredients b{flex:none;white-space:nowrap;font-size:15px;font-weight:600;background:#e0edce;color:#405f34;border-radius:18px;padding:4px 9px}
 .pk.pp .pp-ingredients [data-short] b{color:#a8433a;background:var(--pk-paper)}
@@ -27,8 +21,6 @@
 .pk.pp .pp-recipe-head .pp-hero{width:72px;height:72px;flex:none}
 .pk.pp .pp-recipe-head .pp-hero .pk-art{width:60px}
 .pk.pp .pp-pack-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
-.pk.pp .pp-in-bag{display:flex;align-items:center;justify-content:center;gap:5px;background:var(--pk-paper);border-radius:22px;font-weight:600;min-height:44px;padding:0 12px}
-.pk.pp .pp-in-bag .pk-art{width:24px}
 .pk.pp .pp-sheet:has(.pp-recipe-head){gap:7px;padding-bottom:20px}
 .pk.pp .pp-side .pp-recipe-head{gap:8px}
 .pk.pp .pp-side .pp-recipe-head .pp-title{font-size:20px}

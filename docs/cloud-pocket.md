@@ -63,9 +63,8 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 ### Bookmarks and Food · Milestones B and C
 
 A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
-its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
-it on short landscape phones. A tracked recipe keeps its finished picture and name on the HUD while
-the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) shares the same sheet. A tracked recipe keeps its finished picture and name on the HUD while
+the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line reveals shortages in place. Leave the movement stick,
 action buttons, clock and quest selection to their existing owners.
 
 - [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
@@ -83,8 +82,7 @@ action buttons, clock and quest selection to their existing owners.
   ingredients or grant discoveries when she bookmarks something.
 - The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
   for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
-  Search and favourites narrow the selected list. The goal picture beside the bowl shows relevant stacks and
-  shortages. Keep its bookmark distinct from a favourite star or new discovery.
+  Search and favourites narrow the selected list. A small bookmark on a stack marks a useful ingredient. Keep its bookmark distinct from a favourite star or new discovery.
 - Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
   and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
 
@@ -134,7 +132,7 @@ Keep this read-only. The original world actions still award every lesson.
 - In Recipes, Workshop and Cookbook, follow an ingredient to a second plan. Make one, then go Back.
   Check that the original plan, search and filters remain and that the quantities reflect the new stock.
 - In [the phone test](../tests/smoke/bookmarks.mobile.spec.js), keep a selected quest under the clock.
-  Check the icon-only Food tab, the tracker, Natural clues, Focus map and Hide tracker. Compare the
+  Check the icon-only Food tab, the tracker, ingredient selection, Focus map and pin toggling. Compare the
   stick and action button positions and sizes before and after tracking.
 - Check narrow portrait, short landscape and desktop at the largest text setting. Every action needs
   a readable name, a 44 px target and a reachable way Back. Keep reduced motion enabled for one pass.
@@ -309,3 +307,6 @@ show the station. A single tracked find has a clue and no quota.
 C. The Bookmarks page shows a single pin beside each saved goal. Tap the
 picture or name for details and bookmark removal. Unpinning keeps the saved
 entry. Older hidden goals remain available under Saved for later.
+
+D. The corner bookmark opens the saved list. Never add a second goal category,
+banner or duplicate shortage list to the Satchel when the tracked goal changes.
