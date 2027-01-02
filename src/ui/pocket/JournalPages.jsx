@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import './journal.css'
 import { PROFILES } from '../../talk/profiles.js'
 import { PREFS, RETURN_GIFTS, familyLine } from '../../systems/friendship.js'
 import { firsts, giftShelves, newDots, people, quests } from '../../systems/journalPages.js'
@@ -47,7 +48,7 @@ export function JournalList(ctx) {
           {roomy && <p className="pp-note">{album.length} of {MAX} photos</p>}</>
         : <p className="pp-none">No photos yet. Open Photo from the menu and find a nice view.</p>
       : <><div className="pp-folk">{rows.map((p, i) => { const met = p.metDay != null
-        return <button key={p.id} data-id={p.id} style={turn(i, 4)} aria-label={met ? p.name + ', ' + half(p.hearts) + ' of 5 hearts' : 'Not met'} aria-current={roomy && here.id === p.id || undefined} onClick={() => pick({ sec: 'journal', page: 'neighbour', id: p.id })}>
+        return <button key={p.id} data-id={p.id} data-met={met || undefined} style={turn(i, 4)} aria-label={met ? p.name + ', ' + half(p.hearts) + ' of 5 hearts' : 'Not met'} aria-current={roomy && here.id === p.id || undefined} onClick={() => pick({ sec: 'journal', page: 'neighbour', id: p.id })}>
           <Face id={p.id} unmet={!met}/><b>{met ? firstName(p.id) : 'Not met'}</b>{met && <small><Mark k="heart"/>{half(p.hearts)}</small>}</button> })}</div>
         <p className="pp-note">{roomy && folk.met + ' of ' + folk.total + ' met. '}{familyLine(s.friends)}</p></>}
     </div>

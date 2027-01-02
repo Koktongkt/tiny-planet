@@ -1,0 +1,27 @@
+/* Soft Cloud journal. Keep the decoration off the text and touch targets. */
+.pk.pp[data-sec=journal] .pp-quests button{border-radius:23px;box-shadow:0 2px 0 #6085a01a;padding:10px 17px 10px 11px}
+.pp-quests button[data-state=active]:after{content:'';position:absolute;top:1px;right:1px;width:19px;height:19px;background:linear-gradient(45deg,#eed59d 50%,var(--pk-page) 51%);border-radius:0 0 0 8px}
+.pk.pp .pp-quests button[data-state=done]{opacity:1;background:#f6fbf0}
+.pp-quests [data-state=done] .pp-mark{background:#ddefcd;width:26px;height:26px;border-radius:50%;padding:5px;flex:none}
+.pk.pp .pp-folk button{padding:9px 2px;gap:4px;border-radius:24px;min-width:0}
+.pk.pp .pp-folk button[data-met]{background:#fffcf3;box-shadow:0 2px 0 #6085a019}
+.pk.pp .pp-folk button[data-met]:nth-child(3n+2){background:#fff3e8}
+.pk.pp .pp-folk button[data-met]:nth-child(3n){background:#f2f8e5}
+.pk.pp .pp-folk button[aria-current]{background:var(--pk-on)}
+.pk.pp .pp-folk b{max-width:100%;overflow-wrap:anywhere}
+.pk.pp .pp-folk .pp-face{width:min(100%,73px)}
+.pk.pp .pp-folk small{font-size:14px}
+.pk.pp .pp-folk{gap:10px 7px}
+.pk.pp .pp-album{padding:14px 6px;gap:21px 14px}
+.pk.pp .pp-album button{position:relative;border-radius:15px;box-shadow:0 3px 6px #395a7626;padding:7px}
+.pk.pp .pp-album img{border-radius:10px}
+.pp-album button:before{content:'';position:absolute;width:42px;height:14px;left:calc(50% - 21px);top:-7px;background:#f6d48ccf;transform:rotate(-5deg);border-radius:2px}
+.pp-album button:nth-child(even):before{background:#b2d8b4de;transform:rotate(6deg)}
+.pk.pp .pp-diary section{background:var(--pp-card);border-radius:24px;padding:13px 16px 6px;gap:0}
+.pk.pp .pp-diary h3{justify-self:start;background:#e0f0f8;padding:4px 12px;border-radius:18px;margin-bottom:4px}
+.pk.pp .pp-diary p{border-radius:0;padding:7px 0;background:none}
+.pk.pp .pp-diary p+p{border-top:1px solid #5c8ba52b}
+@media(max-width:359px){
+ .pk.pp .pp-folk{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .pk.pp[data-sec=journal] .pp-switch button{font-size:13px;padding:0 6px}
+}

@@ -7,6 +7,10 @@ import {recordGain} from '../src/ui/bag/records.js'
 import {IconDefs} from '../src/game/icons.jsx'
 import {FOOD} from '../src/systems/buffs.js'
 
+import village from '../screenshots/village-square.png'
+import lake from '../screenshots/zones-lake-waterfall.png'
+import meadow from '../screenshots/zones-meadow-mills.png'
+
 function sample(){
   const s=fresh()
   s.inv={soup:2,mushroom:5,berries:8,jam:3,flower:4,wreath:1,
@@ -20,6 +24,15 @@ function sample(){
   Object.keys({...s.inv,...s.tools}).forEach((id,i)=>{s.day=2+Math.floor(i/3);recordGain(s,id);s.seen[id]=true})
   s.fish={minnow:{firstDay:3,best:7,count:4},crucian:{firstDay:8,best:19,count:1}}
   s.day=17
+  for(const [i,id] of ['grandma','koharu','mitsuki','masaru','fisherman','yui','nagi','mio'].entries()){
+    s.friends.list[id]={metDay:i+1,hearts:4-i/2,seen:{},hit:{}}
+  }
+  s.errands.list=[
+    {id:'studio-honey',accepted:true,npcId:'mitsuki',wants:[{itemId:'honey',count:2}],day:16},
+    {id:'studio-wood',accepted:true,npcId:'masaru',wants:[{itemId:'wood',count:15}],day:17}
+  ]
+  s.errands.log=[{npcId:'koharu',day:14,wants:[{itemId:'jam',count:1}]}]
+  s.studioAlbum=[village,lake,meadow].map((src,i)=>({id:'photo'+i,src,day:16-3*i}))
   for(const id of ['sunflower','crystal','rice','lavender'])recordGain(s,id)
   s.satchel.favourites=['berries','honey','lavender']
   s.satchel.tracked='live-soup'
@@ -56,7 +69,7 @@ function Studio(){
         <div className="drawer-head"><h3>Bedside drawer</h3><button onClick={returnToBag}>Back to satchel</button></div>
         <div className="tp-scroll"><Drawer s={s} change={update}/></div>
       </dialog>}
-    </div>:open?<Pocket start="guide" s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
+    </div>:open?<Pocket start="guide" s={s} change={()=>{}} close={()=>show(false)} photos={()=>s.studioAlbum} removePhoto={id=>{s.studioAlbum=s.studioAlbum.filter(p=>p.id!==id)}}
       preferences={()=>{show(false);tell('Sound and camera settings are available in the full game.')}}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
       neighbour="Koharu" gift={id=>use(id)&&{who:'koharu',pleased:true,after(){show(false);tell('Koharu loves it!')}}} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
