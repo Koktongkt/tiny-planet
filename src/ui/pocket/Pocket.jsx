@@ -15,6 +15,9 @@ import { usePocket } from './fits.js'
 import { tapSound } from './taps.js'
 import './pocket.css'
 import './pages.css'
+import './cloud.css'
+
+const styles = { A: 'Soft Cloud', B: 'Watercolour', C: 'Storybook' }
 
 const sections = [['satchel', 'Satchel', 'satchel'], ['guide', 'Guide', 'relic_lens'], ['recipes', 'Recipes', 'noodles'], ['journal', 'Journal', 'album']]
 const lists = { satchel: SatchelList, guide: GuideList, recipes: RecipeList, journal: JournalList }
@@ -28,6 +31,7 @@ const beside = to => to.page === 'entry' ? { kind: section(to.id), found: 'All',
 
 export default function Pocket({ start = 'satchel', close: exit, change, ...game }) {
   const roomy = !usePocket()
+  const [cloud, chooseCloud] = useState(game.compare ? 'B' : undefined)
   const [trail, walk] = useState(start === 'bookmarks' ? [{ sec: 'satchel' }, { sec: 'satchel', page: 'bookmarks' }] : [{ sec: start === 'photos' ? 'journal' : start }])
   const [view, set] = useReducer((a, b) => ({ ...a, ...b }), roomy, r => ({ ...fresh(r), ...(start === 'photos' && { shelf: 'Photos' }) }))
   const [menu, setMenu] = useState(null), [msg, tell] = useState('')
@@ -95,13 +99,17 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
 
   if (giving()) return drawn.current
   const List = lists[sec], Page = pages[here.page]
-  return drawn.current = <div className="pk pp" ref={root} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
+  return drawn.current = <div className="pk pp" ref={root} data-cloud={cloud} data-sec={sec} data-roomy={roomy || undefined} role="dialog" aria-modal="true" aria-label={sections.find(x => x[0] === sec)[1]} tabIndex={-1} onClickCapture={tapSound}
     onKeyDown={e => { if (!roomy || e.key === 'Tab' || e.target.matches('input')) e.stopPropagation() }}
     onPointerDown={e => {
-      if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool')) shut()
+      if (menu && !e.target.closest('.pk-menu,.pk-item,.pp-more,.pp-tool,.cloud-picker')) shut()
       else if (e.target === e.currentTarget) close()
     }}>
     <div className="pk-stage">
+      {cloud && <div className="cloud-picker" role="group" aria-label="Cloud Pocket style">
+        {Object.entries(styles).map(([key, label]) => <button key={key} aria-label={key + ' ' + label}
+          aria-pressed={cloud === key} onClick={() => chooseCloud(key)}>{key}<span>{label}</span></button>)}
+      </div>}
       {deep ? <button className={'pk-x pp-back' + (home ? ' home' : '')} aria-label={home ? 'Back to satchel' : 'Back'} onClick={leave}><Mark k="back"/>{home && <Art id="satchel"/>}</button>
         : sec === 'satchel' && <button className="pk-x pp-back pp-more" aria-label="Satchel options" aria-expanded={!!menu?.more} onClick={() => { if (roomy) return pick({ sec, page: 'options' }); tell(''); setMenu(menu?.more ? null : { more: true }) }}><Mark k="more"/></button>}
       {sec !== 'journal' && !saved && !msg && <button className="pk-x pp-saved" aria-label="Bookmarks" title="Bookmarks"

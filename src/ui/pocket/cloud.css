@@ -1,0 +1,22 @@
+/* Mounted only in the comparison build. */
+.pk[data-cloud] .cloud-picker{position:absolute;top:-62px;left:calc(50% - 28px);transform:translateX(-50%);display:flex;padding:2px;background:#fffaf0;border-radius:28px;box-shadow:var(--pk-shade);z-index:6}
+.pk[data-cloud] .cloud-picker button{width:44px;height:44px;border-radius:24px;font-weight:600;display:grid;place-items:center}
+.pk[data-cloud] .cloud-picker [aria-pressed=true]{background:var(--pk-on);box-shadow:inset 0 -3px #8651221a}
+.cloud-picker span{display:none}
+@media(min-width:700px) and (min-height:521px){
+ .pk[data-cloud] .cloud-picker button{display:flex;width:auto;gap:7px;padding:0 13px;font-size:15px}
+ .cloud-picker span{display:inline;font-weight:500}
+}
+@media(max-height:520px){
+ .pk[data-cloud] .cloud-picker{top:auto;bottom:0;left:auto;right:-60px;transform:none;flex-direction:column}
+}
+.pk.pp[data-cloud]{--rind:#936c391c;--lift:0 5px 9px #47271524;--wash:#ffcd71}
+.pk.pp[data-cloud][data-sec=satchel]{--pk-page:#fff9ed;--pk-on:#ffdf89}
+.pk.pp[data-cloud][data-sec=recipes]{--pk-page:#fff0e5;--pk-on:#ffbf98;--wash:#ff9960}
+.pk.pp[data-cloud][data-sec=guide]{--pk-page:#eff6e3;--pk-on:#c5e2a3;--wash:#a2c462}
+.pk.pp[data-cloud][data-sec=journal]{--pk-page:#eaf5fc;--pk-on:#b9dff2;--wash:#86caee}
+.pk[data-cloud] .pk-page{border-radius:clamp(34px,11vw,64px) clamp(40px,15vw,78px);box-shadow:inset 0 4px #fffdf6aa,inset 0 -5px var(--rind),0 14px 30px #46312132;transition:background-color .2s}
+.pk[data-cloud=B] .pk-page{background-image:url('./fibres.svg'),radial-gradient(ellipse 65% 32% at 98% 104%,color-mix(in srgb,var(--wash) 37%,transparent),transparent),radial-gradient(ellipse 72% 38% at 3% -10%,var(--pk-on),transparent)}
+.pk[data-cloud=C] .pk-page{background-image:radial-gradient(ellipse 95% 66% at 50% 45%,var(--pk-page) 52%,transparent),url('./sprigs.svg'),linear-gradient(145deg,var(--pk-on),var(--pk-page) 47%,var(--pk-on));box-shadow:inset 0 0 0 5px #fffaf0,0 6px 0 #bc8057,0 14px 22px #46281444}
+.pk[data-cloud=C] .pk-page:after{content:'';position:absolute;inset:9px;border-radius:inherit;border:1.5px dashed #89562b59;pointer-events:none}
+.pk[data-cloud] .pp-title{letter-spacing:.01em}

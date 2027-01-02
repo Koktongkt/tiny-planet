@@ -1,3 +1,5 @@
+import '@fontsource/fredoka/latin-500.css'
+import '@fontsource/fredoka/latin-600.css'
 import React, {useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {fresh} from '../src/save/schema.js'
@@ -54,13 +56,13 @@ function Studio(){
         <div className="drawer-head"><h3>Bedside drawer</h3><button onClick={returnToBag}>Back to satchel</button></div>
         <div className="tp-scroll"><Drawer s={s} change={update}/></div>
       </dialog>}
-    </div>:open?<><div id="choose" aria-label="Review controls">
-      <button onClick={()=>go('room')}>Cottage</button>
-    </div><Pocket s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
+    </div>:open?<Pocket compare s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
+      preferences={()=>{show(false);tell('Sound and camera settings are available in the full game.')}}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
       neighbour="Koharu" gift={id=>use(id)&&{who:'koharu',pleased:true,after(){show(false);tell('Koharu loves it!')}}} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}
-      place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}}/></>:
-      <div id="demo">Tiny Planet · Milestone E<h2>Satchel preview</h2>{message}<p>Sample inventory. Your game save is untouched.</p>
-      <button onClick={returnToBag}>Open satchel</button></div>}</>
+      place={id=>{use(id);show(false);tell('In the game you can now choose a location.')}}/>:
+      <div id="demo">Tiny Planet<h2>Cloud Pocket</h2>{message}<p>Sample inventory. Your game save is untouched.</p>
+      <button onClick={returnToBag}>Open satchel</button>{' '}
+      <button onClick={()=>go('room')}>Cottage</button></div>}</>
 }
 createRoot(document.getElementById('root')).render(<Studio/>)
