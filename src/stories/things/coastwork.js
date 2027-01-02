@@ -28,7 +28,7 @@ const by = (n, at, more) => ({ n, at, ...more })
 /** a talk at a place: the screen dims while everybody takes their place, and she stands there too */
 const there = (r, at, places, shot, more) => talkAt(r, places, { soft() { P().n.copy(at.stand || at.n); P().h = 0; face(at.at) }, shot: () => { window.__camBehind?.(); return shot }, ...more })
 const PIER = { back: .3, side: .85, up: .62, ahead: .45, lookUp: -.02, fov: 40 }, ROCKS = { back: -.5, side: -1.1, up: .55, ahead: .2, lookUp: .1, fov: 42 }, WADING = { back: .1, side: 1, up: .5, ahead: .25, lookUp: .25, fov: 42 }
-const DOCK = { back: -1.2, side: 1.6, up: .95, ahead: .6, lookUp: .05, fov: 46 }, BOW = { back: .1, side: -.75, up: .87, ahead: .35, lookUp: .08, fov: 46 }, HOOKS = { back: 1, side: -.1, up: .55, ahead: .4, lookUp: .24, fov: 40 }, COUNTER = { back: 1, side: -.8, up: .6, ahead: .35, lookUp: .24, fov: 44 }, GATE = { back: .85, side: .55, up: .55, ahead: .5, lookUp: .3, fov: 42 }, SHORE = { back: .95, side: .45, up: .72, ahead: .7, lookUp: .02, fov: 42 }
+const DOCK = { back: -1.2, side: 1.6, up: .95, ahead: .6, lookUp: .05, fov: 46 }, BOW = { back: .1, side: -.75, up: .87, ahead: .35, lookUp: .08, fov: 46, alone: true }, HOOKS = { back: 1, side: -.1, up: .55, ahead: .4, lookUp: .24, fov: 40 }, COUNTER = { back: 1, side: -.8, up: .6, ahead: .35, lookUp: .24, fov: 44 }, GATE = { back: .85, side: .55, up: .55, ahead: .5, lookUp: .3, fov: 42 }, SHORE = { back: .95, side: .45, up: .72, ahead: .7, lookUp: .02, fov: 42 }
 
 /** the page that is being read now, in the story `id`, begins with these words */
 export const saying = (id, words) => !!TALK.open && TALK.lines?.story?.id === id && !!TALK.lines.pages[TALK.page]?.startsWith(words)

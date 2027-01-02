@@ -83,7 +83,8 @@ A new thing to do is one more row in `things()` and one more card, never a tab o
 thank-you ends in Continue and returns too. They wait for her meanwhile (`TALK.aside`). Close, Esc and walking off end it.
 
 **Where it goes.** On a computer the box stands beside both people, never over them. It keeps to one side for the whole
-talk and its top stays put. With no room beside them it goes above their heads, then to the bottom. On a phone it lies
+talk and its top stays put. With no room beside them it goes above their heads, then to the bottom. A scene with its own view can leave
+the neighbour out of the picture: give that view `alone: true`, and the box stands beside her, off what there is to see. On a phone it lies
 along the bottom with the buttons above its right corner. On its side it takes the corner away from the neighbour, with
 the buttons beside it. The stick, Jump and Action leave while she talks.
 

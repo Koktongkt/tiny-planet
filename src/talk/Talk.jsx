@@ -139,9 +139,13 @@ export function Talk({ P }) {
     if (!who || !who.obj || (!chatting && !talkWins(G.near))) {
       el.style.opacity = 0; el.style.visibility = 'hidden'; return
     }
-    who.obj.getWorldPosition(_h)
-    _up.set(0, 1, 0).applyQuaternion(who.obj.getWorldQuaternion(_q))
-    _h.addScaledVector(_up, who.h || HEAD)
+    const alone = chatting && !!window.__camShot?.alone // a scene's own view leaves them out of the picture: the box keeps to her side
+    if (alone) _h.copy(P.wPos).addScaledVector(P.wUp, HEAD / 2) // her face: from so near, a point above her hair is off the screen
+    else {
+      who.obj.getWorldPosition(_h)
+      _up.set(0, 1, 0).applyQuaternion(who.obj.getWorldQuaternion(_q))
+      _h.addScaledVector(_up, who.h || HEAD)
+    }
     const scale = size.height / 2 * camera.projectionMatrix.elements[5] / Math.max(.5, _h.distanceTo(camera.position)) // pixels in one unit, that far away
     const pt = onScreen(_h)
     if (!BUBBLE.box) {
@@ -166,7 +170,7 @@ export function Talk({ P }) {
     const tf = `translate(${Math.round(p.left)}px, ${Math.round(p.top)}px)`
     if (el.style.transform !== tf) el.style.transform = tf
     el.style.setProperty('--tail', Math.round(p.tail) + 'px')
-    el.dataset.tail = chatting ? p.side : pt.behind ? 'none' : 'down'
+    el.dataset.tail = alone ? 'none' : chatting ? p.side : pt.behind ? 'none' : 'down'
     el.style.visibility = 'visible'; el.style.opacity = 1
   }
   return null

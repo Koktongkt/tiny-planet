@@ -29,8 +29,8 @@ export const SHORES = {
   board: { n: dock(-.18, 1.03), at: LILY, jiro: dock(.155, .98), place: 'Lake', reach: .42, up: .5 },
   // Gonta: the bow of his boat, from the pier. Oharu comes down it in the morning
   bow: { n: e(.63, -.36), at: e(.5, -.8), gonta: e(.96, -.37), oharu: e(1.24, -.16), place: 'Harbour', reach: .55, up: .5 },
-  // Oharu: where Margaret goes home. `water` is where she goes in
-  'margaret pier': { n: e(1.62, -.06), at: e(2.2, -.06), water: e(2.24, -.06), place: 'Harbour', reach: .6, up: .4 },
+  // Oharu: where Margaret goes home. `water` is where she goes in. At the pier's end, and clear of Gonta's chair
+  'margaret pier': { n: e(1.64, .66), at: e(2.2, .66), water: e(2.24, .66), place: 'Harbour', reach: .6, up: .4 },
   'margaret rocks': { n: light(.9, -14), at: light(1.6, -14), water: light(1.06, -14), place: 'By the lighthouse', reach: .6, up: .4 },
   'margaret sea': { n: normal(-3.4, 4.35), at: normal(-3.4, 5), place: 'Past the second buoy', reach: 1.25, up: .5, sea: true },
   // Mina: out where the sound changes, and the other end of it
