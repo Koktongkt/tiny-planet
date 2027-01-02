@@ -162,7 +162,7 @@ All 29 residents, including Momo and Koharu, have an approved mono bank in [reac
 
 The keepsake shelf in the cottage replays one take of a neighbour who isn't there: `recall(key, feeling)` in [dialogueVoice.js](../src/audio/dialogueVoice.js), at half the level of a talk, without direction or distance, one at a time. It reads a cue as a talk does, waits for the bank to load and stops when the shelf closes.
 
-[Conversation delivery](../src/audio/conversation.js) matches individual readings to complete lines, independent of page order. A rewrite falls back to text cues unless it provides a tag. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
+[Conversation delivery](../src/audio/conversation.js) uses the cue written in front of a line (`laugh: …`), in talks, stories and passing remarks alike. A line without one falls back to what its words show. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
 
 The first page of a talk is read as a greeting. For a response or a passing remark, which greets nobody, use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`.
 

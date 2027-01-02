@@ -7,7 +7,7 @@ export default [
   { id: 'cart', say: ['Do you know what I like about the cart? Going in, it’s heavy, and everybody helps with their eyes.', 'Coming home, it’s empty, and it rattles like it’s telling a joke.'] },
   { id: 'tetsuo-talk', say: ['Tetsuo said eleven words at breakfast. I counted. It’s nearly a speech.', '“There’s a duck in the yard. It knows what it did.”', 'laugh: And he wouldn’t tell me! He just looked at it. And it looked at the floor.'] },
   { id: 'duck', after: 'tetsuo-talk', say: ['The duck came back. Tetsuo nodded at it. It nodded at him.', 'Whatever it was, I think it’s settled.'] },
-  { id: 'green', say: ['My favourite green’s the one it only is for a day, just after it’s planted. I call it Hello Green. What would you call that one there?'], replies: [
+  { id: 'green', say: ['My favourite green only lasts a day, just after planting. I call it Hello Green.', 'What would you call that one there?'], replies: [
     { you: 'Frog’s Elbow', back: ['laugh: Frog’s Elbow! That’s it. That’s what it is now. I’m telling Yui.'] },
     { you: 'Monday Green', back: ['Oh, poor thing. No, you’re right, though. Look at it. That’s Monday all over.'] }] },
   { id: 'forty-greens', say: ['Sit here till supper and you’ll see twenty greens. I got to forty once, and then I started naming them.', 'happy: Tetsuo says there’s one. He says it’s “green”.'] },

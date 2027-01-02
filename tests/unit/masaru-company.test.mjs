@@ -66,7 +66,7 @@ test('14 every task has a passing remark of its own',()=>{
     const stage=shopStage(at,job)
     const dialog=passingLine('masaru',{stage,period:'day'})
     assert.equal(dialog.name,'Masaru')
-    assert.ok(PROFILES.masaru.lines[stage].includes(dialog.pages[0]))
+    assert.ok(PROFILES.masaru.lines[stage].some(l=>l.endsWith(dialog.pages[0])))
   }
 })
 test('15 afternoon nap, extra sample and double check respect weather and cooldown',()=>{

@@ -3,7 +3,7 @@
 //
 // ctx: { day, period, weather, stage, doing, hearts, recent }   memory: { [chat id]: [day, reply index] }, kept on the friend
 export const PER_DAY = 2 // whole conversations a day; after that a passing remark
-const REST = 7 // days before one may come back while something fresher fits
+const REST = 7 // days before one may come back
 const list = x => Array.isArray(x) ? x : [x]
 
 // 'laugh: Oh, you.' -> the words and the voice they are said in. No cue: the voice reads the line itself.
@@ -47,27 +47,29 @@ export function roll(text) {
 
 export const talksToday = (memory, day) => Object.values(memory).filter(m => m[0] === day).length
 
-// she shouldn't have to answer every time: two talks in a row are of different kinds when there is a choice
-function lastAsked(chats, memory) {
-  let day = -1, last = -1
-  for (const chat of chats) if (memory[chat.id]?.[0] >= day) { day = memory[chat.id][0]; last = asks(chat) }
-  return last
+// Being asked is a small surprise: not within two days of the last time, and not every time it could be.
+const QUIET_DAYS = 2
+function mayAsk(key, chats, ctx, memory) {
+  const last = Math.max(-Infinity, ...chats.filter(c => memory[c.id] && asks(c)).map(c => memory[c.id][0]))
+  if (ctx.day - last <= QUIET_DAYS) return 'no'
+  return roll(`${key} ${ctx.day} asks`) < .5 ? 'yes' : 'busy' // in the middle of something worth asking about, they still do
 }
 
 export function pickChat(key, chats, ctx, memory = {}) {
   if (talksToday(memory, ctx.day) >= PER_DAY) return null
-  const before = lastAsked(chats, memory)
+  const may = mayAsk(key, chats, ctx, memory)
   let best = null, top = -Infinity
   for (const chat of chats) {
-    if (!fits(chat, ctx, memory)) continue
+    if (!fits(chat, ctx, memory) || may === 'no' && asks(chat)) continue
     const seen = memory[chat.id], ago = seen ? ctx.day - seen[0] : Infinity
+    if (ago < REST) continue // a passing remark is better than the same talk again
     let score = roll(`${key} ${ctx.day} ${chat.id}`) * 12
     if (!seen) score += 100
-    else score += ago < REST ? ago - 100 : Math.min(ago, 60)
+    else score += Math.min(ago, 60)
     if (chat.after) score += 60 // they have been waiting to tell her
     if (chat.recent) score += 14
     if (chat.doing) score += seen ? 20 : 80 // it is in their hands: they talk about that first
-    if (asks(chat) !== before) score += 8
+    if (asks(chat) && may === 'busy' && !chat.doing) score -= 120 // only when nothing else is fresh
     for (const k of ['stage', 'weather', 'period', 'hearts']) if (chat[k]) score += 6 // what is happening now comes first
     if (score > top) { top = score; best = chat }
   }

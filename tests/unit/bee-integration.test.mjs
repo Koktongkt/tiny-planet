@@ -25,7 +25,7 @@ for(const [id,name,stage,gift] of [['mitsuki','Mitsuki','delivery','seedpack'],[
     const friends={list:{}}
     const lines=passingLine(id,{period:'day',stage})
     assert.equal(lines.name,name)
-    assert.ok(PROFILES[id].lines[stage].includes(lines.pages[0]))
+    assert.ok(PROFILES[id].lines[stage].some(l=>l.endsWith(lines.pages[0])))
     assert.ok(meet(friends,id,3))
     assert.equal(give(friends,id,gift,1,3).kind,'love')
     assert.equal(give(friends,id,gift,1,3),null)

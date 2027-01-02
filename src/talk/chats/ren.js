@@ -46,5 +46,5 @@ export default [
     { you: 'I’m honoured', back: ['happy: You should be. It’s a very good dot.'] }] },
   { id: 'clean-sheet', since: ['twelfth', 4], say: ['curious: If you’ve got a photograph for me, I’ve got a clean sheet here, and it’s started staring.', 'Something you walked past, and then went back for. Those have always got a reason in them.', 'There’s no rush. Paint’s very good at waiting. It’s only bad at stopping.'] },
   { id: 'nothing-list', since: ['twelfth', 4], say: ['I did nothing again yesterday. On purpose. I’m getting quite good at it.', 'laugh: I still took a list. But there was only “nothing” on it, and I ticked it off.'] },
-  { id: 'empty-pot', since: ['twelfth', 4], hearts: 2, say: ['Tanabe asked me why there’s an empty pot in my box. I said it’s where I keep the twelfth one. I’ve got a second. You can have two of nothing.', 'He looked inside, and he put the lid back on very carefully.', 'soft: I do like him.'] },
+  { id: 'empty-pot', since: ['twelfth', 4], hearts: 2, say: ['I’ve got another empty pot for the twelfth one. You can have two of nothing.', 'Tanabe asked me why it’s in my box. So I told him.', 'He looked inside, and he put the lid back on very carefully.', 'soft: I do like him.'] },
 ]

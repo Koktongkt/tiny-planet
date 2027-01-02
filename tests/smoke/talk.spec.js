@@ -13,7 +13,7 @@ test('a villager talks, waits while she learns or gives, takes her answer and re
   // she has heard every talk of Daikichi's that asks nothing, so the next one waits for an answer
   const heard = chats.filter(c => !asks(c) || c.after).map(c => c.id)
   await page.evaluate(ids => {
-    const s = window.__sb.G.s, f = window.__sb.Fr.friendOf(s.friends, 'cook'); s.day = Math.max(s.day, 3); f.chats = Object.fromEntries(ids.map(id => [id, [s.day - 1, -1]]))
+    const s = window.__sb.G.s, f = window.__sb.Fr.friendOf(s.friends, 'cook'); s.day = Math.max(s.day, 8); f.chats = Object.fromEntries(ids.map(id => [id, [s.day - 6, -1]]))
     const o = window.__npcs.find(o => o.key === 'cook'), P = window.__player, d = o.obj.position.clone().normalize(), side = P.fwd.clone().cross(d).normalize()
     P.n.copy(d).addScaledVector(side, .035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1
   }, heard)
