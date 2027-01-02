@@ -52,6 +52,7 @@ export default [
   { id: 'early-again', since: ['sock', 4], say: ['happy: I was EARLY again! I got to the crates before there were any crates!'], replies: [
     { you: 'What did you do?', back: ['I waited. It’s only standing there on purpose. Mina’s been doing it for YEARS.'] },
     { you: 'How was it?', back: ['curious: Really quiet. There’s nobody there to tell. So I’m telling you.'] }] },
+  { id: 'no-question-mark', since: ['biscuit', 4], say: ['I finished my list! Every boat there is! And there’s no question mark ANYWHERE!', 'laugh: Except by the rowboat. She won’t tell me.'] },
   // while a moment plays
   { id: 'crab', doing: 'crab', say: ['He waved first! Honest! His name’s Captain Pinch. Say hello. He likes it if you wave slowly.'], replies: [
     { act: 'Wave slowly', back: ['happy: He did it back! He doesn’t do that for everyone. He’s never done it for Gonta.'] },

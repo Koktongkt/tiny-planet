@@ -92,7 +92,7 @@ TALK.stories = {
   answer(lines, i) {
     const next = answerStory(lines, i), reply = lines.replies?.[i]; if (!next) return null
     if (next.story.later) R.postpone(S(), next.story.id)
-    for (const does in hands) if (reply[does]) hands[does](next)
+    for (const does in hands) if (reply[does]) hands[does](next, reply)
     return next
   },
   end({ story }) {

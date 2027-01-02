@@ -17,6 +17,7 @@ import { FOUND } from './things/body.js'
 import { FLIGHT, LIDS } from './things/lids.js'
 import { FLOWERS, bug, jarAt, patch, rockBox, stripy } from './things/children.js'
 import { HOLD } from './things/poses.js'
+import { bottle, bucket } from './things/coast.js'
 import { at, bigLeaf, half, hollowLog, looseBark, mossJar, snail, teapot } from './things/models.js'
 
 const PI = Math.PI
@@ -87,17 +88,19 @@ function fly(g, t, dt) {
   g.rotation.y = -a; const beat = Math.sin(t * 24) * .85; l.rotation.z = -beat; r.rotation.z = beat; g.visible = left > .9 || !on
 }
 
-/** the pot of tea or the jar of moss, between her two hands */
+/** the pot of tea, the jar of moss, Margaret's bucket or Mina's bottle, between her two hands */
+const HANDS = { pot: teapot, jar: mossJar, bucket: k => bucket(k, HOLD.who), bottle: k => k.within(at(0, -.01, .01, 1.15, .2), () => bottle(k)) }, LOWER = { pot: -.02, bucket: -.05 }
 function Held() {
   const root = useRef(), [what, set] = useState(null), p = useMemo(() => [new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Euler()], [])
-  const o = useMemo(() => what && compose(k => what === 'jar' ? k.within(at(0, 0, 0, 1.05), () => mossJar(k)) : k.within(at(0, 0, 0, 1.05), () => teapot(k))), [what])
+  const [who, whom] = useState(null), o = useMemo(() => what && compose(k => k.within(at(0, 0, 0, 1.05), () => HANDS[what](k))), [what, who])
   useEffect(() => () => o?.traverse(x => x.geometry?.dispose()), [o])
   useFrame(() => {
     if (HOLD.what !== what) set(HOLD.what)
+    if (HOLD.who !== who) whom(HOLD.who)
     const { B } = HOLD, g = root.current; if (!o || !g || !B?.foR) { if (g) g.visible = false; return }
     const hand = B.foR.getObjectByName('right-hand'); if (!hand) return
     const [a, b, q, q2, e] = p; a.copy(hand.position); b.set(-a.x, a.y, a.z); B.foR.localToWorld(a); B.foL.localToWorld(b); a.add(b).multiplyScalar(.5)
-    B.root.getWorldQuaternion(q); a.add(b.set(0, what === 'jar' ? -.03 : -.02, .03).applyQuaternion(q)); g.parent.worldToLocal(a); g.position.copy(a)
+    B.root.getWorldQuaternion(q); a.add(b.set(0, LOWER[what] ?? -.03, .03).applyQuaternion(q)); g.parent.worldToLocal(a); g.position.copy(a)
     g.parent.getWorldQuaternion(q2).invert(); q2.multiply(q); g.quaternion.copy(q2).multiply(q.setFromEuler(e.set(.72 * HOLD.tip, 0, 0))); g.visible = true
   })
   return <group ref={root} visible={false} name="story-held">{o && <primitive object={o} />}</group>

@@ -22,6 +22,11 @@ test('Tetsuo mends the scarecrow, and Sachi is out with the cart, on the days th
   const [mend, on] = turns.mend, [cart, out] = turns.cart; assert.deepEqual([mend, cart], ['day', 'evening'])
   for (let d = 0; d < 60; d++) { assert.equal(/09:24 repair/.test(tetsuo(d)), on(d), `scarecrow on day ${d}`); assert.equal(/16:47 family-48b6cd8/.test(yui(d)), out(d), `Yui by the road on day ${d}`) }
 })
+test('Jiro comes down to the harbour on the days the guide names', () => {
+  const jiro = record('jiro'), [part, on] = turns.herring; assert.equal(part, 'day')
+  for (let d = 0; d < 60; d++) if (on(d)) assert.match(jiro(d), /(09|10):\d\d harbour/, `day ${d}`)
+  assert.ok([...Array(12)].some((_, i) => on(20 + i)))
+})
 test('the next time is today while that part of the day is still to come, and otherwise a later day', () => {
   const every = { quiet: ['evening', d => d % 5 === 2] }
   assert.deepEqual(next('quiet', 2, 'day', every), { days: 0, period: 'evening' })

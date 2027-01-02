@@ -180,7 +180,7 @@ export function makeFishing(celMat, inkMat) {
   const ripple=new THREE.Mesh(new THREE.RingGeometry(.93,1,48),new THREE.MeshBasicMaterial({color:'#f2fff9',transparent:true,depthWrite:false,side:THREE.DoubleSide}))
   ripple.rotation.x=-Math.PI/2
   bob.add(ripple)
-  return { crank, rodMeshes:[body,ink], rod, line, bob, cork, ripple, slack:SPR(.02), twang:0, swing:null, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
+  return { crank, rodMeshes:[body,ink], rod, line, bob, cork, halves:[red,wht], mine:null, ripple, slack:SPR(.02), twang:0, swing:null, tgt: new THREE.Vector3(), from: new THREE.Vector3(), land: 0, has: false }
 }
 
 // Once a fish is on, the rod passes to her left fist and her right hand winds, like a right-handed angler. The
@@ -327,6 +327,12 @@ export function fishPost(FS, B, F, L, t, dt, root) {
     FS.ripple.material.opacity=.88*(1-age/1.15)
   }
   FS.line.material.color.set((F.tension||0)>.78?'#ff9a7d':'#fbf8f0')
+  const mine=window.__game?.G?.ownFloat||null
+  if(mine!==FS.mine){ // her own float, once Nagi has made her one (stories/Coast.jsx owns it)
+    FS.mine?.removeFromParent();FS.mine=mine
+    for(const half of FS.halves)half.visible=!mine
+    if(mine)FS.cork.add(mine)
+  }
   FS.bob.position.copy(bp); FS.bob.quaternion.copy(root.getWorldQuaternion(_q))
   if(P==='caught')FS.bob.quaternion.premultiply(_q2.setFromUnitVectors(_up,_pull.copy(tip).sub(bp).normalize()))
   else if(FS.swing)FS.swing.on=false

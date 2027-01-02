@@ -57,6 +57,7 @@ export default [
   { id: 'boots', say: ['These are my ninth pair of boots. I keep the other eight in a row at home, oldest to newest.', 'You can see the whole road in them, if you know how to look. This heel, that’s the hill. That toe’s the goose.', 'My sister says it’s a lot of old boots. She’s right as well.'] },
   { id: 'stamp-lick', say: ['People don’t think about the stamps. I’ve licked eleven thousand, by my reckoning.', 'The blue ones are the nicest. There’s a hint of plum.', 'laugh: The green ones, I use a sponge.'] },
   { id: 'gull-letter', hearts: 1, say: ['Mina gave me a letter addressed to “The Other Side of the Sea”. No street, no name.', 'It’s been in my top pocket ever since. I look at the harbour differently now.', 'soft: One of these days there’ll be a ship going, and I shall be ready.'] },
+  { id: 'early-again', since: ['last', 2], say: ['I was early again this morning. Your gate doesn’t hold me up any more.', 'soft: There was nothing in the bag without a name on it. …I always look, though.'] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'sort', doing: 'sort', say: ['Harbour, harbour, forest, mill. One moment. If I look up, the mill goes to the harbour.', 'It’s the best part of the day, this. Everybody in the village, in one hand, in order.', 'soft: You’re between Shizuka and the lake, since you ask. A very pleasant spot.'] },
   { id: 'squint', until: ['gate-letter', 2], doing: 'squint', say: ['curious: “To the one who fixed the gate.” That’s all it says. Did you fix a gate?'], replies: [

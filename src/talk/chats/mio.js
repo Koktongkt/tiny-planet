@@ -18,7 +18,7 @@ export default [
     { you: 'I wasn’t going to!', back: ['curious: You were looking at it the way Kenta does. That’s all I’m saying.'] }] },
   { id: 'arrange', stage: 'fishShop', say: ['I set them out by colour. Then by size. Then I move one, so it doesn’t look as if I tried.', 'And then somebody buys that one, and I have to start again. It’s a very slow sort of painting.'] },
   { id: 'oharu-first', say: ['Oharu taught me to sell. She said, “Talk about their mother, and wrap while you’re listening.”', 'I said, “What if I don’t know their mother?”', 'She said, “Mio, dear. That’s what the question’s for.”'] },
-  { id: 'song', say: ['curious: I’ve had a tune in my head since dawn. Dum, dum, da-DUM. What is that?'], replies: [
+  { id: 'song', until: 'tune', say: ['curious: I’ve had a tune in my head since dawn. Dum, dum, da-DUM. What is that?'], replies: [
     { you: 'The harbour bell?', back: ['surprise: It IS! It’s the bell! We’ve been doing a duet! Should I be higher or lower than it?'], replies: [
       { you: 'Higher', back: ['happy: Da-DEEE! …Every gull on the roof just looked round. Lower, then. Lower.'] },
       { you: 'Lower', back: ['Dum, dum, da-dooom. Oh, that’s lovely. That’s a bell that’s had its supper.'] }] },
@@ -34,12 +34,22 @@ export default [
   { id: 'wet-day', weather: ['rain', 'drizzle'], say: ['laugh: You’re dripping on my floor! It’s all right, so’s everything else.'], replies: [
     { act: 'Shake like a dog', back: ['surprise: Ah! Oh, you’re as bad as Kenta! …Do it again, there’s Nagi coming.'] },
     { you: 'Sorry!', back: ['happy: Don’t be sorry. It’s a fish shop. You can’t make it any fishier.'] }] },
-  { id: 'learnt', hearts: 2, say: ['soft: I used to be shy, would you believe it? I hid behind the scales. I’d just push the bag across.'], replies: [
+  { id: 'learnt', until: ['tune', 4], hearts: 2, say: ['soft: I used to be shy, would you believe it? I hid behind the scales. I’d just push the bag across.'], replies: [
     { you: 'What happened?', back: ['An old man asked my opinion on a herring, and I had one. It all came out. It’s never gone back in.'], replies: [
       { you: 'What was your opinion?', back: ['laugh: “Smug.” I said the herring looked smug! He bought two, and he’s been coming ever since.'] },
       { you: 'I’m glad it’s out', back: ['soft: So am I. It was ever so crowded behind those scales.'] }] },
     { you: 'I don’t believe you', back: ['laugh: Ask Oharu! She used to have to check I was still in there!'] }] },
   { id: 'best-spot', hearts: 3, say: ['When I hear your boots on the boards, I put the kettle on. I didn’t notice till Nagi said so.', 'soft: He said, “It’s not boiling because you’re thirsty, is it.” And I dropped a herring.'] },
+  // once her story is over
+  { id: 'whos-next', stage: 'fishShop', since: ['tune', 4], say: ['happy: “…Who’s next, then?” …That’s you! It’s your turn! I sing it now, did you notice?'], replies: [
+    { act: 'Hum the beginning', back: ['laugh: Ooh, now it’s a queue AND a band. Nagi! Come in on the middle bit!'] },
+    { you: 'You used to shout it', back: ['I still do, at the gull. He isn’t musical.'] }] },
+  { id: 'the-end', since: ['tune', 4], say: ['The whole queue does it. They all hum up to the step, and then they stop, and they look at me.', 'laugh: And there I am with a flounder in each hand, and I’ve got to be the END.'] },
+  { id: 'smug', since: ['tune', 4], say: ['Jiro was down for his two herrings. I said, “Smug?” And he said, “Smug.”'], replies: [
+    { you: 'Is that all?', back: ['soft: That’s everything, that is. That’s eleven years of conversation.'], replies: [
+      { you: 'What comes next?', back: ['We thought we might try “Good morning.” But we don’t want to rush it.'] },
+      { you: 'Smug', back: ['laugh: SMUG! Ha! Oh, now there’s three of us!'] }] },
+    { you: 'Does he still hum?', back: ['happy: Right to the end! And then he thanks the herring. Not me! The HERRING!'] }] },
   // while a moment plays
   { id: 'slippery', doing: 'slippery', say: ['surprise: It’s got away! It’s got… no! Got it! …No!', 'laugh: Every time! They wait till somebody’s watching. They’re worse than children.'] },
   { id: 'lobster', doing: 'lobster', say: ['happy: Say hello! He’s called Admiral. He isn’t for sale. He’s staff.'], replies: [

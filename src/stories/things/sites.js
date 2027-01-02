@@ -18,7 +18,9 @@ import { lake } from '../../world/lakeRide.js'
 import { hutPoint } from '../../world/farmHut.js'
 import { summit } from '../../world/keeperTrail.js'
 import { keeperColliders, keeperLift } from '../../world/keeperFloor.js'
+import { pierLift } from '../../world/walkDeck.js'
 import { FIELDS } from './fields.js'
+import { SHORES, seaLevel } from './shores.js'
 
 const toward = (a, b, u) => { const f = b.clone().addScaledVector(a, -a.dot(b)).normalize(); return a.clone().addScaledVector(f, u / R).normalize() }
 const giant = zv(ZONES.giant).normalize()
@@ -74,6 +76,7 @@ export const SITES = {
   hive: { n: pt(hive.x + .42, hive.y + .42 * hive.turn), at: pt(hive.x, hive.y), place: 'Bee farm', reach: .55, up: .46 },
   sign: { n: pt(ARCH.x + .5, ARCH.y + .06), at: pt(ARCH.x + .2, ARCH.y + .58), place: 'Bee farm', reach: .6, up: .4 },
   ...FIELDS, // the rice farm, the mill, the bees and the lake
+  ...SHORES, // the lake's dock, the harbour and the sea
 }
 SITES.lids = SITES.away = SITES.jars
 /** where somebody stands at their own door: near enough to being at home */
@@ -81,8 +84,8 @@ export const DOORS = { 'big sister': SITES.jar.back, 'old lady': SITES.knock.at,
 /** the seven jars along the dark bit, from Natsu's door to Ume's. Each stands at the foot of something that is already solid. */
 export const JARS = [[3.39, 1], [3.32, .08], [3.03, -.09], [3.18, -.73], [2.73, -.67], [2.48, -1.23], [1.95, -1.84]].map(p => ({ n: woodAt(...p) }))
 /** the ground she stands on there, from the planet's middle */
-export const floorAt = n => R + height(n) + harbourLift(n) + keeperLift(n)
-for (const s of Object.values(SITES)) s.pos = s.n.clone().multiplyScalar(floorAt(s.n))
+export const floorAt = n => R + height(n) + harbourLift(n) + keeperLift(n) + pierLift(n)
+for (const s of Object.values(SITES)) s.pos = s.n.clone().multiplyScalar(s.sea ? seaLevel + .1 : floorAt(s.n))
 /** uphill, which on this planet is one place */
 export const uphill = n => summit.clone().addScaledVector(n, -summit.dot(n)).normalize()
 SITES.step.along = onHouse(0, .5, .915).sub(SITES.step.n).projectOnPlane(SITES.step.n).normalize()

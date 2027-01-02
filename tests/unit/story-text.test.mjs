@@ -11,6 +11,7 @@ import { PROFILES } from '../../src/talk/profiles.js'
 import { ITEMS } from '../../src/game/items.js'
 import '../../src/game/itemsB.js'
 import '../../src/game/itemsC.js'
+import '../../src/game/itemsHoney.js'
 import { plan } from '../../src/collections/fieldPlus.js'
 import { turns } from '../../src/stories/things/calendar.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
@@ -32,7 +33,7 @@ test('every file is listed once, and begins after one that exists', () => {
 })
 
 for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
-  const def = defs[card.id], lines = []
+  const def = defs[card.id], lines = [], tried = new Set() // one tin of flies for three evenings is said once
   const said = x => { for (const t of list(x)) {
     const l = line(t); lines.push(l.text)
     assert.ok(l.text.length <= 130 && !/^@|^\w+: /.test(l.text) && !/[—"']/.test(l.text), t)
@@ -57,7 +58,7 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
     assert.ok(people[s.with], s.with)
     for (let part = s; part; part = part.next) {
       assert.ok(list(part.say).length); said(part.say)
-      for (const r of list(part.replies)) { const label = r.you || r.act; assert.ok(label.length <= 35 && !/[—"']/.test(label), label); assert.ok(r.back); said(r.back); if (r.give) assert.ok(s.oneOf.includes(r.give)) }
+      for (const r of list(part.replies)) { const label = r.you || r.act; assert.ok(label.length <= 35 && !/[—"']/.test(label), label); assert.ok(r.back); if (r.once) { if (tried.has(r)) continue; tried.add(r) } said(r.back); if (r.give) assert.ok(s.oneOf.includes(r.give)) }
     }
   }
   assert.equal(new Set(lines).size, lines.length, 'no line twice')
@@ -70,8 +71,8 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
 // She plays them all, each on the first day it lets her, and picks a different answer each time round.
 for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick})`, () => {
   const s = { ...fresh(), day: 0 }, ctx = { stage: '', weather: 'clear', hearts: () => 2, near: () => true, on: name => ({ days: 0, period: turns[name][0] }) }
-  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1, stone: 3, driftwood: 1 }
-  while (s.day < 40 && cards.some(c => s.stories[c.id]?.done == null)) {
+  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1, stone: 3, driftwood: 1, wax: 1 }
+  while (s.day < 50 && cards.some(c => s.stories[c.id]?.done == null)) {
     for (const period of ['morning', 'day', 'evening', 'night']) for (let n = 0; n < 60; n++) {
       const r = ready(s, cards, defs, { ...ctx, period })[0]; if (!r) break
       if (r.step.deed) { const c = replies(s, r.step)?.[pick % 3]; assert.ok(finish(s, r.id, r.def, r.n, c?.set)); continue }
@@ -83,10 +84,10 @@ for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick
     s.day++
   }
   for (const c of cards) assert.ok(over(defs[c.id], entryOf(s, c.id)), `${c.id} is over`)
-  assert.ok(s.day <= 30, `it took ${s.day} days`)
+  assert.ok(s.day <= 37, `it took ${s.day} days`)
   assert.deepEqual(cards.map(c => jot(s, c, defs[c.id], ctx).kind), cards.map(() => 'over'))
   assert.equal(s.inv.jam, 7); assert.equal(s.inv.wool, 6); assert.equal(s.inv.wood, 8)
-  for (const id of ['salt', 'glowmoss', 'apricot', 'stone', 'driftwood']) assert.equal(s.inv[id], undefined, id)
+  for (const id of ['salt', 'glowmoss', 'apricot', 'stone', 'driftwood', 'wax']) assert.equal(s.inv[id], undefined, id)
 })
 
 test('not today ends the talk without the rest of it', () => {
@@ -103,11 +104,11 @@ test('somebody else can say a page', () => {
 })
 
 test('every story leaves its own thing on the shelf, with a line everybody has heard by then', () => {
-  assert.equal(new Set(cards.map(c => c.thing)).size, cards.length)
-  assert.ok(cards.length <= SHAPE.places)
+  const shelf = cards.filter(c => c.thing); assert.deepEqual(cards.filter(c => !c.thing).map(c => c.id), ['last']) // her letter goes on the wall
+  assert.equal(new Set(shelf.map(c => c.thing)).size, shelf.length); assert.equal(shelf.length, SHAPE.places)
   for (const card of cards) {
     const { keep, chapters } = defs[card.id], { feel, text } = line(keep.say)
-    assert.equal(typeof things[card.thing], 'function', card.thing)
+    if (card.thing) assert.equal(typeof things[card.thing], 'function', card.thing)
     assert.ok(keep.what.length <= 30 && keep.end.length <= 100 && /[.]$/.test(keep.end), keep.what)
     assert.ok(feel === 'soft' || emotions.includes(feel), keep.say)
     const said = s => s ? [...list(s.say), ...said(s.next)] : [], heard = chapters.at(-1).steps.flatMap(said)

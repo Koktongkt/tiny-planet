@@ -550,7 +550,7 @@ export function GameWorld() {
           }},0,1)
       }
     }
-    if(P.sailing)cands.length=0
+    if(P.sailing)for(let i=cands.length;i--;)if(!cands[i].o.sea)cands.splice(i,1) // a story's own place, out on the water
     if(!inside&&P.harbour&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove&&!window.__act?.kind&&!window.__scRide?.riding){
       const boat=P.harbour.prompt(P,msg=>actionHint(msg,'leaf'))
       if(boat)consider(boat,.01,1)
@@ -565,7 +565,7 @@ export function GameWorld() {
       }
     }
     // Keep neighbouring prompts hidden until the handoff finishes.
-    if(ACT.stow||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
+    if(ACT.stow||G.watching?.()||ACT.kind==='cloudCare'&&ACT.item==='brush')cands.length=0
     for (const c of cands) c.cos = facingCos(c.o.at) // in-range only: prefer what she faces, the current target holds
     // Discard a cancelled approach before it can trigger on a later walk past.
     if (G.autoAct && P.fieldStand && P.target !== P.fieldStand &&

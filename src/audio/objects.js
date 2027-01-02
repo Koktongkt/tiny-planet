@@ -54,7 +54,7 @@ export const materials = {
   fur:['cloth',.063,.86], branch_flex:['twig',.10,.78], leaf_rustle:['leaf',.135],
   mill_axle_b:['axle_b',.029,.86],
   mill_axle: ['mill_axle', .042], tea_chime: ['bell', .092, .92],
-  bell: ['bell', .17], alight: ['bridge', .2],
+  bell: ['bell', .17], buoy_bell: ['bell', .15, .86], tune: ['flute', .2], alight: ['bridge', .2],
   step_grass: ['grass', .11], step_stone: ['gravel', .16], step_cap: ['fruit', .14, 1.29],
   tree_rustle: ['leaf', .19, .85], chop: ['chop', .32, .87],
   place: ['place', .2], pick: ['leaf', .17], bag: ['bag', .21], page: ['paper', .21],

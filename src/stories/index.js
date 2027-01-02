@@ -26,6 +26,14 @@ export const cards = [
   { id: 'song', who: 'farm wife', title: 'The song that got out', thing: 'song', from: { day: 18 } },
   { id: 'late-bee', who: 'mitsuki', title: 'How far a bee can go', thing: 'honey', from: { day: 19 } },
   { id: 'twelfth', who: 'tall teen', title: 'The twelfth colour', thing: 'pot', from: { day: 20 } },
+  { id: 'mayor', who: 'angler', title: 'The Mayor', thing: 'tin', from: { day: 21 } },
+  { id: 'biscuit', who: 'fisherman', title: 'Biscuit', thing: 'paint', from: { day: 22 } },
+  { id: 'margaret', who: 'fishwife', title: 'Margaret comes back', thing: 'bucket', from: { day: 23 } },
+  { id: 'buoy', who: 'sailor girl', title: 'Past the second buoy', thing: 'bottle', from: { day: 24 } },
+  { id: 'float', who: 'nagi', title: 'The float nobody painted', thing: 'tag', from: { day: 25 } },
+  { id: 'tune', who: 'mio', title: 'The tune since dawn', thing: 'herring', from: { day: 26 } },
+  // what was lost has come home, in all eight. It leaves nothing on the shelf: her letter goes up on the wall (LastPage.jsx)
+  { id: 'last', who: 'postman', title: 'The last page', wall: true, from: { all: ['ribbons', 'gate-letter', 'gloves', 'button', 'boot', 'petal', 'buoy', 'float'] } },
 ]
 export const files = {
   'stone-bread': () => import('./kiko.js'),
@@ -51,4 +59,11 @@ export const files = {
   song: () => import('./sachi.js'),
   'late-bee': () => import('./mitsuki.js'),
   twelfth: () => import('./ren.js'),
+  mayor: () => import('./jiro.js'),
+  biscuit: () => import('./gonta.js'),
+  margaret: () => import('./oharu.js'),
+  buoy: () => import('./mina.js'),
+  float: () => import('./nagi.js'),
+  tune: () => import('./mio.js'),
+  last: () => import('./last.js'),
 }

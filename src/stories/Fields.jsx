@@ -135,7 +135,7 @@ const UP = new THREE.Vector3(0, 1, 0)
 // ---------- the twelfth colour ----------
 const COLOURS = { shell: ['#ffd3c4', '#c79cec'], lamp: ['#ffdf8c', '#f59a68'], yawn: ['#f0cdf7', '#8fa6f0'] }
 /** a patch of colour on the water, deepest in the middle, with no edge */
-function sheen([mid, rim]) {
+export function sheen([mid, rim]) {
   const rings = 9, round = 40, pos = [], col = [], index = [], a = new THREE.Color(mid), b = new THREE.Color(rim), c = new THREE.Color()
   for (let r = 0; r <= rings; r++) for (let i = 0; i < round; i++) {
     const u = r / rings, t = i / round * 2 * PI, wide = 1 + .1 * Math.sin(t * 3 + 1) + .06 * Math.sin(t * 5), px = Math.cos(t) * u * wide * 1.5, pz = Math.sin(t) * u * wide * .95; pos.push(px, -(px * px + pz * pz) / (2 * waterRadius), pz) // the lake is round like everything else
@@ -143,7 +143,7 @@ function sheen([mid, rim]) {
     if (r < rings) { const j = (i + 1) % round, p = r * round; index.push(p + i, p + j, p + round + i, p + j, p + round + j, p + round + i) }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(index); g.computeVertexNormals()
-  const patch = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 }))
+  const patch = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); patch.material.userData.own = true
   patch.renderOrder = 3 // on top of the water, which is see-through too
   return patch
 }

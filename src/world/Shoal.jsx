@@ -87,7 +87,7 @@ export default function Shoal(){
   const state=useRef({drift:{flow:new THREE.Vector3()},dot:new THREE.Vector3(),float:new THREE.Vector3(),was:null,her:null,sailing:false,mark:0,spin:0,at:new THREE.Vector3()})
   const shoal=useMemo(()=>makeShoal({
     water:n=>{const w=waterHere(n);return !!w&&(!state.current.sailing||w.zone==='coast'||w.zone==='rocks')},
-    roll:n=>rollFor('fish-'+(state.current.sailing?'sea':waterHere(n)?.zone)+'-shadow'),
+    roll:n=>{const zone=state.current.sailing?'sea':waterHere(n)?.zone,r=rollFor('fish-'+zone+'-shadow');return r&&G.fishHeard?.(zone)?{...r,eager:.5}:r}, // Margaret told them (stories/things/coastwork.js)
   }),[])
   useEffect(()=>{
     G.shoal=shoal;window.__shoal=shoal

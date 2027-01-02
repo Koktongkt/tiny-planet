@@ -8,12 +8,12 @@ export default [
   { id: 'on-purpose', after: ['listen', 1], say: ['You didn’t tell Oharu, did you? About the dry pier.'], replies: [
     { you: 'Not a word', back: ['happy: Good. She knows. But she likes to think I don’t know she knows.'] },
     { you: 'I may have…', back: ['laugh: Hmph! Then that’s why my rice was shaped like a pier.'] }] },
-  { id: 'boat-name', say: ['I ought to name my boat. Thirty years and I’ve called it Boat.'], replies: [
+  { id: 'boat-name', until: 'biscuit', say: ['I ought to name my boat. Thirty years and I’ve called it Boat.'], replies: [
     { you: 'Name it Oharu', back: ['surprise: …And shout that at it when it leaks? No. No, I value my supper.'] },
     { you: 'Boat is a good name', back: ['It is. It’s honest. It comes when it’s pulled.'] },
     { you: 'What about Biscuit?', back: ['curious: Biscuit. Hm. Goes soft in water. That’s bad luck. I like it, though.'] }] },
-  { id: 'biscuit', after: ['boat-name', 2], say: ['Tried it out this morning, that name. Biscuit. Nobody about.', 'happy: She sat a little higher in the water. I’m not saying more than that.'] },
-  { id: 'three-words', say: ['Oharu says I use nine words a day. That’s not right.', 'It’s eleven, with good night.', 'laugh: Now I’ve gone and spent the whole week on you.'] },
+  { id: 'biscuit', until: 'biscuit', after: ['boat-name', 2], say: ['Tried it out this morning, that name. Biscuit. Nobody about.', 'happy: She sat a little higher in the water. I’m not saying more than that.'] },
+  { id: 'three-words', until: ['biscuit', 4], say: ['Oharu says I use nine words a day. That’s not right.', 'It’s eleven, with good night.', 'laugh: Now I’ve gone and spent the whole week on you.'] },
   { id: 'hands', say: ['See these hands? Every line’s a line. That’s a joke. I’ve had it for years.'], replies: [
     { you: 'It’s a good one', back: ['happy: Don’t encourage me. I’ve got one more and it’s about a crab.'], replies: [
       { you: 'Tell me the crab one', back: ['Why won’t the crab share? Because he’s shellfish. …Go on. Take your time.'] },
@@ -43,6 +43,17 @@ export default [
   { id: 'missed-you', hearts: 3, say: ['Didn’t see you yesterday morning. I’m not saying I was looking.'], replies: [
     { you: 'Were you looking?', back: ['Only every time a board creaked.', 'soft: They creak a lot, these boards.'] },
     { you: 'I’m here now', back: ['happy: So you are. Tide’s in, then.'] }] },
+  // once the stories are over
+  { id: 'thirteen', since: ['biscuit', 4], say: ['Oharu’s been counting. I’m up to thirteen words a day.', 'It’s the boat. She’s got two names now. I’ve to say good morning to both ends.'] },
+  { id: 'morning-oharu', period: 'morning', since: ['biscuit', 4], say: ['Morning, Oharu. …Not you. The boat. …Well. Both of them, most days.'], replies: [
+    { you: 'Who answers first?', back: ['happy: The boat creaks. Then Oharu says, “Morning, dear.” Then it’s a morning.'] },
+    { you: 'Morning, Biscuit', back: ['laugh: Ha! She sat up at that. You’ve got a way with the back half.'] }] },
+  { id: 'footprints', since: ['biscuit', 4], say: ['You’ll have seen the bow. Gerald’s been right across the middle of Biscuit.'], replies: [
+    { you: 'Shall we paint over it?', back: ['No. I’m done with painting over things.'] },
+    { you: 'It suits her', back: ['happy: Aye. Looks as if she’s had company.'], replies: [
+      { you: 'She has', back: ['soft: …Aye. She has, lately.'] },
+      { you: 'Does Gerald know?', back: ['He walks past it every morning, slowly. He knows.'] }] }] },
+  { id: 'one-on-top', since: ['margaret', 4], say: ['Put one on the top again this morning. She had that look about her.', 'Folk think the sea picks them. It doesn’t. I do. I’ve got an eye for a chin.'] },
   // while a moment plays (docs/characters/village-moments.md)
   { id: 'flask', doing: 'flask', say: ['Tea. Oharu fills it, and I pretend I haven’t noticed she puts honey in.'], replies: [
     { you: 'Do you like honey?', back: ['Can’t stand it. Best tea there is.'] },

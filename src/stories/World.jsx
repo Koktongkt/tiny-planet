@@ -13,16 +13,19 @@ import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
 import Shelf from './Shelf.jsx'
 import Painting from './Painting.jsx'
+import LastPage from './LastPage.jsx'
 import Spoon, { inHall } from './Spoon.jsx'
 import Remains from './Remains.jsx'
 import Finds from './Finds.jsx'
 import Fields from './Fields.jsx'
+import Coast from './Coast.jsx'
 import { tick as tickScene } from './things/scenes.js'
 import { tick as tickWalk } from './things/walk.js'
 import { tick as tickRace } from './things/race.js'
 import { tick as tickLids } from './things/lids.js'
 import { tick as tickFollow } from './things/follow.js'
 import { tick as tickFields } from './things/fieldwork.js'
+import { tick as tickCoast } from './things/coastwork.js'
 import { makeShawl } from './things/shawl.js'
 import { LAYOUT } from '../home/interior.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
@@ -111,7 +114,7 @@ function Shawl() {
 function Indoors() {
   const [room, set] = useState(HOME.roomObj)
   useFrame(() => { if (HOME.roomObj !== room) set(HOME.roomObj) })
-  return room && createPortal(<><Shelf /><Shawl /><Painting /></>, room)
+  return room && createPortal(<><Shelf /><Shawl /><Painting /><LastPage /></>, room)
 }
 
 /** and into the museum's hall, while she is in it */
@@ -121,11 +124,11 @@ function Hall() {
   return hall && createPortal(<Spoon />, hall)
 }
 
-/** the talk at a door, the walk with the jar, the race, the jars' lids, a petal or a bee to follow, a quiet minute, and the guests who sit a little longer because she is coming to pour */
+/** the talk at a door, the walk with the jar, the race, the jars' lids, a petal or a bee to follow, a quiet minute, whatever goes on at the harbour, and the guests who sit a little longer because she is coming to pour */
 function Scenes() {
   const clock = useRef(0), kept = useRef([])
   useFrame((_, dt) => {
-    tickScene(); tickWalk(Math.min(dt, .1)); tickRace(Math.min(dt, .1) || .016); tickLids(); tickFollow(Math.min(dt, .1)); tickFields(Math.min(dt, .1))
+    tickScene(); tickWalk(Math.min(dt, .1)); tickRace(Math.min(dt, .1) || .016); tickLids(); tickFollow(Math.min(dt, .1)); tickFields(Math.min(dt, .1)); tickCoast(Math.min(dt, .1))
     if ((clock.current += dt) < .5) return
     clock.current = 0
     for (const npc of kept.current) npc.stays = false
@@ -135,4 +138,4 @@ function Scenes() {
 }
 
 window.__stories.race = raceAgain
-export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Fields /><Scenes /><Indoors /><Hall /></> }
+export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Fields /><Coast /><Scenes /><Indoors /><Hall /></> }

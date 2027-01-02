@@ -121,8 +121,8 @@ const voiced = {
 export const momentSounds = [...new Set([...Object.values(windows).flat().map(w => w[0]), 'whisk', 'click', 'carve', 'huff', 'grind', 'patter', 'drip', 'snip', 'pop', 'slap', 'whet', 'croak', 'sift', 'bzz', 'sticky', 'bead', 'tins'])]
 
 /** The sound a moment makes now: [name, which one], or undefined. */
-export function heard({ pose, t, talking, wet }) {
-  if (talking) return
+export function heard({ pose, t, talking, wet, tune }) {
+  if (talking || tune) return // (a whole tune is played by the story it is from: stories/things/coastwork.js)
   if (pose === 'whisk') return whisking(t) > 0.8 ? ['whisk', turn(t, WHISK)] : undefined
   if (pose === 'knit') return loop(t, CLICK) < 0.2 ? ['click', turn(t, CLICK)] : undefined
   if (pose === 'whittle') { const k = loop(t, CARVE); return k > 0.3 && k < 0.6 ? ['carve', turn(t, CARVE)] : undefined }
