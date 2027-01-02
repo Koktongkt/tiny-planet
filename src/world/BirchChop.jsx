@@ -49,7 +49,7 @@ function offer({ P, consider, focus }) {
 function give() {
   const got = chopBirch(G.s.taken, now.tree.i, now.day); if (!got) return
   now.gifts = got.map(([id]) => ({ id }))
-  for (const [id, n] of got) { add(id, n, true); G.onGather?.(id) }
+  for (const [id, n] of got) { add(id, n, 'pickup'); G.onGather?.(id) }
   G.onActivity?.('gather')
 }
 

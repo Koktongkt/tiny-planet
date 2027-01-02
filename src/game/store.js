@@ -68,11 +68,13 @@ export function setNear(next) {
   }
 }
 export const count = (id) => G.s.inv[id] || 0
+// Quiet credits skip activity logging. World pickups still show the amount at deposit.
 export function add(id, n = 1, quiet = false) {
   if (TOOLS.includes(id)) G.s.tools[id] = true; else G.s.inv[id] = count(id) + n
   if (n > 0) recordGain(G.s, id)
   G.fieldBook?.find(id)
   G.s.seen[id] = true
+  if (quiet === 'pickup' && n > 0) bagCue(id, n)
   if (!quiet && n > 0) {
     const name = ITEMS[id]?.name || id
     noteActivity(/fish/i.test(name) ? 'fish' : 'gather', name.toLowerCase())

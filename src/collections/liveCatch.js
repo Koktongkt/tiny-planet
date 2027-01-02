@@ -41,7 +41,7 @@ export function liveCatch(G, GAME, add) {
       kept = true
       caught.push(fly)
       markTaken(slot)
-      add('firefly', 1, true)
+      add('firefly', 1, 'pickup')
       notePickup(G.s.hints, 'firefly', today)
       G.onGather?.('firefly')
       G.onActivity?.('gather')

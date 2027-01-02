@@ -167,8 +167,8 @@ and changes in place. Only a tap expands it.
 
 - **Nearby actions** use [actionHint](../src/game/store.js) when blocked. The reason replaces the action wording
   briefly at the same target, then clears on departure. Keep other actions and input bindings available.
-- **Ordinary pickups** use the existing animation and count. A bonus or return gift gets a 1.2 second picture
-  and amount under the Satchel at credit time. If honey also produces wax and a rarer find, show the rarer picture.
+- **Ordinary pickups**, bonuses and return gifts show a 1.2 second picture
+  and amount under the Satchel at credit time. Repeat gains of the same item combine while visible. If honey also produces wax and a rarer find, show the rarer picture.
   Credit every item even when a menu or scene transition hides feedback. Leave a reset save untouched.
 - **Discovery** uses session-only dots in Guide and Recipes. Mark learned recipes consistently in the Workshop
   and Cookbook. Results stay at the place where she made the item. Check the keepsake shelf for story rewards.

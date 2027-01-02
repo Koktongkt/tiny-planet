@@ -16,7 +16,7 @@ const NONE = new THREE.Matrix4().makeScale(0, 0, 0)
 /** her usual pick-up (collections/satchel.js): she lifts it in her hand and tucks it into her satchel, and it is hers as it goes in.
  *  take: marks it as picked; false if somebody beat her to it */
 export function gather(item, n, take, i = 0) {
-  G.gatherAt?.(item, n, () => { if (!take()) return; add(item, 1, true); notePickup(G.s.hints, item, G.s.day); G.onGather?.(item); G.onActivity?.('gather') })
+  G.gatherAt?.(item, n, () => { if (!take()) return; add(item, 1, 'pickup'); notePickup(G.s.hints, item, G.s.day); G.onGather?.(item); G.onActivity?.('gather') })
   hand.item = item; hand.i = i
 }
 const hand = { item: '', i: 0 }

@@ -143,7 +143,7 @@ export function digAt(spot) {
   needRelicIcons()
   const f = C.dig(S().dig, spot, S().day); if (!f) { actionHint('Already dug today', 'leaf'); return null }
   G.onActivity && G.onActivity('dig')
-  add(f, 1, true); G.fieldHarvest?.('dig'); C.note(S().journal, f, S().day); emit(); return f
+  add(f, 1, 'pickup'); G.fieldHarvest?.('dig'); C.note(S().journal, f, S().day); emit(); return f
 }
 
 // ---------- photo mode ----------
