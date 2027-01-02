@@ -42,7 +42,7 @@ test('field recordings cover all physical actions without cache synthesis', asyn
     assert.ok(size > 8000 && size < 190000)
   }
   const known = new Set([...Object.keys(objects),...Object.keys(detail),...Object.keys(outdoor),...Object.keys(spans),...clips.keys(),
-    ...Object.keys(cues.fauna),...Object.keys(cues.village),'meow','purr'])
+    ...Object.keys(cues.fauna),...Object.keys(cues.village),...Object.keys(chimes),'meow','purr'])
   for (const [name, [id, gain]] of Object.entries({...materials,...feedback,...recordedHobbies})) {
     assert.ok(known.has(id),name+' needs '+id)
     assert.ok(gain>0 && gain<=.5)
