@@ -168,8 +168,7 @@ function PlanetBtn() {
     <span className="g-planet-lb g-glass">{label}</span><em className="g-kc">V</em></button>
 }
 function DeskButtons() {
-  const n = Object.values(G.s.inv).reduce((a, b) => a + b, 0)
-  return <div className="tp-btns g-top"><BagCue /><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}<em className="g-kc">B</em></button>
+  return <div className="tp-btns g-top"><BagCue /><button className="tp-btn g-glass tp-bagbtn" onClick={() => setPanel('bag')} aria-label="Bag" title="Bag (B)"><Pic id="bag" /><span>Bag</span><em className="g-kc">B</em></button>
     <button className="tp-btn g-glass" onClick={openMaking} aria-label="Recipes" title="Recipes (C)"><Pic id="recipes" /><span>Recipes</span><em className="g-kc">C</em></button>
     {SCM.m && <><button className="tp-btn g-glass tp-jbtn" onClick={() => setPanel('journal')} aria-label="Journal" title="Journal (J)"><Pic id="journal" /><span>Journal</span><em className="g-kc">J</em></button>
     <button className="tp-btn g-glass tp-cambtn" onClick={() => SCM.m.photo(true)} aria-label="Photo mode" title="Photo (P)"><Pic id="camera" /><span>Photo</span><em className="g-kc">P</em></button></>}
@@ -204,12 +203,11 @@ function PhoneCorners() {
   const [menu, setMenu] = useState(false)
   const [mode, setMode] = useState(VIEW.mode)
   useEffect(() => { const off = subscribeView(setMode); const k = (e) => { if (e.key === 'Escape') setMenu(false) }; addEventListener('keydown', k); return () => { off(); removeEventListener('keydown', k) } }, [])
-  const n = Object.values(G.s.inv).reduce((a, b) => a + b, 0)
   const tut = G.s.tutorial
   const dot = !!(tut && noteVisible(tut, G.s.day, false) && !tut.open)
   return <>
     <div className="tp-btns g-top"><BagCue />
-      <button className="tp-btn g-glass tp-bagbtn" aria-label="Bag" onClick={() => { setMenu(false); setPanel('bag') }}><Pic id="bag" /><span>Bag</span>{n > 0 && <i>{n}</i>}</button>
+      <button className="tp-btn g-glass tp-bagbtn" aria-label="Bag" onClick={() => { setMenu(false); setPanel('bag') }}><Pic id="bag" /><span>Bag</span></button>
       <button className="tp-btn g-glass tp-menubtn" aria-label={dot ? 'Menu, Grandma\'s note is waiting' : 'Menu'} aria-expanded={menu} onClick={() => setMenu(v => !v)}><MenuGlyph />{dot && <i className="tp-dot" />}</button>
     </div>
     {menu && <PhoneMenu mode={mode} onClose={() => setMenu(false)} />}

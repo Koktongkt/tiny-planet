@@ -20,6 +20,7 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
 
   const across = sel => pocket.locator(sel).evaluateAll(l => l.filter(e => Math.abs(e.getBoundingClientRect().y - l[0].getBoundingClientRect().y) < 2).length)
 
+  await expect(page.locator('.tp-bagbtn')).not.toHaveText(/\d/)
   await page.locator('.tp-bagbtn').tap(); await expect(pocket).toHaveAttribute('data-sec', 'satchel')
   for (const [width, height] of [[390, 664], [360, 640], [320, 568], [844, 390]]) {
     await page.setViewportSize({ width, height }); await page.waitForTimeout(250)
