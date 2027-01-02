@@ -88,7 +88,7 @@ action buttons, clock and quest selection to their existing owners.
 
 ### Guide and discovery · Milestone D
 
-Choose guidance on the Guide page. Save v15 starts everyone on **Gentle** and keeps the previous
+Choose **Settings → Gameplay → Item guidance**. Save v15 starts everyone on **Gentle** and keeps the previous
 selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
 matters. Focus also lights a single area on the [map](map-and-planet-view.md) and prioritises the glint for a matching find.
 A [gold bookmark](../src/ui/glass/FocusMarker.jsx) marks one nearby source, points towards it at the
@@ -315,3 +315,7 @@ E. A pin means tracking, a bookmark means saved, and a star protects a favourite
 Use the same marks on Satchel, Guide, Recipes, Workshop and Cookbook cards.
 A pale green backing marks relevant stacks without bookmarking them. Switching
 the pin keeps previous goals saved and leaves the Journal and favourites alone.
+
+F. Settings owns the single selector for Natural, Gentle and Focus. Store it
+in the existing Satchel preference so a returning player keeps the same choice.
+The Guide and tracker both read it. There is no duplicate selector in either.

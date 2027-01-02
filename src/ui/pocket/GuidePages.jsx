@@ -1,7 +1,7 @@
 import React from 'react'
 import { newFind, openFind } from '../bag/records.js'
 import { clue } from '../bag/guidance.js'
-import { GuidanceControl } from './GuidanceControl.jsx'
+import './guidance.css'
 import { catalogue, species } from '../../collections/catalogue.js'
 import { fieldGuide, info, known, name, discovered, relatedTo, section } from '../bag/inventory.js'
 import { goalMark } from '../bag/bookmarks.js'
@@ -55,7 +55,6 @@ function GuideHint({ id, s, update, guidanceEnv }) {
       {hint.when && <small>{hint.when}</small>}
       {hint.availability && <small data-wait={hint.depleted || undefined}>{hint.availability}</small>}
     </div>
-    <GuidanceControl s={s} update={update}/>
   </>
 }
 

@@ -27,3 +27,8 @@
 .pk.tps .tps-help{margin:2px 12px 0;font-size:15px;line-height:1.35;color:#75604f}
 @media(max-width:560px){.tps .tps-row.seg{flex-wrap:wrap}.tps .tps-seg{flex:1 0 100%}.pk.tps .tps-seg button{flex:1;padding:0 4px}}
 .pk.tps .tps-reset{margin:8px 10px;min-height:44px;padding:0 16px;border-radius:24px;background:var(--pk-on);font-weight:600}.tps :focus-visible{outline:3px solid #28635f;outline-offset:2px}
+
+.tps .tps-guidance{padding:6px 10px 12px}
+.tps .tps-guidance .tps-seg{margin:8px 0}
+.pk.tps .tps-guidance button{flex:1;padding:0 3px;font-size:clamp(14px,4vw,16px)}
+.pk.tps .tps-guidance .tps-help{margin:0}
