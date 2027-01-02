@@ -148,13 +148,16 @@ export function ItemPage(ctx) {
   const food = FOOD[id.replace(/_perfect$/, '')], effect = food && BUFFS[food[0]]
   const star = () => { const b = s.satchel; b.favourites = starred(s, id) ? b.favourites.filter(x => x !== id) : [...b.favourites, id]; update() }
   const keep = <button className="pp-star" aria-label="Favourite" aria-pressed={starred(s, id)} onClick={star}><Mark k="star"/></button>
+  const hero = <Hero><Art id={id}/></Hero>
+  const dish = ctx.compare && foodKind(id) ? <div className="cloud-dish" data-hot={/^(soup|pine_tea|teacup)(_perfect)?$/.test(id) || undefined}>{hero}</div> : hero
+  const duration = ctx.compare && food && <span className="cloud-duration">{food[1]} in-game min</span>
   const tracking = <TrackControls s={s} goalKey={'item:' + id} update={update}/>
   if (ctx.roomy) {
     const { guide, recipes } = hops(id), day = discovered(s, id), best = s.fish[id]
     return <>
       <div className="pk-scroll pp-sheet">
         {keep}
-        <Hero><Art id={id}/></Hero><Title>{brief(id)}</Title>
+        {dish}<Title>{brief(id)}</Title>{duration}
         {tracking}
         {item.text && <p>{item.text}</p>}
         <p className="pp-note">{carried(s, id)} in your satchel</p>
@@ -169,7 +172,7 @@ export function ItemPage(ctx) {
     </>
   }
   return <div className="pk-scroll pp-sheet">
-    <Hero><Art id={id}/></Hero><Title>{brief(id)}</Title>
+    {dish}<Title>{brief(id)}</Title>{duration}
     {item.text && <p>{item.text}</p>}
     {effect && <p className="pp-note">{effect.name}: {effect.desc}</p>}
     <div className="pp-pair"><div className="pp-stat"><b>{carried(s, id)}</b>In your satchel</div><div className="pp-stat"><b>{s.personal.drawer[id] || 0}</b>At home</div></div>

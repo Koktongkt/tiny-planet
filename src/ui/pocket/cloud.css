@@ -46,3 +46,21 @@
 .pk[data-cloud=C] .pk-item:nth-child(3n) .pk-art{rotate:5deg}
 .pk[data-cloud=C] .pk-item:nth-child(3n + 1) .pk-art{rotate:-5deg}
 .pk[data-cloud] .pk-num[data-count="1"]{display:none}
+
+/* D: the warm pantry and plated food detail. */
+.pk.pp[data-cloud][data-food]{--pk-page:#fff6e5;--pk-on:#ffd18c;--wash:#ee9148}
+.pk[data-cloud] .cloud-dish{position:relative;flex:none;display:grid;place-items:center}
+.pk[data-cloud] .cloud-dish .pp-hero{border-radius:52% 48% 56% 44%;background:radial-gradient(ellipse,#fffdf5 51%,#ffd595 53%,#fffaf0 56% 64%,transparent 65%);filter:drop-shadow(0 4px 2px #90401c21)}
+.pk[data-cloud] .cloud-dish .pk-art{width:104px}
+.cloud-dish[data-hot]:before,.cloud-dish[data-hot]:after{content:'';position:absolute;top:15px;left:45%;height:20px;width:8px;border-left:3px solid #bb7547;border-radius:60%;opacity:0;z-index:1}
+.cloud-dish[data-hot]:after{left:55%;animation-delay:.18s!important}
+@media(prefers-reduced-motion:no-preference){
+ .cloud-dish[data-hot]:before,.cloud-dish[data-hot]:after{animation:wisp 1.35s ease-out 2}
+}
+@keyframes wisp{25%{opacity:.55}100%{opacity:0;transform:translate(5px,-18px) rotate(15deg)}}
+.pk[data-cloud] .cloud-duration{padding:6px 14px;border-radius:18px;background:#ffe8bb;font-size:14px;color:#79431c}
+.pk[data-cloud] .pk-item[data-id$="_perfect"]:after{content:'✦';position:absolute;left:0;bottom:1px;color:#cf7812}
+.pk[data-cloud]:not([data-cloud=A])[data-food] .pk-page:before{content:'';position:absolute;bottom:0;right:0;width:100%;height:18px;background:repeating-linear-gradient(90deg,#e88f5933 0 9px,transparent 9px 18px),repeating-linear-gradient(#e88f5933 0 9px,transparent 9px 18px);pointer-events:none;mask-image:linear-gradient(0deg,black,transparent)}
+@media(min-height:620px){
+ .pk[data-cloud][data-food]:not([data-cloud=A]) .pp-view>.pk-scroll:has(>.pp-grid):not(:has(.pp-grid button:nth-child(16))){background:url('./pantry.svg') no-repeat right 28px bottom 30px / 134px auto}
+}
