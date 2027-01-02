@@ -32,6 +32,10 @@ test('Tanabe begins his story, it waits a night, and she mends the gate', async 
   for (let i = 0; i < 16 && await box.isVisible(); i++) { await page.keyboard.press('e'); await page.waitForTimeout(300) }
   expect(await story(page)).toMatchObject({ ch: 1, step: 0, day: 2 })
   const guide = page.locator('.g-quest')
+  const toggle = guide.locator('.qg-main')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(guide).toContainText('The one who fixed the gate', { timeout: 60_000 })
   await expect(guide).toContainText('More of this story tomorrow.')
   // the next morning the guide sends her home, and the gate offers itself before its own Open and Close
@@ -74,6 +78,7 @@ test('she knocks on Ume’s door at night, and two people answer', async ({ page
     s.stories = { 'dark-bit': { ch: 2, step: 1, got: [], day: 8, asked: -1, set: {} } }; window.__stories.load()
     const P = window.__player; P.n.copy(window.__stories.spots.knock.n); P.target = null; window.__snap = 1
   })
+  await page.locator('.g-quest .qg-main').click()
   await expect(page.locator('.g-quest')).toContainText('See what Granny Ume makes of it.', { timeout: 60_000 })
   await waitFrames(page, () => window.__sb.G.near?.id === 'story:knock', 1800)
   await page.keyboard.press('e')
@@ -100,6 +105,7 @@ test('all the lids come off Sota’s jars, and she draws a face for Goro’s fam
     s.stories = { goro: over, club: { ch: 3, step: 1, got: [], day: 19, asked: -1, set: {} } }; window.__stories.load()
   })
   await go('lids')
+  await page.locator('.g-quest .qg-main').click()
   await expect(page.locator('.g-quest')).toContainText('Take the lids off, one at a time.', { timeout: 60_000 })
   // Four lid pairs. The last pair opens the dialogue asynchronously. A fifth
   // E can select the first reply before we have checked Sota's opening line.
@@ -145,6 +151,7 @@ test('a quiet minute by the lake, and Ren paints one of her photos for the wall'
     s.stories = { twelfth: { ch: 1, step: 0, got: [], day: 29, asked: -1, set: {} } }; window.__stories.load()
     const P = window.__player; P.n.copy(window.__stories.spots.still.n); P.target = null; window.__snap = 1
   })
+  await page.locator('.g-quest .qg-main').click()
   await expect(page.locator('.g-quest')).toContainText('Sit by the lake, and do nothing.', { timeout: 60_000 })
   await waitFrames(page, () => window.__sb.G.near?.id === 'story:still' && !(window.__talk.near && window.__talk.nearD <= .4), 1800)
   await page.keyboard.press('e')
@@ -193,6 +200,7 @@ test('Margaret goes home off the end of the pier, and Mina’s list is on its bo
     for (const x of ['move', 'look', 'gather', 'craft', 'talk', 'garden', 'sleep']) s.tutorial.done[x] = true
     s.stories = { margaret: { ch: 0, step: 1, got: [], day: 30, asked: -1, set: {} }, buoy: over(5, { sound: 'snow' }) }; window.__stories.load()
   })
+  await page.locator('.g-quest .qg-main').click()
   await expect(page.locator('.g-quest')).toContainText('Let her go at the end of the pier.', { timeout: 60_000 })
   await stand('margaret pier')
   await page.keyboard.press('e')

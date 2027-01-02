@@ -46,11 +46,23 @@ test('gathers an item into the bag', { tag: '@quick' }, async ({ page }) => {
   const w = watchErrors(page); await boot(page, OUT)
   const id = await page.evaluate(() => { const sp = window.__game.L.spots.find(s => s.id.startsWith('mushroom-show')); const P = window.__player; P.n.copy(sp.stand); P.target = null; window.__snap = 1; return sp.id })
   await page.waitForFunction((id) => window.__game.G.near?.id === id, id, { timeout: 30_000 })
+  // Observe the brief cue in the browser, even on a slow software-rendered frame.
+  await page.evaluate(() => {
+    const bag = document.querySelector('.tp-bag-feedback')
+    const observer = new MutationObserver(() => {
+      const cue = bag.querySelector('.tp-bag-cue')
+      if (!cue) return
+      window.__pickupCue = { text: cue.textContent, icon: cue.querySelector('[aria-hidden=true]')?.getBoundingClientRect().width > 0, count: window.__game.G.s.inv.mushroom }
+      observer.disconnect()
+    })
+    observer.observe(bag, { childList: true })
+  })
   await page.keyboard.press('e')
   // Contact and deposit advance with rendered frames, including under SwiftShader.
   await waitFrames(page, () => (window.__game.G.s.inv.mushroom || 0) > 0, 360, 210_000)
   expect(await page.evaluate(() => window.__game.G.s.inv.mushroom)).toBe(1)
   expect(await page.evaluate((id) => window.__game.G.s.taken[id], id)).toBe(0) // taken today, back tomorrow
+  await expect.poll(() => page.evaluate(() => window.__pickupCue)).toEqual({ text: 'Mushroom +1', icon: true, count: 1 })
   w.check()
 })
 

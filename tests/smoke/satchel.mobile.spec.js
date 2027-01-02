@@ -65,7 +65,15 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
   // KT's sizes: four neighbours, five finds and three recipes across.
   expect(await across('.pp-folk button')).toBe(4)
   await dock('Guide').tap(); await expect(pocket.locator('.pp-finds')).toBeVisible(); expect(await across('.pp-finds .pk-item')).toBe(5)
-  await dock('Recipes').tap(); await button('Crafting').tap(); expect(await across('.pp-card')).toBe(3); expect((await measure()).small).toEqual([])
+  await dock('Recipes').tap()
+  await expect(pocket.getByRole('group', { name: 'Recipe filters' })).toHaveCount(0)
+  await expect(pocket.locator('.pp-card small').filter({ hasText: /^Packed$/ })).toHaveCount(0)
+  const ready = button('Ready here')
+  await ready.tap()
+  await expect(ready).toHaveAttribute('aria-pressed', 'true')
+  await ready.tap()
+  await expect(ready).toHaveAttribute('aria-pressed', 'false')
+  await button('Crafting').tap(); expect(await across('.pp-card')).toBe(3); expect((await measure()).small).toEqual([])
   await button('Flower wreath').tap(); await button('Workshop').tap()
   await expect(page.locator('.mk-title h2')).toHaveText('Flower wreath')
   // The line under the materials says what is missing or that it was made: it must show without scrolling.

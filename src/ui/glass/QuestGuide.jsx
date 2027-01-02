@@ -1,6 +1,6 @@
 // The quest guide: one small card with what to do next, who it is for, and a pointer that shows the way. It follows the
-// story or favour she last took up, or the one she tracks in the journal; the number turns to the next one. On a phone it
-// is one line that opens only when she taps it. What it says: quest.js and stories/guide.js.
+// story or favour she last took up, or the one she tracks in the journal; the number turns to the next one. It
+// is one line that opens only when she taps or clicks it. What it says: quest.js and stories/guide.js.
 import React, { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { planetRef, VIEW, subscribeView } from '../../common.jsx'
@@ -38,7 +38,7 @@ export function QuestGuide({ open, toggle }) {
   useEffect(() => subscribeView(setView), [])
   const all = quests(G.s, { steps: STEPS, ...names, touch: TOUCH, stories: G.storyGuide?.(names) }), track = G.s.errands?.track
   const at = Math.max(0, all.findIndex(x => x.id === track)), quest = all[at]
-  // Keep phone progress in the slip. Only a tap opens or closes its details.
+  // Keep progress in the slip. Only a tap opens or closes its details.
   const now = all.map(x => x.kind === 'story' || x.kind === 'errand' ? [x.id, x.id + x.progress + x.lines[0].text] : null).filter(Boolean)
   const fresh = seen.current && now.find(([id, mark]) => seen.current.get(id) !== mark)?.[0]
   useEffect(() => { seen.current = new Map(now)

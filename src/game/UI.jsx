@@ -217,7 +217,7 @@ function PhoneCorners() {
 const visit = k => setPanel(k === 'satchel' ? 'bag' : k)
 // The two rows share disclosure state only. Journal and Satchel own their goals.
 function Guidance({ showTracker }) {
-  const [expanded, show] = useState(TOUCH ? '' : 'quest')
+  const [expanded, show] = useState('')
   // Keep the ingredient through temporary panels, but never carry it to a different goal.
   const tracked = G.s.satchel.tracked
   const [selected, choose] = useState(null)

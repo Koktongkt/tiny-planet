@@ -1,6 +1,8 @@
-/* The quest guide (QuestGuide.jsx): a cream card under the clock. On a phone one line until she taps it. */
+/* The quest guide (QuestGuide.jsx): a cream card under the clock. Show the next step until opened. */
 .g-quest{position:absolute;left:16px;top:96px;width:max-content;max-width:316px;box-sizing:border-box;padding:12px 18px 13px 12px;border-radius:26px;font-family:Fredoka,sans-serif;color:var(--t1);
   background:var(--g-fill);box-shadow:var(--g-shadow);animation:g-in .3s ease-out}
+html:not(.tp-touch) .g-quest.slip{padding:4px 15px 4px 7px}
+html:not(.tp-touch) .slip .qg-title b{font-size:16px;font-weight:500}
 @keyframes g-in{from{opacity:0;transform:translateX(-8px)}}
 .g-quest button{border:0;margin:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
 .qg-main{display:flex;align-items:center;gap:13px;max-width:100%}
