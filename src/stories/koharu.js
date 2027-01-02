@@ -10,7 +10,7 @@ export default {
           { you: 'Maybe she’s busy', back: ['That’s what Mum said. She said it in her thinking voice.'] },
           { you: 'Not today', later: true, back: ['Okay. She’s not going anywhere. She’s not allowed.'] }],
         next: { say: ['curious: I’ve worked out what it is. She hasn’t got any HANDS. So how’s she going to hold the pencil?', 'You’ve got hands.'] } }] },
-    { title: 'The little door', steps: [
+    { title: 'The little door', thanks: ['koharu', 'clover', 3], steps: [
       { deed: 'desk', when: { period: ['evening', 'night'] }, todo: 'Write the queen’s answer at your desk.',
         asks: [
           { lead: 'Dear Koharu,', replies: [
@@ -24,14 +24,14 @@ export default {
         tell: 'Love from the Queen. It’s for the little door, when the bees are asleep.' },
       { deed: 'hive', when: { period: 'night' }, todo: 'Post it in the hive after dark.',
         tell: ['There’s already a letter in the little door.', 'It’s very neat, it’s sealed with beeswax, and it isn’t from a bee.'] }] },
-    { title: 'Two queens', steps: [
+    { title: 'Two queens', thanks: ['mitsuki', 'honey', 1], steps: [
       { with: 'mitsuki', todo: 'Ask Mitsuki about the other letter.',
         say: ['surprise: Ah. So you’ve met mine. I’ve started it nine times. I can’t get the voice right.', 'I keep trying to think what a queen would say. And it comes out like a woman with a lot of washing.'],
         replies: [
           { you: 'I wrote one too', back: ['laugh: Did you? Then there are two queens. In one hive that’s a war. …Or it’s a very well-loved child.'] },
           { you: 'What’s so hard about it?', back: ['“Are you lonely?” It’s quite a question, isn’t it? For before breakfast.'] }],
         next: {
-          say: ['It took me a week to see it. She isn’t asking the queen.', 'soft: It’s just the two of us out here, and forty thousand bees. She’d like to know if it’s enough.'],
+          say: ['It took me a week to see it. She isn’t asking the queen.', 'soft: It’s just the two of us out here, and nine thousand bees. She’d like to know if it’s enough.'],
           replies: [
             { you: 'Is it?', back: ['soft: It was very quiet, once. And then somebody small began making rules.'] },
             { you: 'What will you say?', back: ['soft: I’ll say that. Just that. I don’t think I need the voice.'] }] } }] },

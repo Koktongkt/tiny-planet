@@ -2,7 +2,7 @@
 export default {
   keep: { what: 'A bit of Suzu’s ribbon', end: 'The sea lends the wind. At the top of the Peak it turns round, and it goes home.', say: 'surprise: So it IS only borrowed. …Papa was right.' },
   chapters: [
-    { title: 'A fair test', steps: [
+    { title: 'A fair test', thanks: ['miller girl', 'fluff', 3], steps: [
       { with: 'miller girl', when: { hours: [5, 12.5] }, todo: 'Suzu is starting an experiment.',
         say: ['I tested the wind with a feather, and it wasn’t fair. A feather gives up halfway.', 'happy: Ribbons can’t give up! If you tie them somewhere high, all they can do is point. What colour?'],
         replies: [
@@ -16,14 +16,14 @@ export default {
         { deed: 'ribbon rice', todo: 'A ribbon at the top rice field' },
         { deed: 'ribbon tree', todo: 'A ribbon at the great tree' },
       ], todo: 'Tie the ribbons up high.' }] },
-    { title: 'All the same way', steps: [
+    { title: 'All the same way', thanks: ['miller girl', 'berries', 4], steps: [
       { with: 'miller girl', todo: 'Tell Suzu which way the ribbons point.',
         say: ['curious: What did they do? Which way did they point? Don’t round it!'],
         replies: [
           { you: 'They all pointed uphill', back: ['surprise: ALL of them? Even the pier? But the pier’s on the other side!'] },
           { you: 'All different ways', back: ['Were they all pointing away from the sea? Then that’s the SAME way! It’s a round planet!'] }],
         next: { say: ['So it’s all going to one place. What’s at the top?', 'I kept one ribbon back. A scientist always keeps one back.'] } }] },
-    { title: 'The top of everything', steps: [
+    { title: 'The top of everything', thanks: ['miller girl', 'feather', 1], steps: [
       { deed: 'ribbon peak', todo: 'Tie the last ribbon on Keepers’ Peak.',
         tell: ['It doesn’t point anywhere. It goes round and round, and then straight up.', 'Something is caught in the stones beside it: a feather, with a small, very neat number one on it.'] }] },
     { title: 'Things Papa got right', hearts: 2, steps: [

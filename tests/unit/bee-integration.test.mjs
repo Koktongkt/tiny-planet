@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {registerLocal,talkActor,TALK,NPCS} from '../../src/talk/state.js'
-import {PROFILES,buildLines} from '../../src/talk/profiles.js'
+import {PROFILES,passingLine} from '../../src/talk/profiles.js'
 import {people} from '../../src/systems/journalPages.js'
 import {give,meet} from '../../src/systems/friendship.js'
 import {dailyWalker} from '../../src/beefarm/daily.js'
@@ -23,9 +23,9 @@ test('bee residents register and leave without changing the permanent cast',()=>
 for(const [id,name,stage,gift] of [['mitsuki','Mitsuki','delivery','seedpack'],['koharu','Koharu','pip','acorn_cookie']]){
   test(name+' has activity dialogue, a journal entry and one gift per day',()=>{
     const friends={list:{}}
-    const lines=buildLines(id,{period:'day',weather:'clear',stage})
+    const lines=passingLine(id,{period:'day',stage})
     assert.equal(lines.name,name)
-    assert.ok(PROFILES[id].lines[stage].includes(lines.pages[0]))
+    assert.ok(PROFILES[id].lines[stage].some(l=>l.endsWith(lines.pages[0])))
     assert.ok(meet(friends,id,3))
     assert.equal(give(friends,id,gift,1,3).kind,'love')
     assert.equal(give(friends,id,gift,1,3),null)

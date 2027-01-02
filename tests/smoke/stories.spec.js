@@ -28,9 +28,13 @@ test('Tanabe begins his story, it waits a night, and she mends the gate', async 
   await expect(box).toContainText('To the one who fixed the gate', { timeout: 60_000 })
   for (let i = 0; i < 8 && !(await replies.count()); i++) await page.keyboard.press('e')
   await expect(replies.last()).toHaveText('Not today', { timeout: 60_000 })
+  // the quest card opens by itself for a few seconds, which a slow page can outrun: note what it says when it is drawn
+  await page.evaluate(() => { window.__cards = []; new MutationObserver(all => { for (const m of all) for (const el of m.addedNodes) if (el.matches?.('.qn')) window.__cards.push(el.innerText) }).observe(document.body, { childList: true, subtree: true }) })
   await page.keyboard.press('1')
   for (let i = 0; i < 16 && await box.isVisible(); i++) { await page.keyboard.press('e'); await page.waitForTimeout(300) }
   expect(await story(page)).toMatchObject({ ch: 1, step: 0, day: 2 })
+  await waitFrames(page, () => window.__cards.length === 1, 360)
+  expect(await page.evaluate(() => window.__cards[0])).toMatch(/New story[^]*The one who fixed the gate[^]*Tomorrow: Put a new peg in your garden gate\./)
   const guide = page.locator('.g-quest')
   const toggle = guide.locator('.qg-main')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -45,6 +49,10 @@ test('Tanabe begins his story, it waits a night, and she mends the gate', async 
   await page.keyboard.press('e')
   await waitFrames(page, () => window.__sb.G.s.stories['gate-letter'].ch === 2, 360)
   expect(await page.evaluate(() => window.__sb.G.s.inv.wood || 0)).toBe(0)
+  // a thank-you from his own hands, which the card shows as well
+  expect(await page.evaluate(() => window.__sb.G.s.inv.pine_tea)).toBe(1)
+  await waitFrames(page, () => window.__cards.length === 2, 360)
+  expect(await page.evaluate(() => window.__cards[1])).toMatch(/Part 2 of 4 done[^]*Pine Needle Tea[^]*from Tanabe/)
   w.check()
 })
 

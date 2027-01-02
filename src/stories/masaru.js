@@ -10,7 +10,7 @@ export default {
           { you: 'I could ask round', back: ['Would you? I’d go myself, but I’d only start tidying people’s houses.'] },
           { you: 'Maybe they like it here', back: ['They’re no trouble. But it isn’t a home. It’s a box.'] },
           { you: 'Not today', later: true, back: ['Of course. They’ve waited since the winter. They’ve been very good about it.'] }] }] },
-    { title: 'Trying hands', steps: [
+    { title: 'Trying hands', thanks: ['masaru', 'tea', 2], steps: [
       { any: [
         { with: 'fisherman', todo: 'A glove for Gonta?',
           say: ['Mine. Went in the sea, the day of the big mackerel. Kept the other one.', 'You don’t throw out a good glove for having bad luck. …What was it doing in a hedge?'] },
@@ -19,14 +19,14 @@ export default {
         { with: 'mitsuki', todo: 'A glove for Mitsuki?',
           say: ['Oh, there it is. I’ve been doing the hives with one hand in my pocket.', 'laugh: The bees think I’m being casual.'] },
       ], todo: 'Try the gloves on.' }] },
-    { title: 'A very careless person', steps: [
+    { title: 'A very careless person', thanks: ['masaru', 'acorn_cookie', 2], steps: [
       { with: 'masaru', when: shop, todo: 'Tell Masaru they have gone home.',
         say: ['happy: Three gone home. Excellent. That leaves the first one, from the winter.', 'chat: I’ve been rather stern about that person, in my head. To lose a good glove, and never come back for it!', 'curious: Grey wool. Neat stitching. Somebody careful. That’s what’s so odd.'],
         replies: [
           { act: 'Look at his hands', back: ['curious: …Why are you looking at my hands?'] },
           { you: 'Try it on', back: ['I? I’ve got gloves. That is, I’ve got one at home. The other one’s…'] }],
         next: { say: ['surprise: Oh.', 'laugh: Oh dear. I’ve been walking past myself since the winter.'] } }] },
-    { title: 'The right hand', steps: [
+    { title: 'The right hand', thanks: ['grandma', 'wool', 2], steps: [
       { with: 'masaru', when: shop, todo: 'Ask Masaru about the last glove.',
         say: ['And then there’s this one. It’s small, it’s old, and there’s salt in the seams.', 'I was only minding this shop, you know. For an afternoon. She’d gone to see about a boat.', 'soft: I think I know whose it is. I’d rather somebody else looked.'] },
       { with: 'grandma', todo: 'Show the last glove to Fuku.',

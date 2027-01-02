@@ -131,7 +131,7 @@ test('an unavailable recording stays quiet and releases the keepsake request',()
 test('only heard reactions influence the next page, with a fresh start for each conversation',()=>{
   const {T,who,plays,tick} = session()
   who.key='toddler'
-  T.lines={pages:['Hello','Wow!','Acorn!','Up! Up!','Big tree! Biiig!']}
+  T.lines={pages:['Hello','Wow!','Acorn!','Up! Up!','Oh! Biiig!']}
   tick(0)
   T.page=1;tick(.15) // suppressed
   T.page=2;tick(.7)

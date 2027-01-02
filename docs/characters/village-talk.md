@@ -4,6 +4,8 @@ How villagers hold a conversation: who starts what, when she answers, what they 
 asked for talk that doesn't feel like talking to a robot (2026-12-29): real conversations rather than one line each, a
 balance where she doesn't have to answer every time, and words that type themselves out without being slow.
 
+Being asked is a small surprise (KT, 2 January 2027): one answer in a sitting at most, often none, so she never gets used to it.
+
 | Part | File |
 |---|---|
 | Each villager's conversations | [`src/talk/chats/`](../../src/talk/chats): one file each, listed in `index.js`, fetched when she comes near |
@@ -12,7 +14,7 @@ balance where she doesn't have to answer every time, and words that type themsel
 | Where the box goes, and how she steps away and comes back | [`placement.js`](../../src/talk/placement.js), [`aside.js`](../../src/talk/aside.js) (pure) |
 | The round buttons, and the cards they open | `things()` in [`social.js`](../../src/systems/social.js), [`Things.jsx`](../../src/ui/social/Things.jsx), [`Together.jsx`](../../src/ui/social/Together.jsx) |
 | A chapter of a story, told in the same box | [Village stories](village-stories.md) |
-| Passing remarks, once they have talked twice in a day | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
+| Passing remarks, when there is nothing new to talk about | [`src/talk/profiles.js`](../../src/talk/profiles.js) |
 | The voice for each line | [`src/audio/conversation.js`](../../src/audio/conversation.js), [Living soundscape](../living-soundscape.md#conversation-voice-review) |
 | Checks | [`tests/unit/village-talk.test.mjs`](../../tests/unit/village-talk.test.mjs), [`tests/smoke/talk.spec.js`](../../tests/smoke/talk.spec.js), [`talk.mobile.spec.js`](../../tests/smoke/talk.mobile.spec.js), `dialogue-placement` and `talk-aside` unit tests |
 
@@ -21,16 +23,15 @@ balance where she doesn't have to answer every time, and words that type themsel
 { id: 'berry', say: ['curious: Quick question. Berries in the dough, or berries on top?'],
   replies: [
     { you: 'In the dough', back: ['happy: Purple bread! My gran would faint. I’m doing it.'] },
-    { act: 'Point at the tart', back: ['laugh: Greedy. I like you.'] }],
-  next: { say: ['Now you’ve got me thinking. What would you put in?'], replies: [ … ] } },
+    { act: 'Point at the tart', back: ['laugh: Greedy. I like you.'] }] },
 { id: 'berry-done', after: ['berry', 0], say: ['So. Purple bread turns out grey.', 'Delicious, and grey.'] },
 ```
 
 | Field | Meaning |
 |---|---|
 | `say` | What they say, a page for each string. `happy: ` in front picks the voice: `hello`, `chat`, `happy`, `laugh`, `curious`, `surprise`, `sad` or `soft`. Without one, the voice reads the line itself |
-| `replies` | Two or three. `you` is something she says, `act` is something she does (shown in italics). `back` is what they answer. A reply can have its own `replies` |
-| `next` | They carry on after any answer. Without `replies` they just keep talking |
+| `replies` | Two or three. `you` is something she says, `act` is something she does (shown in italics). `back` is what they answer. Leave `replies` out when they only tell her something: that is the usual kind |
+| `next` | They carry on after any answer, without asking again. Stories may ask again; everyday talk may not |
 | `stage`, `period`, `weather`, `recent` | Only when this is so. `stage` is what they are doing (`knead`, `sell`), and `recent` is what she just did (`gather`, `craft`, `fish`, `cat`, `dog`, `indoors`) |
 | `doing` | Only while they do this [small thing](village-moments.md) (`tray`, `knit`). It goes ahead of everything else, and chats with a `stage` wait until it is over |
 | `hearts` | Only for a friend this close |
@@ -39,10 +40,11 @@ balance where she doesn't have to answer every time, and words that type themsel
 | `after` | A callback, on a later day: the id it follows, or `[id, reply]` for one answer. It is said once each time that talk happened |
 
 ## Which one they start
-Something true now comes first, then something new, then whatever has rested longest. Nothing comes back within a week
-while something else fits. A callback goes ahead of the rest. A talk that asks is followed by one that doesn't, when
-there is a choice. The pick depends only on the villager, the day and what they remember, so walking away and coming back
-does not deal a new one. After two conversations in a day they have a passing remark about what they are doing.
+Something true now comes first, then something new, then whatever has rested longest. Nothing comes back within a week:
+a passing remark is better than the same talk again. A callback goes ahead of the rest. After a talk that asked her
+something, that villager asks nothing for two days, and even then only on about half of the days while something else is
+new. Over forty days that makes about one talk in four. The pick depends only on the villager, the day and what they remember, so walking away and coming back
+does not deal a new one. After two conversations in a day, or while their talks are still on their way, they have a passing remark about what they are doing.
 
 A chapter of a [story](village-stories.md) goes before all of this, while it is that villager's turn.
 
@@ -51,7 +53,8 @@ left before her answer is not remembered and may start again.
 
 ## Writing them
 - One small moment about one thing, in that person's way of seeing. Not information about themselves.
-- Keep the balance in each file: between a fifth and a half just talk, ask once, and go back and forth (tested).
+- Ask once at most, and ask nothing in at least 55% of a file (tested). If there is more to say after her answer, make it a talk of its own. Keep a question for when her answer is fun to give, or when a callback depends on it.
+- A passing remark is one line in the same voice, true at any time of its period or stop, with the same cues in front.
 - No wrong answers, no timers, and no note saying they will remember. Let the callback show it.
 - Only say what is true at that moment. If it needs rain or an oven, say so with `weather` or `stage`. A `stage` must be a stop in that villager's own days (a test checks it against the village record). Don't hand over an
   item, promise an event or move anybody: talk changes nobody's day.

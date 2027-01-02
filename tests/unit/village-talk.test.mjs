@@ -82,10 +82,21 @@ test('they carry on after her answer, and some talks never ask', () => {
   assert.deepEqual([asks({ say: 'x' }), asks(long)], [0, 3])
 })
 
-test('a talk that asks is followed by one that does not', () => {
-  const chats = [{ id: 'a', replies: [] }, { id: 'b', replies: [] }, { id: 'c' }, { id: 'd' }], seen = {}
-  let last = null
-  for (let day = 0; day < 4; day++) { const chat = pickChat('x', chats, { ...now, day }, seen); seen[chat.id] = [day, 0]; if (day === 1) assert.notEqual(asks(chat), asks(last)); last = chat }
+// KT: being asked should stay a small surprise, so she never gets used to it
+test('most talks only want listening to, and nobody asks her two days running', () => {
+  for (const [key, chats] of all) {
+    const seen = {}, asked = []
+    let talks = 0
+    for (let day = 0; day < 40; day++) for (let n = 0; n < PER_DAY; n++) {
+      const chat = pickChat(key, chats, { ...now, stage: 'none', hearts: 5, period: n ? 'evening' : 'day', day }, seen)
+      if (!chat) continue
+      seen[chat.id] = [day, 0]; talks++
+      if (asks(chat)) asked.push(day)
+    }
+    assert.ok(asked.length / talks <= 1 / 3, `${key} asks in ${asked.length} of ${talks}`)
+    assert.ok(asked.length >= 3, `${key} does ask now and then: ${asked.length}`)
+    assert.ok(asked.slice(0, 3).every((d, i) => !i || d - asked[i - 1] > 2), `${key} asks on ${asked}`)
+  }
 })
 
 test('a quiet cue is an ordinary take, said softly', () => {
@@ -128,6 +139,7 @@ test('talk about their work belongs to a stop that they really make', () => {
   for (const [key, chats] of all) {
     const days = own[key] || JSON.stringify(records.find(r => r.villager === key))
     for (const c of chats) for (const s of list(c.stage || [])) assert.match(days, new RegExp(`\\b${s}\\b`), `${key}: ${c.id} waits for ${s}`)
+    for (const s of Object.keys(PROFILES[key].lines)) if (!['any', 'morning', 'evening', 'night', 'walk'].includes(s)) assert.match(days, new RegExp(`\\b${s}\\b`), `${key} has a remark for ${s}`)
   }
 })
 
@@ -157,7 +169,8 @@ for (const [key, chats] of all) test(`${PROFILES[key].name}: every chat is whole
   // enough that fit any time, so a player who always comes at the same hour still hears something new
   assert.ok(chats.filter(c => !c.after && !c.hearts && !c.stage && !c.doing && !c.weather && !c.recent).length >= 4)
   assert.ok(chats.length >= 12)
-  // a balance: some talks only want listening to, some ask once, some go back and forth
-  const share = n => chats.filter(c => Math.min(asks(c), 2) === n).length / chats.length
-  for (const n of [0, 1, 2]) assert.ok(share(n) >= .2 && share(n) <= .5, `${n}: ${share(n)}`)
+  // one answer in a sitting at most, and more often than not there is nothing to answer
+  for (const c of chats) assert.ok(asks(c) <= 1, `${c.id} asks ${asks(c)} times`)
+  const quiet = chats.filter(c => !asks(c)).length / chats.length
+  assert.ok(quiet >= .55, `${Math.round(quiet * 100)}% only want listening to`)
 })

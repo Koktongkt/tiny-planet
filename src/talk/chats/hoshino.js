@@ -3,14 +3,10 @@ export default [
   { id: 'guess-shard', say: ['curious: Now then. This piece. What would you say it was? No wrong answers. Well, one.'], replies: [
     { you: 'A cup', back: ['happy: A cup! With a lip worn just here. Somebody always drank from the same side.'] },
     { you: 'A plate', back: ['laugh: That’s the one. That’s the wrong answer. Never mind, I thought so for a month.'] },
-    { you: 'A very small roof', back: ['surprise: …Good heavens. Wait. No. But good heavens.'] }],
-    next: { say: ['It’s the thumb marks that get me. Look, there. A person was in a hurry. It was very nearly lunchtime.'], replies: [ { you: 'You can tell that?', back: ['The next pot is much neater, and has a grain of rice baked into the base.'] }, { act: 'Put a thumb in the mark', back: ['soft: Hello, says somebody. That’s how I always hear it.'] }] } },
-  { id: 'cup-side', after: ['guess-shard', 0], say: ['I’ve been drinking my tea from the left side since we spoke. Like whoever it was.'], replies: [
-    { you: 'How is it?', back: ['laugh: I pour it down my chin. They were left-handed! You’ve helped me prove it.'] },
-    { you: 'That’s rather sweet', back: ['soft: One gets fond of people, even eight hundred years late.'] }] },
-  { id: 'small-roof', after: ['guess-shard', 2], say: ['surprise: Your small roof! I couldn’t sleep. There are such things. For spirit houses!'], replies: [
-    { you: 'So I was right?', back: ['Almost certainly not. But it’s the best wrong idea I’ve had this year.'] },
-    { you: 'You should sleep', back: ['laugh: That’s what the moss said. Politely.'] }] },
+    { you: 'A very small roof', back: ['surprise: …Good heavens. Wait. No. But good heavens.'] }] },
+  { id: 'thumb-marks', say: ['It’s the thumb marks that get me, on the old pots. Somebody was in a hurry. It was very nearly lunchtime.', 'The next pot is much neater, and has a grain of rice baked into the base.', 'soft: Hello, says somebody. That’s how I always hear it.'] },
+  { id: 'cup-side', after: ['guess-shard', 0], say: ['I’ve been drinking my tea from the left side since we spoke. Like whoever it was.', 'laugh: I pour it down my chin. They were left-handed! You’ve helped me prove it.'] },
+  { id: 'small-roof', after: ['guess-shard', 2], say: ['surprise: Your small roof! I couldn’t sleep. There are such things. For spirit houses!', 'laugh: It almost certainly isn’t one. But it’s the best wrong idea I’ve had this year.'] },
   { id: 'glasses', say: ['curious: You haven’t seen my spectacles?'], replies: [
     { you: 'They’re on your face', back: ['surprise: So they are! What a clear view of them you must have.'] },
     { you: 'Where did you last see them?', back: ['Through them, I believe. …Oh.'] },
@@ -19,20 +15,16 @@ export default [
   { id: 'library', say: ['I’m nearly certain those stones were a library. The floor is worn where you’d reach for the good books.'], replies: [
     { you: 'What did they read?', back: ['One wall has nothing but recipes. I find that very encouraging.'] },
     { you: 'Are any books left?', back: ['sad: Only the shelves. But someone carved “shh” by the door. In four languages.'] },
-    { act: 'Picture it', back: ['soft: Yes. Like that. That’s the whole of my profession, really.'] }],
-    next: { say: ['curious: If you left one book behind, for somebody to find in eight hundred years, what would it be?'], replies: [ { you: 'A cookery book', back: ['happy: Then they’ll know we were happy. Daikichi’s, I hope. With the stains in.'] }, { you: 'A book about bugs', back: ['Sota is already writing it. I’ve been asked to provide the long words.'] }, { you: 'My diary', back: ['surprise: Good heavens, how brave! I’d have to leave out the business with the wheelbarrow.'] }] } },
-  { id: 'late-book', after: ['library', 1], say: ['laugh: I’ve found a list of overdue books. Carved in stone. They meant it.'], replies: [
-    { you: 'Who was the worst?', back: ['One “Ommo”. Eleven scrolls. I feel I’d have liked Ommo.'] },
-    { you: 'Do they owe a fine?', back: ['By my sums, one goat and most of a mountain.'] }] },
+    { act: 'Picture it', back: ['soft: Yes. Like that. That’s the whole of my profession, really.'] }] },
+  { id: 'left-book', say: ['If I left one book behind, for somebody to find in eight hundred years, I’d leave Daikichi’s recipes. With the stains in.', 'happy: Then they’d know that we were happy.', 'Sota’s writing one about bugs. I’ve been asked to provide the long words.'] },
+  { id: 'late-book', after: ['library', 1], say: ['laugh: I’ve found a list of overdue books. Carved in stone. They meant it.', 'One “Ommo” had eleven scrolls out. I feel I’d have liked Ommo.'] },
   { id: 'moss', say: ['I’ve been introducing myself to the moss. It seemed rude not to, after so long.', 'Nothing back yet. But it took nine years to cross that step. I won’t rush it.', 'There’s a snail that visits it, on Thursdays. I’ve moved my lunch, so as not to be in the way.'] },
   { id: 'notebook', until: 'duck', say: ['My notes say, “Important! Do not forget!” And then a drawing of a duck.'], replies: [
     { you: 'What was the duck?', back: ['I wish I knew. It’s got a very knowing expression.'] },
     { you: 'It’s a good duck', back: ['happy: It is, isn’t it? I may publish it on its own.'] },
-    { act: 'Study the duck', back: ['soft: Hm. Left foot forward. Yes. Significant.'] }],
-    next: { say: ['On the next page I’ve written, “Ask about the ladder.” Ask whom? What ladder?'], replies: [ { you: 'Ask Masaru', back: ['happy: He sells ladders! That’s either the answer, or a splendid coincidence.'] }, { you: 'Maybe the duck knows', back: ['laugh: I’ve been treating them as separate matters. That was my mistake.'] }] } },
-  { id: 'duck', until: 'duck', after: 'notebook', say: ['surprise: The duck! I remember! It’s a weathervane. It’s on the harbour side. It points at the ruins!'], replies: [
-    { you: 'What does that mean?', back: ['happy: I’ve no idea! Isn’t it marvellous?'] },
-    { you: 'Or that’s the wind', back: ['…Yes. Yes, I suppose it might be the wind. Say nothing to the museum.'] }] },
+    { act: 'Study the duck', back: ['soft: Hm. Left foot forward. Yes. Significant.'] }] },
+  { id: 'ladder', until: ['duck', 3], say: ['curious: There’s a page in my notes that only says, “Ask about the ladder.” Ask whom? What ladder?', 'I’ve underlined it twice. I was evidently very sure.'] },
+  { id: 'duck', until: 'duck', after: 'notebook', say: ['surprise: The duck! I remember! It’s a weathervane. It’s on the harbour side. It points at the ruins!', 'happy: I’ve no idea what it means! Isn’t it marvellous?'] },
   { id: 'found', recent: 'gather', say: ['curious: You’ve been picking things up. I can always tell. It’s the knees.'], replies: [
     { you: 'I find lots of things', back: ['happy: Then look twice at the dull ones. The dull ones are usually older.'] },
     { you: 'It’s only for supper', back: ['laugh: That’s what they said eight hundred years ago. And I’m still digging up the spoons.'] }] },
@@ -47,8 +39,8 @@ export default [
   { id: 'why', hearts: 2, say: ['People ask why I bother with broken pots. I never have a good answer ready.'], replies: [
     { you: 'What’s the real answer?', back: ['soft: Somebody’s thumbprint is in the clay. I put mine there. It fits. That’s all.'] },
     { you: 'Because you love them', back: ['surprise: …Four years of university, and nobody put it that simply.'] },
-    { you: 'Someone has to', back: ['happy: Ha! Yes. And I’ve got the coat for it.'] }],
-    next: { say: ['When I was small I broke my grandmother’s blue bowl. I hid the bits in the garden, and I’ve been digging things up ever since.'], replies: [ { you: 'Did you ever find it?', back: ['soft: All but one piece. I’m not in any hurry about the last one.'] }, { you: 'Was she angry?', back: ['She said, “Now it’s a puzzle.” I think that was the whole of my education.'] }] } },
+    { you: 'Someone has to', back: ['happy: Ha! Yes. And I’ve got the coat for it.'] }] },
+  { id: 'blue-bowl', hearts: 2, say: ['When I was small I broke my grandmother’s blue bowl. I hid the bits in the garden, and I’ve been digging things up ever since.', 'She said, “Now it’s a puzzle.” I think that was the whole of my education.', 'soft: There’s one piece I never found. I’m in no hurry about it.'] },
   { id: 'remember', hearts: 3, say: ['soft: I wrote you into the field notes. Page forty. “Assisted by a friend.”'], replies: [
     { you: 'I’m honoured', back: ['happy: Somebody will find that in eight hundred years and wonder who you were. I hope they’re puzzled.'] },
     { you: 'Is there a duck?', back: ['laugh: Naturally there’s a duck. It’s holding your hand.'] }] },
@@ -63,9 +55,7 @@ export default [
     { you: 'A scratch', back: ['laugh: Spoken like a real scholar. I’ll put you down as “sceptical”.'] },
     { you: 'An ant', back: ['surprise: …So it is. I’ve been drawing him for ten minutes. I did wonder why it kept moving.'] }] },
   { id: 'chase', doing: 'chase', say: ['surprise: My notes! They’ve gone out without me!'], replies: [
-    { you: 'Did you get them all?', back: ['Three out of three. Page two came back by itself. It’s always been the loyal one.'], replies: [
-      { you: 'Number them next time', back: ['I did number them! All of them are number one. I was so pleased with each.'] },
-      { you: 'What do they say?', back: ['laugh: This one says, “Buy a paperweight.”'] }] },
+    { you: 'Did you get them all?', back: ['Three out of three. Page two came back by itself. It’s always been the loyal one.', 'laugh: Page one says, “Buy a paperweight.”'] },
     { you: 'The wind reads fast', back: ['happy: And gives nothing away! The perfect colleague.'] }] },
   // since the card was written (stories/hoshino.js)
   { id: 'page-41', since: ['duck', 4], say: ['soft: I’ve put you in the field notes again. Page forty-one. It’s a duck, I’m afraid. But it has your way of standing.'], replies: [

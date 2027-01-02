@@ -10,9 +10,9 @@ export default {
           { you: 'I could fix it', back: ['You could. But then it’d be your letter. Is that allowed? I’d have to look it up.'] },
           { you: 'Not today', later: true, back: ['No hurry. It’s been in the bag for weeks. It’s quite settled.'] }],
         next: { say: ['A new peg would do it. One bit of wood. I’m only thinking aloud.'] } }] },
-    { title: 'The squeak', steps: [
+    { title: 'The squeak', thanks: ['postman', 'pine_tea', 1], steps: [
       { deed: 'gate', needs: { wood: 1 }, todo: 'Put a new peg in your garden gate.', from: 'forest', tell: 'The gate shuts without a sound.' }] },
-    { title: 'Too early', steps: [
+    { title: 'Too early', thanks: ['postman', 'birch_paper', 2], steps: [
       { deed: 'letter', todo: 'Read the letter in your letterbox.',
         letter: ['To the one who fixed the gate.', 'It had squeaked for so long that nobody heard it any more. You heard it.', 'That’s all I wanted to say. Thank you.'],
         tell: 'There’s no name. The writing presses hard at the start, and then it relaxes.' },

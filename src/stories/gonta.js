@@ -11,7 +11,7 @@ export default {
           { you: 'What about Biscuit?', back: ['Goes soft in water. …Put it on the list.'] },
           { you: 'Not today', later: true, back: ['Suits me. She’s waited thirty years.'] }],
         next: { say: ['Ask round. I’d do it, but it’d use up my week.'] } }] },
-    { title: 'Suggestions', steps: [
+    { title: 'Suggestions', thanks: ['fisherman', 'mackerel', 2], steps: [
       { any: [
         { with: 'dock boy', todo: 'Ask Kenta for a name.', say: ['happy: THUNDER! No! SEA MONSTER! No! …Is he hungry? People are nicer when it’s food.', 'happy: THUNDERBISCUIT!'] },
         { with: 'nagi', todo: 'Ask Nagi for a name.', say: ['Something short. He’ll be shouting it in a wind, and he’s only got eleven words to last him the day.'] },
@@ -21,7 +21,7 @@ export default {
         replies: [
           { you: 'What you want to get back to', back: ['Hm. …She’s sharp, that one. Pass me that rope. No reason.'] },
           { you: 'You’d better ask her', back: ['That bad, is it? …That good. Hm.'] }] }] },
-    { title: 'Thirty years of paint', steps: [
+    { title: 'Thirty years of paint', thanks: ['fisherman', 'flounder', 1], steps: [
       { with: 'fisherman', by: 'bow', when: { period: ['morning', 'day'] }, needs: { wax: 1 }, from: 'beefarm', todo: 'Bring beeswax for the boat’s new paint.',
         say: ['*You rub down the bow together. Under the red there’s green.', '*Under the green there’s blue, and under that there’s white.', '*Then there’s a bit of a curve, and it isn’t wood. It’s a letter. It’s an O.', 'That’ll do. She’s smooth enough.'],
         replies: [

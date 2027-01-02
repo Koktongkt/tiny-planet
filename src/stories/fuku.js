@@ -10,7 +10,7 @@ export default {
           { act: 'Put your arms out', back: ['Good. Not so stiff. You’re a person, not a washing line.'] },
           { you: 'Not today', later: true, back: ['Then I’ll guess. I’m a very good guesser.'] }],
         next: { say: ['Hm. It wants to go on, and I’ve no wool left. Three good handfuls would do it.', 'Brush the sheep up in the meadow. Don’t chase them. They’re in no hurry, so you can’t be either.'] } }] },
-    { title: 'What colour are you?', steps: [
+    { title: 'What colour are you?', thanks: ['grandma', 'tea', 2], steps: [
       { with: 'grandma', needs: { wool: 3 }, todo: 'Brush the sheep, and bring Fuku the wool.', from: 'meadow',
         say: ['happy: Still warm. Lovely. But it can’t all be sheep-coloured.', 'Go and ask people for me. Not what colour they like. What colour they ARE.'],
         replies: [
@@ -22,7 +22,7 @@ export default {
           replies: [{ you: 'Which stripes?', back: ['laugh: ALL the stripes.'] }] },
         { with: 'basket girl', todo: 'Ask Hana what colour she is', say: ['happy: I’m pink! And Grandma Fuku’s pink too. I asked her face.'] },
       ], todo: 'Ask them what colour they are.' }] },
-    { title: 'All the stripes', steps: [
+    { title: 'All the stripes', thanks: ['grandma', 'yarn', 1], steps: [
       { with: 'grandma', needs: { berries: 2, acorn: 2 }, oneOf: ['sunpetal', 'lavender', 'moonleaf'],
         todo: 'Bring Fuku colours for the wool.', hint: 'Pick them on your walks',
         say: ['Stripes. Well, that settles it. I should have asked him in the spring.', 'Berries for the pink, and acorns for the brown. And one more, for the edge. You pick it.'],

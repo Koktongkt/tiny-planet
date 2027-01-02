@@ -49,7 +49,7 @@ export function JournalList(ctx) {
       : <><div className="pp-folk">{rows.map((p, i) => { const met = p.metDay != null
         return <button key={p.id} data-id={p.id} style={turn(i, 4)} aria-label={met ? p.name + ', ' + half(p.hearts) + ' of 5 hearts' : 'Not met'} aria-current={roomy && here.id === p.id || undefined} onClick={() => pick({ sec: 'journal', page: 'neighbour', id: p.id })}>
           <Face id={p.id} unmet={!met}/><b>{met ? firstName(p.id) : 'Not met'}</b>{met && <small><Mark k="heart"/>{half(p.hearts)}</small>}</button> })}</div>
-        <p className="pp-note">{roomy && folk.met + ' of ' + folk.total + ' met. '}{familyLine(s.friends)}</p></>}
+        <p className="pp-note">{roomy && folk.met + ' of ' + folk.total + ' met. '}{familyLine(s.friends, folk.total)}</p></>}
     </div>
   </>
 }

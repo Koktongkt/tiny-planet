@@ -11,7 +11,7 @@ export default {
           { act: 'Put your ear to the pot', back: ['curious: Anything? No. It goes quiet when you ask it. My mother would have had it talking.'] },
           { you: 'Not today', later: true, back: ['It’s waited fourteen years. It can wait till you’ve had your lunch.'] }],
         next: { say: ['happy: I’m too close to it, that’s my trouble. Bring me something. Anything. Whatever YOU would put in.'] } }] },
-    { title: 'Whatever you would put in', steps: [
+    { title: 'Whatever you would put in', thanks: ['cook', 'soup', 1], steps: [
       { with: 'cook', oneOf: ['herbs', 'ginger', 'berries'], todo: 'Bring Daikichi something for the pot.', hint: 'Berries and herbs grow all over',
         say: ['curious: What have you got? No, don’t say it. Hand it over. The spoon will tell me.'],
         replies: [
@@ -22,7 +22,7 @@ export default {
           replies: [
             { you: 'When, exactly?', back: ['When? …I’ve never looked. I’m always holding a spoon. Ask Kiko. She misses nothing.'] },
             { you: 'I’ll find out', back: ['happy: Would you? Ask Kiko. She’s been watching me go wrong since we were seven.'] }] } }] },
-    { title: 'When the horn goes', steps: [
+    { title: 'When the horn goes', thanks: ['fisherman', 'sardine', 2], steps: [
       { with: 'baker', when: bakery, todo: 'Ask Kiko when the feeling goes.',
         say: ['curious: Every day at the same time? Oh, that. That’s when the boat comes in. The horn goes, and he stops stirring.', 'surprise: He just stands there with the spoon up. Every day. I thought he knew!',
           'laugh: He was going to be a sailor. He was sick in a boat that was tied up. I laughed for a week.', 'soft: I wish it had only been a day.'] },

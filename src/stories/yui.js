@@ -15,7 +15,7 @@ export default {
             { you: 'Yellow', set: { petal: 'yellow' }, back: ['happy: You can see yellow from ever so far.'] },
             { you: 'White', set: { petal: 'white' }, back: ['White’s good. It looks like it’s listening.'] },
             { you: 'Violet', set: { petal: 'violet' }, back: ['happy: Violet! Nobody’s ever put in a violet one.'] }] } }] },
-    { title: 'The boring bits', steps: [
+    { title: 'The boring bits', thanks: ['yui', 'sakura', 3], steps: [
       { deed: 'petal', when: { period: 'evening' }, todo: 'Follow your petal from the top gate.',
         walk: ['It goes round twice at the top gate, as if it’s reading the sign.', 'It’s stuck behind a snail. You wait.', 'It’s going sideways. It doesn’t seem to mind.', 'Under the last gate, and into the stream, and down towards the lake.'],
         tell: 'The light goes, and so does the petal.' },
@@ -24,7 +24,7 @@ export default {
         replies: [
           { you: 'It waited for a snail', back: ['Was the snail cross?', 'soft: …No. I don’t think it knew. That was nice of the petal.'] },
           { you: 'I lost it in the dark', back: ['soft: That’s all right. You got further than anybody.'] }] }] },
-    { title: 'Hello again', steps: [
+    { title: 'Hello again', thanks: ['yui', 'bamboo_shoot', 3], steps: [
       { with: 'yui', by: 'hello', when: { period: ['morning', 'day'] }, todo: 'Yui wants you at the top gate.',
         say: ['surprise: Look. Don’t touch it. LOOK.', '*It’s your petal. It’s the same colour, and it has the same nick in one side.', 'You put it in here. And you saw it go out down there. And it’s come in here.'],
         replies: [

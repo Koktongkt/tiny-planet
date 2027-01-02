@@ -1,0 +1,27 @@
+/* The quest card when it opens by itself (QuestNews.jsx). It stands where the folded card stands. */
+.tp-ui .qn{position:absolute;left:16px;top:96px;width:300px;max-width:calc(100vw - 90px);box-sizing:border-box;border-radius:26px;overflow:hidden;color:var(--t1);background:var(--g-fill);box-shadow:var(--g-shadow);transform-origin:0 0;animation:qn-in .42s cubic-bezier(.3,1.35,.5,1) both}
+.tp-ui .qn button{display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;width:100%;margin:0;padding:0 0 13px;border:0;background:none;color:inherit;
+  font:500 16px/1.2 Fredoka,sans-serif;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tp-ui .qn.still{animation:none}
+@keyframes qn-in{from{opacity:0;transform:scale(.9,.55)}}
+.qn-band{grid-column:1/-1;padding:7px 18px 6px;background:var(--g-on);font-size:15px;font-weight:600}
+.qn-face{width:54px;height:54px;margin:11px 0 2px 13px}
+.qn-face .pp-face{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background-color:#ffefc4}
+.qn-what{display:flex;flex-direction:column;gap:4px;padding:10px 16px 0 0;min-width:0}
+.qn-what b{font-size:19px;line-height:1.1;font-weight:600}
+.qn-what>span{font-size:15px;line-height:1.25;color:var(--t2)}
+.qn-what i{display:flex;align-items:center;gap:3px;height:22px}
+.qn-what i svg{width:19px;height:19px;fill:#eadcc4}.qn-what i circle{fill:#fff6e2}
+.qn-what i .on{fill:#f2938a}.qn-what i .on circle{fill:#ffe08a}
+.qn-what i .now{width:25px;height:25px;margin:0 -1px;animation:qn-bloom .6s .35s cubic-bezier(.3,1.6,.5,1) both}
+.still .qn-what i .now{animation:none}
+@keyframes qn-bloom{from{transform:scale(.2) rotate(-70deg)}}
+.qn-gift{grid-column:1/-1;display:flex;align-items:center;gap:11px;margin:8px 13px 0;padding:6px 14px 6px 9px;border-radius:17px;background:#f8ecd6}
+.qn-gift>span:not([class]){flex:1;min-width:0}
+.qn-gift small{display:block;font-size:14px;font-weight:500;color:var(--t2)}
+.qn-gift>b{font-size:17px;font-weight:600}
+html.tp-touch .tp-ui .qn{left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 64px);width:min(280px,calc(100vw - 90px));}html.tp-touch .tp-ui .qn button{font-size:15px}
+html.tp-touch .qn-face{width:46px;height:46px}html.tp-touch .qn-what b{font-size:17px}
+/* above the bookmark's row it is part of the same sheet */
+.g-guidance:has(.g-bookmark) .qn{position:static;max-width:100%;border-radius:22px 22px 0 0;box-shadow:none}
+.qn ~ .g-bookmark::before{content:'';display:block;margin:0 14px;height:1px;background:#e9ddc9}

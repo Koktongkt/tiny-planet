@@ -11,7 +11,7 @@ export default {
           { you: 'I’ll ask round', back: ['happy: Do. Ask people who’d know about bears. I’d go myself, but I’m in the story.'] },
           { you: 'Maybe she ate it', back: ['laugh: Of course she ate it. But I’d like to hear it from the bear. Ask round, would you?'] },
           { you: 'Not today', later: true, back: ['Quite right. The bear’s been sitting down for fifty years. He’s very good at it.'] }] }] },
-    { title: 'Three endings', steps: [
+    { title: 'Three endings', thanks: ['grandpa', 'camphor', 2], steps: [
       { any: [
         { with: 'toddler', todo: 'Ask Momo', say: ['The bear didn’t eat it. He’s SAVING it.'], replies: [{ you: 'What for?', back: ['soft: For after.'] }, { you: 'Is he hungry?', back: ['No. He’s a bear. He had fish.'] }] },
         { with: 'scholar', todo: 'Ask Professor Hoshino',
@@ -19,7 +19,7 @@ export default {
         { with: 'yukata lady', todo: 'Ask Shizuka',
           say: ['He painted that bear on my winter fan. Do look. One paw’s up, like this, and there’s nothing in it.', 'soft: I thought he’d forgotten to finish. Now I think he was asking.'] },
       ], todo: 'Ask where the other half went.' }] },
-    { title: 'The other side of the tree', steps: [
+    { title: 'The other side of the tree', thanks: ['grandpa', 'wood', 3], steps: [
       { with: 'grandpa', when: { stage: 'contemplate', place: 'by the great camphor', on: 'quiet' }, todo: 'Find Ishi by the great camphor.',
         say: ['soft: I come up here and I ask the tree. It’s never once interrupted me.', 'I stood here, and I broke the sandwich in two. And the bear sat down round the other side, like a gentleman.',
           'I’ve never gone round to look. Fifty years, and it’s only the width of a tree. Would you?'] },
@@ -31,7 +31,7 @@ export default {
           { you: 'Fuku made this?', back: ['soft: She did. And then she looked me in the eye, for fifty years, and said, “What sandwich?”'] },
           { act: 'Put it in his hands', back: ['soft: It’s heavier than it looks. …No, it isn’t. That’s me.'] }],
         next: { say: ['You’d better take it to her. If I do it, I’ll make a speech.'] } }] },
-    { title: 'What sandwich?', steps: [
+    { title: 'What sandwich?', thanks: ['grandma', 'acorn_cookie', 2], steps: [
       { with: 'grandma', todo: 'Show Fuku the wooden half.',
         say: ['surprise: What sand… oh. You’ve been in among the roots.', 'I ate the real one, dear. It was cheese. I’d only run after him because he’d dropped his hat.', 'laugh: And he turned round, and he BOWED to me. And he gave me half his supper. Well. What was I to say?'],
         replies: [

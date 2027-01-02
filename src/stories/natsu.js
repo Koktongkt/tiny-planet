@@ -10,14 +10,14 @@ export default {
           { you: 'I’ll walk it with you', back: ['You can’t be here EVERY night. …Can you? No. I worked it out. You can’t.'] },
           { you: 'Not today', later: true, back: ['That’s all right. It’ll be dark again tomorrow. It’s very reliable.'] }],
         next: { say: ['Only it can’t be a proper lamp. If it’s too bright, everything outside it gets darker. I’ve checked.', 'curious: You know the moss at the ruins? The sort that glows. That might be about right.'] } }] },
-    { title: 'A bit of day', steps: [
+    { title: 'A bit of day', thanks: ['big sister', 'acorn', 4], steps: [
       { with: 'big sister', needs: { glowmoss: 3 }, todo: 'Bring Natsu three glowing moss.', hint: 'At the ruins, after dark', from: 'ruins',
         say: ['surprise: Oh! It isn’t bright at all. It’s just… not dark. That’s EXACTLY right.', 'I’ve got a jar. It had plums in. Momo says it still does.'],
         replies: [
           { act: 'Put the moss in the jar', back: ['soft: Look at it. It looks like it’s thinking.'] },
           { you: 'What will you call it?', back: ['A bit of day. That’s its name and it’s also what it is. Like Momo’s rock called Rock.'] }],
         next: { say: ['Now somebody’s got to walk it, to see if it works. I’d go, but I’ve got to mind Momo.', '…I’m not scared. I’ve only just got him to sit down.'] } }] },
-    { title: 'And then?', steps: [
+    { title: 'And then?', thanks: ['old lady', 'lavender', 2], steps: [
       { deed: 'jar', when: { period: 'night', home: ['big sister', 'old lady'] }, todo: 'Carry the jar from Natsu’s to Ume’s.',
         walk: ['happy: THERE WAS A MOLE! AND IT WAS DARK! AND THE MOLE HAD A BIT OF DAY!', 'And it wasn’t heavy! It was a bit warm! And all the roots stopped humming, to look!',
           'And it didn’t know where it was going, but it could see its own feet! So it did the next bit!', 'curious: And then?', 'surprise: And then there was a door! And somebody was in!'] },

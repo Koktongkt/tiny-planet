@@ -11,7 +11,7 @@ export default {
           { you: 'I’ll ask round', back: ['happy: Would you? When I ask people things, they think somebody’s child has broken something.'] },
           { you: 'You could keep it', back: ['I nearly did. But it looks at me. It looks like somebody who’s sure we’ve met.'] },
           { you: 'Not today', later: true, back: ['Of course not. It can stay in with the sock.'] }] }] },
-    { title: 'Sisters', steps: [
+    { title: 'Sisters', thanks: ['mother', 'jam', 1], steps: [
       { any: [
         { with: 'masaru', todo: 'Show the button to Masaru.', say: ['Not one of ours. We don’t stock stars. I’d remember. There’d be a drawer.'] },
         { with: 'koharu', todo: 'Show the button to Koharu.', say: ['surprise: That’s the same as MINE! Mine’s the brave one! It lived in the MUD!', 'They’re SISTERS. You’ve got to take her. She’s got to go. …Tell her she can write to me.'] },
@@ -20,7 +20,7 @@ export default {
           replies: [
             { you: 'Who was it?', back: ['laugh: I shan’t say. Ask her what she was doing with her feet.'] },
             { act: 'Look at the star again', back: ['soft: I’ve a scrap of that blue in the bottom of my basket still. It never stays flat either.'] }] }], todo: 'Ask about the button.' }] },
-    { title: 'Like being a lantern', steps: [
+    { title: 'Like being a lantern', thanks: ['mother', 'linen', 1], steps: [
       { with: 'mother', todo: 'Take both buttons to Aiko.',
         say: ['surprise: Fuku’s knot? But that would be… blue. With stars. Oh, no. Oh, don’t.', 'surprise: That’s MINE. That’s my dancing dress. I had it on every festival, until there was Sota.', 'I washed it to put away, and I hung it on the line, and the wind had it. I thought, well. That’s that, then.', 'laugh: That was nine years ago! What’s it doing in my POCKET?'],
         replies: [

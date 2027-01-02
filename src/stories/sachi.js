@@ -9,13 +9,13 @@ export default {
           { you: 'I’ll listen out for it', back: ['Don’t ASK them to sing. They’ll only go pink. You’ve got to catch them when they think nobody’s there.'] },
           { you: 'Sing me what you’ve got', back: ['happy: In goes the ginger… and then there’s soup, and then there’s a hole, and then everybody’s full!'] },
           { you: 'Not today', later: true, back: ['It’s all right. It’ll only go further. It likes a walk.'] }] }] },
-    { title: 'When nobody’s there', steps: [
+    { title: 'When nobody’s there', thanks: ['farm wife', 'ginger', 2], steps: [
       { any: [
         { with: 'cook', by: 'hum cook', todo: 'Listen quietly near Daikichi.', say: ['happy: In goes the ginger, and in goes the rice…'] },
         { with: 'baker', by: 'hum baker', todo: 'Listen quietly near Kiko.', say: ['happy: Stir it up once, and then stir it up twice…'] },
         { with: 'genji', by: 'hum genji', todo: 'Listen quietly near Genji.', say: ['laugh: Lift up the lid when it’s ready to TALK!'] },
         { with: 'mio', by: 'hum mio', todo: 'Listen quietly near Mio.', say: ['Mind the fish.', 'surprise: …How long have you been there? That’s not in it. I put that in. It seemed rude not to have one.'] }], todo: 'Catch four people humming.' }] },
-    { title: 'That gate’s running fast', steps: [
+    { title: 'That gate’s running fast', thanks: ['farm wife', 'onion', 2], steps: [
       { with: 'farm wife', when: { period: ['evening', 'night'], near: 'farmer' }, todo: 'Take Sachi the four lines.',
         say: ['*She sings all four, in order, and they all fit. She gets to the hole, and she stops.', '@farmer: soft: And one for whoever’s not come home yet…', '@farmer: …', '@farmer: That gate’s running fast.'],
         replies: [

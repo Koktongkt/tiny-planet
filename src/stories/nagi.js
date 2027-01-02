@@ -12,13 +12,13 @@ export default {
           { act: 'Turn it over', back: ['curious: It’s got scratches on its feet. Rows of them. …Somebody’s been counting.'] },
           { you: 'Not today', later: true, back: ['It’s been at sea. It won’t mind a sit-down.'] }],
         next: { say: ['Take them round for me? See who they look at. They’ll know their own people.'] } }] },
-    { title: 'Who they look at', steps: [
+    { title: 'Who they look at', thanks: ['nagi', 'reed', 3], steps: [
       { any: [
         { with: 'angler', todo: 'Show Jiro the floats.', say: ['That’s mine. I took it off in the spring. It would keep going under, and then I had to do something about it.', 'Not that brown one. I’ve never been that busy in my life.'] },
         { with: 'dock boy', todo: 'Show Kenta the floats.', say: ['surprise: THAT’S where it went! I threw it to see if it’d come back! It DID! It only took a MONTH!', 'curious: Not that one. That one’s OLD. Why’s it all worn on its face?'] },
         { deed: 'heron', todo: 'Show the heron at the lake.', tell: 'He looks at it for a long time. Then he puts one foot on it, and he won’t discuss it.' }], todo: 'Find out whose floats they are.' },
       { with: 'fisherman', todo: 'Show the plain one to Gonta.', say: ['Line’s worn the wrong side. See?', 'That’s been fished backwards. All its life.'] }] },
-    { title: 'The end hook', steps: [
+    { title: 'The end hook', thanks: ['nagi', 'driftwood', 2], steps: [
       { with: 'nagi', by: 'hook', when: hook, todo: 'Be at the tackle stall when it closes.',
         say: ['*Everything goes back on its own hook.', 'Three out of four. That’s a good day. What did Gonta say about the other one?'],
         replies: [

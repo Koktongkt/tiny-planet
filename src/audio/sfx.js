@@ -10,6 +10,7 @@ export const feedback = {
   ui_open:['paper',.065], ui_close:['cloth',.055], donate:['display',.1],
   coin:['bead',.115], coin_spend:['bead',.085,.9], quest:['paper',.095],
   gift:['cloth',.085], spark:['bead',.06], cook_perfect:['cup',.09],
+  story_start:['story_start',.12], story_part:['story_part',.12], story_end:['story_end',.13], // wind chimes, with the quest card
 }
 export const ACT_SFX = {
   ...Object.fromEntries(Object.keys(materials).map(k => [k,k])),

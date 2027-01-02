@@ -162,9 +162,9 @@ All 29 residents, including Momo and Koharu, have an approved mono bank in [reac
 
 The keepsake shelf in the cottage replays one take of a neighbour who isn't there: `recall(key, feeling)` in [dialogueVoice.js](../src/audio/dialogueVoice.js), at half the level of a talk, without direction or distance, one at a time. It reads a cue as a talk does, waits for the bank to load and stops when the shelf closes.
 
-[Conversation delivery](../src/audio/conversation.js) matches individual readings to complete lines, independent of page order. A rewrite falls back to text cues unless it provides a tag. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
+[Conversation delivery](../src/audio/conversation.js) uses the cue written in front of a line (`laugh: …`), in talks, stories and passing remarks alike. A line without one falls back to what its words show. Keep quiet lines at 86% of ordinary dialogue gain and give strong automatic reactions a quieter reply between them. Only heard cues affect the next page. Authored tags and gifts retain their intended delivery. Avoid adding a second goodbye after a tagged farewell.
 
-[buildLines](../src/talk/profiles.js) identifies the greeting and optional friendship page after assembling routines. For a response without a greeting use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`. Keep stage remarks, greetings, and friendship lines in their original order.
+The first page of a talk is read as a greeting. For a response or a passing remark, which greets nobody, use `greetingPage: -1`. A one-page social reply can set `emotion` in the object passed to `__sbSay`.
 
 Hoshino also speaks on entering Give and after a successful handover at his staffed desk. The visible indoor curator uses the same bank as the outdoor scholar. Opening Museum from an outdoor conversation uses a short reply and keeps the outdoor distance check. Browsing exhibits, returning to Give and leaving items in the unattended ledger do not call his voice. Donation effects remain independent.
 
@@ -204,6 +204,15 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 The villagers' stories use the sounds that are already here. Two names borrow a recorded slice at another pitch: `buoy_bell` (the bell, a little lower, from the third buoy, heard within nine world units) and `tune` (the flute). Mio's tune is one list of notes in three parts (`hum` in [coastwork.js](../src/stories/things/coastwork.js)), and it comes from whoever hums or plays it: her, or Jiro by the lake. It runs on Sounds, never on Music.
 
 [Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays its own heavy latch at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Tutorial progress is silent, including after arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
+
+### The quest card's wind chimes
+
+KT picked these on 2 January 2027 over a glass bell and a thumb piano. [`chimes.mp3`](../src/audio/chimes.mp3) holds one tune in three
+lengths: `story_start` goes up and stays open, `story_part` comes home, `story_end` plays it through. [`tools/chimes.py`](../tools/chimes.py)
+makes them from plain maths and prints the offsets for [chimeIndex.js](../src/audio/chimeIndex.js). They belong to the interface: no
+place in the world, one per card, on the Interface slider. The recording is fetched when a story talk opens (`__tpAudio.warm()`) and let
+go 20 seconds after a story last asked for it (128 KB, 2.5 MB decoded at 48 kHz). The card gives it one second to arrive, then stays quiet.
+Check `tests/unit/{audio-field,quest-news}.test.mjs`.
 
 ## Milestone J — trains, boats and encounters
 

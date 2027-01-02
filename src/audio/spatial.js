@@ -35,7 +35,7 @@ export function focus(dialogue, fishing) {
 }
 
 export function priority(name) {
-  if (/^(bite|catch|talk|hmm|quest|donate)/.test(name)) return 2
+  if (/^(bite|catch|talk|hmm|quest|story_|donate)/.test(name)) return 2
   return /^(step_|tree_rustle|mill_axle|wok_sizzle|paws|landing|branch_flex|fur|leaf_rustle|paddle)/.test(name) ? 0 : 1
 }
 export function victim(live, incoming) {

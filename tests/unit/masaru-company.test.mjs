@@ -6,7 +6,7 @@ import {SLOTS,slotPoint} from '../../src/world/square.js'
 import {teaService} from '../../src/world/teaHouse.js'
 import {stops} from '../../src/npc/masaruRoute.js'
 import {masaruLife} from '../../src/animation/masaru.js'
-import {buildLines,PROFILES} from '../../src/talk/profiles.js'
+import {passingLine,PROFILES} from '../../src/talk/profiles.js'
 import {KEEPER_SCALE,MASARU_HEIGHT,storeTop,STORE_FLOOR,STORE_SCALE,WORK_HEIGHT} from '../../src/world/storeFit.js'
 import {HOME_S} from '../../src/home/yard.js'
 
@@ -61,12 +61,12 @@ test('14 reach from the front and side of the counter, never through rear wall',
   assert.equal(at(.75,.5),Infinity)
   assert.equal(talkDistance(null,stops.front.n,{n:stops.front.n}),Infinity)
 })
-test('14 every task has a contextual first line',()=>{
+test('14 every task has a passing remark of its own',()=>{
   for(const [at,job] of [['counter','look'],['counter','inventory'],['counter','wrap'],['counter','closing'],['counter','restock'],['bench','sit'],['sweep','sweep'],['watch','wave']]){
     const stage=shopStage(at,job)
-    const dialog=buildLines('masaru',{stage,period:'day',weather:'clear'})
+    const dialog=passingLine('masaru',{stage,period:'day'})
     assert.equal(dialog.name,'Masaru')
-    assert.ok(PROFILES.masaru.lines[stage].includes(dialog.pages[0]))
+    assert.ok(PROFILES.masaru.lines[stage].some(l=>l.endsWith(dialog.pages[0])))
   }
 })
 test('15 afternoon nap, extra sample and double check respect weather and cooldown',()=>{

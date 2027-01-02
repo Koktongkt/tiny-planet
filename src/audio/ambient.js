@@ -1,5 +1,6 @@
 import { outdoor } from './outdoorIndex.js'
 import { detail } from './detailIndex.js'
+import { chimes, KEEP } from './chimeIndex.js'
 import { fishingSounds } from './fishing.js'
 import { crowdBalance, getLayers } from './layers.js'
 import { localAmbience } from './localAmbience.js'
@@ -71,7 +72,15 @@ export function startAudio(opts = {}) {
     if (!r.ok) throw Error('Outdoor contacts unavailable')
     return ctx.decodeAudioData(await r.arrayBuffer())
   }, outdoor, false)
-  const objectSound = name => objects.take(name) || details.take(name) || outdoorsBank.take(name)
+  // The quest card's wind chimes are only fetched when a story is being told (`warm`), and let go soon after.
+  const chimeBank = objectBank(ctx, async signal => {
+    const r = await fetch(new URL('./chimes.mp3', import.meta.url), { signal })
+    if (!r.ok) throw Error('Wind chimes unavailable')
+    return ctx.decodeAudioData(await r.arrayBuffer())
+  }, chimes, false)
+  let chimesUntil = 0
+  const tendChimes = () => chimeBank.tick(!SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden && ctx.currentTime < chimesUntil)
+  const objectSound = name => objects.take(name) || details.take(name) || outdoorsBank.take(name) || chimeBank.take(name)
   const E = buildGraph(ctx, undefined, objectSound), getL = opts.getListener || defaultListener, getZ = opts.getZones || zonesAt
   const dog = directional(ctx, E.buses.animals), cat = directional(ctx, E.buses.animals)
   const crowd = directional(ctx, E.amb)
@@ -99,7 +108,7 @@ export function startAudio(opts = {}) {
   const voices=recordedReactions(ctx)
   S.dialogue = dialogueVoice(ctx, E.buses.villagers, R, () => !SET.muted && SET.volume > 0 && SET.sfx > 0 && !document.hidden, voices)
   const D = window.__audio = { ctx, E, S, H,
-    get detailBytes() { return details.bytes + outdoorsBank.bytes },
+    get detailBytes() { return details.bytes + outdoorsBank.bytes + chimeBank.bytes },
     ticks: 0, tickMs: 0, tickMax: 0, buildMs: 0, mix: null, music: null, scene: null }
   // Pet recordings already follow the visible mouths. Never substitute a tone.
   const pip = (kind, o = {}) => {
@@ -125,7 +134,7 @@ export function startAudio(opts = {}) {
       : 1
     return gain > 0 && S.play(name, { ...o, pan, vol: gain * weight * (o.vol ?? 1) })
   }
-  window.__tpAudio = { boat:boats.play, position, activity:bank.play, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi }
+  window.__tpAudio = { boat:boats.play, position, activity:bank.play, warm() { chimesUntil = ctx.currentTime + KEEP; tendChimes() }, fishing:S.fishing, stopActivity:bank.stop, applyLayers: E.applyLayers, wildlife: E.wildlife, ctx, sfx: E.sfx, play: (kind) => H.act(kind), fx, pip, mochi }
   window.__tpAudio.kinako = kind => S.kinako.say(kind, getL(), window.__calico)
   window.__tpAudio.recall = S.dialogue.recall // a keepsake on her shelf
   window.__tpAudio.foley=S.foley.play
@@ -138,7 +147,7 @@ export function startAudio(opts = {}) {
     E.music.gain.setTargetAtTime(SET.music * MUSIC_LEVEL, ctx.currentTime, 0.6)
     M?.pause(!on || !SET.music)
     if (!on) { S.local.stop(); E.stop(); bees.stop(); outdoorsBank.release() }
-    if (!on || !SET.sfx) details.release()
+    if (!on || !SET.sfx) { details.release(); chimeBank.release() }
     if (!on || !SET.sfx) { S.silence(); S.kinako.silence(); ruins.release() }
     if(!on||!SET.sfx) { boats.silence(); bank.silence(); S.fishing.stop(); S.steps.silence(); S.dialogue.stop(); S.foley.silence(); S.life.reset() }
     E.sfx.gain.setTargetAtTime((SET.sfx ?? 0.8) * SFX_LEVEL, ctx.currentTime, 0.1)
@@ -172,6 +181,7 @@ export function startAudio(opts = {}) {
       const listening = !SET.muted && SET.volume > 0 && !document.hidden
       const outdoors = listening && !L.inside && L.mode !== 'orbit'
       details.tick(listening && SET.sfx > 0 && L.mode !== 'orbit')
+      tendChimes()
       // On Sounds zero the carriage latch is still owned by Ambience.
       outdoorsBank.tick(outdoors && (SET.sfx > 0 || (Z.train > 0 && getLayers().ambience > 0)))
       ruins.tick(Z.region, outdoors && SET.sfx > 0)
@@ -207,7 +217,7 @@ export function startAudio(opts = {}) {
     mute(b = true) { SET.muted = !!b; persist(); applyMaster() },
     sfx: fx,
     get settings() { return { ...SET } },
-    dispose() { S.local.dispose(); objects.dispose(); details.dispose(); outdoorsBank.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
+    dispose() { S.local.dispose(); objects.dispose(); details.dispose(); outdoorsBank.dispose(); chimeBank.dispose(); ruins.dispose(); boats.dispose(); S.steps.dispose(); contacts.dispose(); S.foley.dispose(); S.dialogue.dispose(); S.pip.dispose(); cats.dispose(); S.dispose(); S.fishing.dispose(); bank.dispose(); clearInterval(iv); clearTimeout(musicT); clearTimeout(sus); document.removeEventListener('visibilitychange', vis); removeEventListener('pageshow', vis); window.__tpAudioWant = null; if (M) M.dispose(); opts.slots?.dispose(); market.dispose(); bees.dispose(); E.dispose(); chip && chip.remove(); ctx.close().catch(() => {}); API = null; window.__audio = null; window.__tpAudio = null },
   }
   let chip = null
   if (opts.chip !== false) import('./chip.js').then(m => { if (API) chip = m.mountChip(API, getAudioSettings, onAudioSettings) })

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { watchErrors, boot, waitFrames } from './helpers.js'
 import chats from '../../src/talk/chats/daikichi.js'
+import chatsOfMasaru from '../../src/talk/chats/masaru.js'
 import { asks } from '../../src/talk/chats/pick.js'
 
 test('a villager talks, waits while she learns or gives, takes her answer and remembers it', async ({ page }) => {
@@ -12,7 +13,7 @@ test('a villager talks, waits while she learns or gives, takes her answer and re
   // she has heard every talk of Daikichi's that asks nothing, so the next one waits for an answer
   const heard = chats.filter(c => !asks(c) || c.after).map(c => c.id)
   await page.evaluate(ids => {
-    const s = window.__sb.G.s, f = window.__sb.Fr.friendOf(s.friends, 'cook'); s.day = Math.max(s.day, 3); f.chats = Object.fromEntries(ids.map(id => [id, [s.day - 1, -1]]))
+    const s = window.__sb.G.s, f = window.__sb.Fr.friendOf(s.friends, 'cook'); s.day = Math.max(s.day, 8); f.chats = Object.fromEntries(ids.map(id => [id, [s.day - 6, -1]]))
     const o = window.__npcs.find(o => o.key === 'cook'), P = window.__player, d = o.obj.position.clone().normalize(), side = P.fwd.clone().cross(d).normalize()
     P.n.copy(d).addScaledVector(side, .035).normalize(); P.target = null; P.fwd.copy(d).sub(P.n).addScaledVector(P.n, -d.clone().sub(P.n).dot(P.n)).normalize(); window.__snap = 1
   }, heard)
@@ -50,5 +51,27 @@ test('a villager talks, waits while she learns or gives, takes her answer and re
   await box.getByRole('button', { name: 'Close' }).click()
   await expect(box).toBeHidden()
   expect(await page.evaluate(() => [window.__talk.open, window.__talk.aside])).toEqual([null, null])
+  w.check()
+})
+
+test('the shopkeeper talks over his counter in his own words, like everybody else', async ({ page }) => {
+  test.setTimeout(900_000)
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=day&out&at=village')
+  await page.waitForFunction(() => window.__sb && window.__talk.keeper?.ready && window.__talk.keeper.obj, null, { timeout: 240_000 })
+  // he leaves the counter for his rounds, so she keeps to his side until he can hear her
+  await waitFrames(page, () => {
+    const T = window.__talk, k = T.keeper, P = window.__player
+    if (T.near?.key === 'masaru') return true
+    const q = k.obj.getWorldQuaternion(k.obj.quaternion.clone()), front = P.fwd.clone().set(0, 0, 1).applyQuaternion(q)
+    P.n.copy(k.n).addScaledVector(front, .06).normalize(); P.target = null; window.__snap = 1
+    return false
+  }, 600)
+  await page.evaluate(() => { const k = window.__talk.keeper; k.w.talking = true }) // hold him there
+  await waitFrames(page, () => document.querySelector('.tp-ui') && window.__talk.near?.key === 'masaru', 60)
+  await page.waitForTimeout(3000) // his file is fetched the first time she comes near
+  await page.evaluate(() => window.__talk.start(window.__talk.keeper))
+  const lines = await page.evaluate(() => window.__talk.lines)
+  expect(chatsOfMasaru.map(c => c.id)).toContain(lines.chat)
   w.check()
 })

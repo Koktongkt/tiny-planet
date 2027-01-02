@@ -3,7 +3,7 @@ const stall = { stage: 'fishCounter', period: 'day', place: 'at her stall' }
 export default {
   keep: { what: 'A small bucket', end: 'It has carried a mackerel, a flounder and something with spikes. They were all Margaret.', say: 'laugh: I’ve never in my life sold so many fish that I haven’t sold.' },
   chapters: [
-    { title: 'Before I’m sensible', steps: [
+    { title: 'Before I’m sensible', thanks: ['fishwife', 'shell', 2], steps: [
       { with: 'fishwife', when: stall, todo: 'Oharu has something in the end tray.',
         say: ['Don’t look in the end tray. …You looked. Well, that’s Margaret, and now nobody can eat her.', 'She looked up at me while I was wrapping her. They’re not supposed to look UP.'],
         replies: [
@@ -12,7 +12,7 @@ export default {
           { you: 'Not today', later: true, back: ['Then I’ll put a wet cloth over her. She’ll only want to talk.'] }],
         next: { say: ['Take the bucket down to the pier, would you? Quick, before I’m sensible.'] } },
       { deed: 'margaret pier', todo: 'Let her go at the end of the pier.', tell: 'She looks up at you once, and then there’s only water.' }] },
-    { title: 'A difficult night', steps: [
+    { title: 'A difficult night', thanks: ['fishwife', 'seaweed', 2], steps: [
       { with: 'fishwife', when: stall, todo: 'Oharu has news about Margaret.',
         say: ['surprise: You’ll never guess. She’s come BACK.', '*Margaret is brown and completely flat today, and both her eyes are on the same side.', 'Don’t look at me like that. She’s had a difficult night.'],
         replies: [
@@ -20,7 +20,7 @@ export default {
           { act: 'Nod very slowly', back: ['happy: You’ve got lovely manners. I’ve always said so.'] }],
         next: { say: ['The pier’s too close, that’s what it is. Try the rocks by the lighthouse. She likes a view.'] } },
       { deed: 'margaret rocks', todo: 'Let her go by the lighthouse.', tell: 'She lies there for a bit and looks at the view, with both eyes. Then she goes.' }] },
-    { title: 'The same one', steps: [
+    { title: 'The same one', thanks: ['fishwife', 'grilledfish', 1], steps: [
       { with: 'fishwife', when: stall, todo: 'See how Margaret is today.',
         say: ['And here she is again. She’s cross, and I don’t blame her.', '*Margaret is round today, and she has spikes.', 'It’ll have to be the boat this time. Right out, where the pier goes quiet. Off you go.'] },
       { deed: 'margaret sea', todo: 'Take the skiff past the second buoy.', tell: 'She lets all her air out, and she’s gone. It’s very quiet out here.' },
