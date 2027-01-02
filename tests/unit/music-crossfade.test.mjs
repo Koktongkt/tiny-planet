@@ -222,7 +222,7 @@ test('streaming uses two slots, drops stale loads, pauses on hide and recovers f
   assert.ok(media.every(m => !m.src && !m.playing))
 })
 
-test('director releases completed media and does not load the next song during rest', async () => {
+test('director recovers immediately when a tick misses the overlap', async () => {
   const ctx = mockCtx(), media = [], real = globalThis.Audio
   ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
   globalThis.Audio = class {
@@ -232,7 +232,7 @@ test('director releases completed media and does not load the next song during r
     removeAttribute() { this.src = null }
     load() {}
   }
-  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(()=>0),
+  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(),
     recordings:{ '01':{url:'theme',gainDb:0}, '02':{url:'walk',gainDb:0} } })
   function step(time) {
     ctx.currentTime = time
@@ -248,12 +248,9 @@ test('director releases completed media and does not load the next song during r
     media[0].ended = true
     step(42)
     assert.equal(media[0].src,null)
-    step(61)
-    assert.equal(M.stats.decks,0)
-    assert.equal(media.length,1)
-    step(62)
+    assert.equal(media.length,2)
     await tick()
-    step(62.1)
+    step(42.1)
     assert.equal(M.deck,'02')
   } finally {
     M.dispose()
@@ -273,7 +270,7 @@ test('a song that cannot start leaves quiet, then is asked for again, less often
     removeAttribute() { this.src = null }
     load() {}
   }
-  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(()=>0), recordings:{ '01':{url:'theme',gainDb:0} } })
+  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(), recordings:{ '01':{url:'theme',gainDb:0} } })
   const step = async t => { ctx.currentTime = t; M.setScene({loc:'outdoor',phase:0},t); M.schedule(t+.3); await tick() }
   try {
     for (let t = 0; t < 29; t += .5) await step(t)
@@ -311,4 +308,65 @@ test('a frozen page does not count as a song that failed to start', t => {
   assert.equal(failed, 1, 'a song that never starts is given up')
   assert.equal(timers.size, 0)
   stream.close()
+})
+
+test('same song overlaps before its quiet tail, even with a slow second stream', async () => {
+  const ctx = mockCtx(), media = [], real = globalThis.Audio
+  ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  globalThis.Audio = class {
+    constructor() { media.push(this); this.duration = 40; this.currentTime = 0 }
+    play() { return new Promise(resolve => { this.ready = resolve }) }
+    pause() {}
+    removeAttribute() { this.src = null }
+    load() {}
+  }
+  const M = createMusic(ctx, ctx.createGain(), { streams:true, director:createDirector(),
+    recordings:{ '18':{url:'train',gainDb:0,tail:2.7} } })
+  function step(t) {
+    ctx.currentTime = t
+    media[0] && (media[0].currentTime = t)
+    M.setScene({loc:'train'},t)
+    M.schedule()
+  }
+  try {
+    step(0)
+    media[0].ready()
+    await tick()
+    step(.1)
+    step(35)
+    assert.equal(media.length,1)
+    step(35.5)
+    step(35.7)
+    assert.equal(media.length,2)
+    assert.equal(M.stats.decks,1)
+    media[1].ready()
+    await tick()
+    step(35.8)
+    assert.equal(M.stats.decks,2)
+    const [a,b] = deckGains(ctx)
+    for (let t=35.8; t<37.2; t+=.05)
+      assert.ok(Math.abs(a.gain.at(t)**2 + b.gain.at(t)**2 - 1) < .005)
+    step(37.4)
+    assert.equal(M.stats.decks,1)
+    assert.equal(media[0].src,null)
+    assert.equal(media[1].src,'train')
+  } finally {
+    M.dispose()
+    globalThis.Audio = real
+  }
+})
+
+test('skip quiet lead-in only on initial play, never on resume', async () => {
+  const media = { play() {}, pause() {}, removeAttribute() {}, load() {} }
+  const ctx = mockCtx()
+  ctx.createMediaElementSource = () => ({ connect() {}, disconnect() {} })
+  const stream = openStream(ctx, 'peak', assert.fail, () => media, false, undefined, 1.5)
+  try {
+    assert.equal(media.currentTime,1.5)
+    await tick()
+    media.currentTime = 12
+    stream.pause(true)
+    stream.pause(false)
+    assert.equal(media.currentTime,12)
+  } finally { stream.close() }
 })

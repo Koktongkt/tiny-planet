@@ -13,10 +13,10 @@ export function lightPeriod(phase, fallback) {
   return hour >= 16.5 ? 'sunset' : 'day'
 }
 
-export function createDirector(random = Math.random) {
-  let candidate, entered, area, place, weather, selection, clock, last, quietUntil = 0
+export function createDirector() {
+  let candidate, entered, area, place, weather, selection, clock, last
   let opened = false, dayIndex = 0, raining = false, lastRegion = null
-  function next(s, now, ended) {
+  function next(s, now, rotate) {
     const nextPlace = s.loc === 'house' && s.sleeping ? 'bed' :
       s.loc === 'outdoor' && s.sailing ? 'sail' : s.loc
     const moved = nextPlace !== place
@@ -31,15 +31,10 @@ export function createDirector(random = Math.random) {
     if (zone !== candidate || moved) { candidate = zone; entered = now }
     if (moved) area = null
     const previous = area
-    if (now - entered >= 24) area = zone
+    if (now - entered >= 5) area = zone
     const arrived = area && previous !== area
-    if (moved) { quietUntil = 0; lastRegion = null }
-    else if (ended && selection) {
-      quietUntil = now + 20 + random()*40
-      selection = null
-    }
-    if (now < quietUntil) return null
-    if (selection && !moved && !(place === 'outdoor' && (change || arrived))) return selection
+    if (moved) lastRegion = null
+    if (!rotate && selection && !moved && !(place === 'outdoor' && (change || arrived))) return selection
 
     let cue = specials[place]
     if (!cue) {
@@ -59,5 +54,5 @@ export function createDirector(random = Math.random) {
     last = selection = cue
     return cue
   }
-  return { next, get quietUntil() { return quietUntil } }
+  return { next }
 }
