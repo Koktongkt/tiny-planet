@@ -20,3 +20,15 @@
 .pk[data-cloud=C] .pk-page{background-image:radial-gradient(ellipse 95% 66% at 50% 45%,var(--pk-page) 52%,transparent),url('./sprigs.svg'),linear-gradient(145deg,var(--pk-on),var(--pk-page) 47%,var(--pk-on));box-shadow:inset 0 0 0 5px #fffaf0,0 6px 0 #bc8057,0 14px 22px #46281444}
 .pk[data-cloud=C] .pk-page:after{content:'';position:absolute;inset:9px;border-radius:inherit;border:1.5px dashed #89562b59;pointer-events:none}
 .pk[data-cloud] .pp-title{letter-spacing:.01em}
+
+/* B: controls keep their native tap areas. */
+.pk[data-cloud] :is(.pk-dock button,.pk-x,.pp-tool,.pk-pill,.pp-rail button[aria-pressed=true],.pp-switch button[aria-pressed=true]){
+ box-shadow:inset 0 2px 1px #ffffff96,inset 0 -3px var(--rind),var(--lift);
+ transition:transform .16s,width .16s,height .16s,background-color .2s
+}
+.pk[data-cloud] .pp-rail button[aria-pressed=true]{box-shadow:inset 0 -3px var(--rind),inset 0 0 0 2px #86532331}
+.pk[data-cloud=C] :is(.pk-dock button,.pp-tool,.pk-x,.pp-switch button[aria-pressed=true]){outline:1.5px solid #84552e77;outline-offset:-2px}
+.pk[data-cloud] :is(.pp-rail,.pk-dock) button[aria-pressed=true] .pk-art{animation:cloud-settle .32s ease-out;scale:1.07}
+.pk[data-cloud] button:active:not(:disabled){transform:scale(.95)}
+.pk[data-cloud] button:focus-visible{outline:3px solid #9c5622;outline-offset:1px}
+@keyframes cloud-settle{0%{translate:0 1px}48%{translate:0 -3px}100%{translate:0 0}}
