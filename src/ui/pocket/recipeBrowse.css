@@ -1,4 +1,4 @@
-/* Cooking and Crafting, then a picture rail and one thumb-sized row of recipe filters. */
+/* Shared category rail and Ready here toggle. */
 .pk.pp .pp-view:has(>.pp-browse){container-type:inline-size}
 .pk.pp .pp-browse{width:100%;flex:none;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:5px}
 .pk.pp .pp-browse .pp-line{width:100%;max-width:100%;padding:0 14px;gap:6px;flex-wrap:nowrap}
@@ -7,29 +7,10 @@
 .pk.pp .pp-browse .pp-switch button{min-height:44px;padding:0 16px}
 .pk.pp .pp-browse .pp-rail{min-width:0;flex:0 1 auto;gap:5px;padding:0 8px;mask-image:linear-gradient(90deg,transparent,#000 8px calc(100% - 8px),transparent)}
 .pk.pp .pp-browse .pp-rail button{width:44px;height:44px}
-.pp .pp-status{max-width:100%;display:flex;align-items:center;justify-content:center;gap:4px}
-.pk.pp .pp-status button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 12px;font-size:15px;font-weight:600;border-radius:24px;background:var(--pp-soft);white-space:nowrap}
-.pk.pp .pp-status button[aria-pressed=true]{background:var(--pk-on)}
-.pp .pp-status .pp-mark{width:18px;height:18px;stroke-width:2.4}
-.pp .pp-status [aria-pressed=true] .pp-mark{fill:currentColor}
 @container (max-width:390px){
   .pk.pp .pp-browse .pp-switch button{padding:0 12px}
-  .pk.pp .pp-status button{padding:0 9px;font-size:14px}
 }
 @container (max-width:338px){
   .pk.pp .pp-browse .pp-line{gap:4px;padding:0 8px}
   .pk.pp .pp-browse .pp-switch button{padding:0 9px;font-size:15px}
-  .pp .pp-status{gap:3px}
-  .pk.pp .pp-status button{padding:0 5px;font-size:13px}
-}
-/* In landscape the status buttons can sit beside the tabs, leaving another row of cards. */
-@media(max-height:520px){
-  @container (min-width:616px){
-    .pk.pp .pp-browse{grid-template-columns:minmax(0,1fr) auto;padding:0 18px}
-    .pk.pp .pp-browse .pp-line{padding:0}
-    .pk.pp .pp-browse .pp-switch button{padding:0 10px;font-size:15px}
-    .pk.pp .pp-browse .pp-status{grid-row:1;grid-column:2}
-    .pk.pp .pp-status button{padding:0 9px;font-size:14px}
-    .pk.pp .pp-browse .pp-kinds{grid-column:1/-1}
-  }
 }

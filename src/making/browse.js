@@ -3,7 +3,7 @@
 import { optionsFor } from '../game/fishStock.js'
 import { cooksHere } from '../kitchen/meals.js'
 import { checklist, foodKind, name, outputId } from '../ui/bag/inventory.js'
-import { isSaved, isTracking } from '../ui/bag/bookmarks.js'
+import { isTracking } from '../ui/bag/bookmarks.js'
 import { worksite } from './projects.js'
 import { standing } from './ready.js'
 
@@ -35,18 +35,13 @@ export function recipeStatus(s, r, making) {
 const rank = j => j.owned ? 5 : j.locked ? 4 : j.ready ? j.here ? 0 : 1 : 2
 const shortage = j => j.gaps.reduce((sum, x) => sum + x.need - x.have, 0)
 
-/** One left counts missing kinds, so two missing apples are one more kind to pick. */
 export function browseRecipes(s, recipes, { query, recipeFilter = 'All', making } = {}) {
   const search = words(query || '')
   const list = []
   for (const r of recipes) {
     if (search && !searchable(r).includes(search)) continue
-    if (recipeFilter === 'Bookmarked' && !isSaved(s, r.id)) continue
     const j = recipeStatus(s, r, making)
-    if (recipeFilter === 'Packed' && !j.ready) continue
     if (recipeFilter === 'Ready here' && !(j.ready && j.here)) continue
-    if (recipeFilter === 'One left' && (j.locked || j.owned || j.gaps.length !== 1)) continue
-    if (recipeFilter === 'To learn' && (!j.locked || j.owned)) continue
     list.push({ r, j, tracked: !s.satchel.hideTracked && isTracking(s, r.id) })
   }
   return list.sort((a, b) => b.tracked - a.tracked || rank(a.j) - rank(b.j)

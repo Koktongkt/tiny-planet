@@ -106,10 +106,10 @@ while reading the Guide. Check [clues](../tests/unit/guidance.test.mjs) and [reg
 and physical stations. Search spans categories in the current menu. Back returns to the list, filter and scroll
 position. Use the [shared rules](../src/making/browse.js) for a single portion or craft.
 
-- **Packed** means she knows the recipe and carries the ingredients. The tick filters to **Ready here**, which
-  also checks access to the actual station.
-- **One left** counts missing ingredient types. Three apples count as one missing type.
-- The bookmark button includes saved and tracked recipes. **To learn** shows locked plans.
+- Keep the category pictures, search and a single **Ready here** toggle. Tapping it again restores the list.
+- Show the tracked plan first, then prioritise recipes available here and those with ingredients on hand.
+  Missing amounts count ingredient types. Three apples count as one missing type.
+- Open saved plans from Bookmarks. Keep locked recipes visible in the ordinary list.
 
 Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
 [the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).

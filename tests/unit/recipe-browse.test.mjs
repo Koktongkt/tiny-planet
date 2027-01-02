@@ -25,18 +25,19 @@ test('every pocket plan matches its station version by name and by station', () 
   }
 })
 
-test('one left counts kinds, excluding ingredients at home, locked recipes and owned tools', () => {
+test('the default list ranks shortages ahead of locked and owned plans and ignores home stock', () => {
   const s = fresh(), list = ['apple_pie', 'tart', 'rod'].map(recipeById)
   s.inv = { flour: 2, honey: 1, prize_fruit: 1, reed: 3 }
   s.seen = { apple: true, wood: true, wild_honey: true }
   s.tools.rod = true
   s.personal.drawer.apple = 3
-  assert.deepEqual(ids(s, { recipeFilter: 'One left' }, list), ['apple_pie'])
-  assert.deepEqual(ids(s, { recipeFilter: 'To learn' }, list), ['tart'])
-  assert.deepEqual(ids(s, { recipeFilter: 'Packed' }, list), [])
+  assert.deepEqual(ids(s, {}, [...list].reverse()), ['apple_pie', 'tart', 'rod'])
+  assert.equal(recipeStatus(s, list[0]).gaps.length, 1)
+  assert.equal(recipeStatus(s, list[1]).locked, true)
+  assert.equal(recipeStatus(s, list[2]).owned, true)
+  assert.equal(recipeStatus(s, list[0]).ready, false)
   s.inv.apple = 3
-  assert.deepEqual(ids(s, { recipeFilter: 'Packed' }, list), ['apple_pie'])
-  assert.deepEqual(ids(s, { recipeFilter: 'One left' }, list), [])
+  assert.equal(recipeStatus(s, list[0]).ready, true)
 })
 
 test('packed at a distance, ready at the right bench, mill or stove', () => {
@@ -51,20 +52,22 @@ test('packed at a distance, ready at the right bench, mill or stove', () => {
   assert.deepEqual(here({ stations: millStations }), ['flour'])
 })
 
-test('bookmarked includes the active plan first, while item goals stay separate', () => {
-  const s = fresh(), opts = { recipeFilter: 'Bookmarked' }
+test('tracking sorts first without hiding other recipes or introducing item goals', () => {
+  const s = fresh(), opts = {}
   toggleBookmark(s, 'item:apple')
   toggleBookmark(s, 'apple_pie')
   track(s, 'tart')
-  assert.deepEqual(ids(s, opts), ['tart', 'apple_pie'])
-  assert.deepEqual(ids(s, { ...opts, query: 'tart' }), ['tart'])
-  assert.deepEqual(ids(s, opts, projects), [])
+  assert.equal(ids(s, opts)[0], 'tart')
+  assert.equal(ids(s, opts).length, book.length)
+  assert.ok(ids(s, opts).includes('apple_pie'))
+  assert.deepEqual(ids(s, { ...opts, query: 'tart' }), ['tart', 'gold_tart'])
+  assert.equal(ids(s, opts, projects).length, projects.length)
 })
 
 test('packed respects alternatives and fish favourites', () => {
   const s = fresh(), list = ['ball', 'cup'].map(recipeById)
   s.inv = { rice: 2, minnow: 1, tea: 1, herbs: 1, water: 1 }
-  const packed = () => ids(s, { recipeFilter: 'Packed' }, list)
+  const packed = () => browseRecipes(s, list).filter(x => x.j.ready).map(x => x.r.id)
   assert.deepEqual(packed(), ['ball', 'cup'])
   s.satchel.favourites.push('minnow')
   assert.deepEqual(packed(), ['cup'])
