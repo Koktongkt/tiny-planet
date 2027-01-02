@@ -17,9 +17,15 @@ export default function BookmarkCue({ s, open }) {
   }, [focus?.area, focus?.item])
   if (!goal) return null
   const step = stepText(goal.step, hint)
+  // A recipe keeps its identity while the next destination changes underneath.
+  const recipe = goal.type === 'recipe'
+  const icon = recipe ? goal.icon : step.id
+  const status = goal.owned ? 'Owned' : goal.ready && recipe ? 'Ready' : ''
+  const detail = status ? status + ' · ' + step.place : step.place
   return <button type="button" className="g-bookmark g-glass" onClick={open}
-    aria-label={`Bookmarks, ${goal.title}, ${step.place}, ${step.count}`} aria-description={step.hint} title={goal.title + ' · ' + step.hint}>
-    <Mark k="bookmark"/><Art id={step.id} hidden={step.hidden}/>
-    <span className="g-goal-place">{step.place}</span><b>{step.count}</b>
+    aria-label={['Bookmarks', goal.title, detail, !recipe && step.count].filter(Boolean).join(', ')} aria-description={step.hint} title={goal.title + ' · ' + step.hint}>
+    <Mark k="bookmark"/><Art id={icon} hidden={recipe ? goal.hidden : step.hidden}/>
+    <span className="g-goal-place">{recipe ? <>{goal.title}<small>{detail}</small></> : step.place}</span>
+    {!recipe && <b>{step.count}</b>}
   </button>
 }

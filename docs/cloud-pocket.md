@@ -64,7 +64,8 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 
 A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
 its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
-it on short landscape phones. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+it on short landscape phones. A tracked recipe keeps its finished picture and name on the HUD while
+the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line opens the checklist in the pocket. Leave the movement stick,
 action buttons, clock and quest selection to their existing owners.
 
 - [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
