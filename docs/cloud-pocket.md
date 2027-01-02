@@ -70,8 +70,8 @@ action buttons, clock and quest selection to their existing owners.
 
 - [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
   Cookbook. **Track** saves and follows one goal. The bookmark button saves more for later. **Stop tracking**
-  keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
-  filtering active. Open the bookmark beside Close to switch goals or show the line again.
+  keeps the bookmark. Removing the active bookmark stops the line. Use the pin to stop or switch tracking.
+  Open the bookmark beside Close to manage saved goals.
 - [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
   checks what it takes to cook one. Tracking the pie as an item checks whether she carries it.
   An item tracker shows its picture, name and clue without a quantity. A tracked find continues to guide
@@ -90,12 +90,12 @@ action buttons, clock and quest selection to their existing owners.
 
 ### Guide and discovery · Milestone D
 
-The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
+Choose guidance on the Guide page. Save v15 starts everyone on **Gentle** and keeps the previous
 selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
 matters. Focus also lights a single area on the [map](map-and-planet-view.md) and prioritises the glint for a matching find.
 A [gold bookmark](../src/ui/glass/FocusMarker.jsx) marks one nearby source, points towards it at the
 screen edge and yields to its action prompt on arrival. It never captures a touch. The map can still
-show the region when the next bonus or catch must wait. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+show the region when the next bonus or catch must wait. Tap the expanded location in Focus mode for the map. Unpinning clears the focus.
 
 [Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
 [collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will
@@ -305,3 +305,7 @@ B. Tap a row to expand it and fold the other. A recipe lists only outstanding
 ingredients. Tapping one changes its clue and Focus target, keeping the recipe
 art and quest intact. The destination opens the map in Focus. Finished recipes
 show the station. A single tracked find has a clue and no quota.
+
+C. The Bookmarks page shows a single pin beside each saved goal. Tap the
+picture or name for details and bookmark removal. Unpinning keeps the saved
+entry. Older hidden goals remain available under Saved for later.
