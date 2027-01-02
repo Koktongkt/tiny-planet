@@ -25,7 +25,7 @@ html.tp-touch .g-guidance:has(.g-bookmark) .g-quest li{font-size:14px}
 html.tp-touch .g-guidance:has(.g-bookmark) .qg-main{gap:9px}
 html.tp-touch .g-guidance:has(.g-bookmark) .g-quest:not(.slip){max-height:clamp(96px,38dvh,310px);overflow:auto;pointer-events:auto;touch-action:pan-y}
 .g-goal-picture{position:relative;flex:none}
-.g-goal-picture .bookmark{position:absolute;right:-4px;bottom:-2px;width:12px;stroke:var(--g-fill);stroke-width:3;paint-order:stroke}
+.g-bookmark .g-goal-picture .pin{fill-rule:evenodd;fill:#47673b;position:absolute;right:-4px;bottom:-2px;width:12px;stroke:var(--g-fill);stroke-width:3;paint-order:stroke}
 .g-goal-details{padding:0 8px 7px;max-height:clamp(96px,35dvh,290px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto}
 .g-bookmark .g-goal-details>*{box-sizing:border-box;display:flex;align-items:center;gap:7px;padding:5px 9px;width:100%;min-height:44px;border:none;border-radius:15px;font:inherit;text-align:left;background:none}
 .g-goal-details .pk-art{width:23px;height:23px}

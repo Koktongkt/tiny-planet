@@ -31,7 +31,7 @@ export default function BookmarkCue({ s, expanded, toggle }) {
     {focus?.item && <FocusMarker focus={focus}/>}
     <div className="g-bookmark">
       <button type="button" className="g-goal-toggle" onClick={toggle} aria-expanded={expanded}>
-        <span className="g-goal-picture"><Art id={goal.icon} hidden={goal.hidden}/><Mark k="bookmark"/></span>
+        <span className="g-goal-picture"><Art id={goal.icon} hidden={goal.hidden}/><Mark k="pin"/></span>
         <span className="g-goal-place"><b>{goal.title}</b> {status && <small>{status}</small>}</span>
       </button>
       {expanded && <div className="g-goal-details" key={goal.key}>

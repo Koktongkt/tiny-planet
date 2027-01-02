@@ -310,3 +310,8 @@ entry. Older hidden goals remain available under Saved for later.
 
 D. The corner bookmark opens the saved list. Never add a second goal category,
 banner or duplicate shortage list to the Satchel when the tracked goal changes.
+
+E. A pin means tracking, a bookmark means saved, and a star protects a favourite.
+Use the same marks on Satchel, Guide, Recipes, Workshop and Cookbook cards.
+A pale green backing marks relevant stacks without bookmarking them. Switching
+the pin keeps previous goals saved and leaves the Journal and favourites alone.

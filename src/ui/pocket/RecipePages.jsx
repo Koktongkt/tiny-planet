@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { newPlan, openPlan } from '../../collections/fieldLessons.js'
 import { book, recipeById, relatedTo, unlock } from '../bag/inventory.js'
-import { isSaved } from '../bag/bookmarks.js'
+import { goalMark } from '../bag/bookmarks.js'
 import { ingredientPage, Lesson } from './Sources.jsx'
 import { rowHint } from '../bag/focus.js'
 import { trackedPlan } from '../bag/tracking.js'
-import { TrackControls } from './TrackControls.jsx'
+import { GoalMark, TrackControls } from './TrackControls.jsx'
 import { browseRecipes, craftKinds, destination, isMeal, recipeStatus } from '../../making/browse.js'
 import { NoRecipes, RecipeBrowse } from './RecipeBrowse.jsx'
 import { perfected } from '../../systems/perfectLog.js'
@@ -15,14 +15,13 @@ import { Art, Hero, Mark, Rail, Switch, Title, brief } from './parts.jsx'
 const verb = r => isMeal(r) ? 'Cook' : 'Make'
 function Cards({ s, list, making, pick, roomy, here, uses }) {
   const best = !roomy && making && list.find(x => x.j.ready && x.j.here)
-  return <div className="pp-cards">{list.map(({ r, j, tracked }) => <div className="pp-card" key={r.id} data-best={best?.r === r || undefined} data-locked={j.locked || undefined}>
+  return <div className="pp-cards">{list.map(({ r, j }) => <div className="pp-card" key={r.id} data-best={best?.r === r || undefined} data-locked={j.locked || undefined}>
     <button className="pp-open" data-id={r.id} aria-label={r.name} aria-description={newPlan(s, r.id) ? 'New recipe' : undefined} aria-current={roomy && here.id === r.id || undefined}
       onClick={() => { openPlan(s, r.id); pick({ sec: 'recipes', page: 'recipe', id: r.id, uses }) }}>
       <Art id={r.icon}/>{newPlan(s, r.id) && <i className="pp-new" title="New recipe"/>}{perfected(s, r.icon) && <i className="pp-perfect" title="Cooked perfectly">✦</i>}<b>{r.name}</b>
       {best?.r !== r && <small data-ready={j.ready && j.here || undefined}>{j.note}</small>}</button>
     {best?.r === r && <button className="pk-pill" onClick={() => making.make(r.id, 1)}>{verb(r)}</button>}
-    {tracked ? <em className="pk-tick" title="Tracking">✓</em>
-      : isSaved(s, r.id) && <i className="pp-pack-pin" title="Bookmarked"><Mark k="bookmark"/></i>}
+    <GoalMark mark={goalMark(s, r.id)}/>
   </div>)}</div>
 }
 

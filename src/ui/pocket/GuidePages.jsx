@@ -4,9 +4,9 @@ import { clue } from '../bag/guidance.js'
 import { GuidanceControl } from './GuidanceControl.jsx'
 import { catalogue, species } from '../../collections/catalogue.js'
 import { fieldGuide, info, known, name, discovered, relatedTo, section } from '../bag/inventory.js'
-import { isSaved } from '../bag/bookmarks.js'
-import { TrackControls } from './TrackControls.jsx'
-import { Art, Chip, Face, Find, Hero, Mark, Rail, Switch, Title, Tool, brief, firstName, turn } from './parts.jsx'
+import { goalMark } from '../bag/bookmarks.js'
+import { GoalMark, TrackControls } from './TrackControls.jsx'
+import { Art, Chip, Face, Find, Hero, Rail, Switch, Title, Tool, brief, firstName, turn } from './parts.jsx'
 
 const kinds = [['Flora & field', 'flower'], ['Fungi', 'mushroom'], ['Wildlife', 'firefly'], ['Fish', 'koi'], ['Minerals', 'crystal'], ['Shoreline', 'shell'], ['Seasonal', 'maple_leaf'], ['Relics', 'relic_mask']]
 const fish = Object.fromEntries(species.map(f => [f.id, f]))
@@ -33,7 +33,7 @@ export function GuideList({ s, view, look, pick, roomy, here, update }) {
         const seen = known(s, id), label = seen ? brief(id) : 'Not found yet'
         return <button className="pk-item" key={id} style={turn(i, roomy ? 6 : 5)} data-id={id} title={label} aria-label={label} aria-current={roomy && here.id === id || undefined} aria-description={seen && newFind(s, id) ? 'Just found' : undefined}
           onClick={() => { openFind(s, id); pick({ sec: 'guide', page: 'entry', id }) }}>
-          {isSaved(s, 'item:' + id) && <i className="pp-pack-pin" title="Bookmarked"><Mark k="bookmark"/></i>}
+          <GoalMark mark={goalMark(s, 'item:' + id)}/>
           <Art id={id} hidden={!seen}/>{seen && newFind(s, id) && <i className="pp-new" title="Just found"/>}
         </button>
       })}</div>

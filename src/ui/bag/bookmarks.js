@@ -25,3 +25,9 @@ export function toggleBookmark(s, key) {
   if (isTracking(s, id)) track(s, '')
   s.satchel.bookmarks = saved.includes(id) ? saved.filter(k => k !== id) : [...saved, id]
 }
+
+// Old hidden trackers are still saved. Only a visible goal gets the active pin.
+export function goalMark(s, key) {
+  if (!s.satchel.hideTracked && isTracking(s, key)) return 'pin'
+  return isSaved(s, key) ? 'bookmark' : null
+}

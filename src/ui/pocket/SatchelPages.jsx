@@ -3,8 +3,9 @@ import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { carried, discovered, fieldGuide, foodKind, group, info, name, relatedTo } from '../bag/inventory.js'
 import { Art, Find, Hero, Mark, Rail, Rows, Switch, Title, Tool, brief, turn } from './parts.jsx'
 import { handOver, munch } from './play.js'
+import { goalMark } from '../bag/bookmarks.js'
 import { trackedPlan } from '../bag/tracking.js'
-import { TrackControls } from './TrackControls.jsx'
+import { GoalMark, TrackControls } from './TrackControls.jsx'
 import './trackedPages.css'
 
 const groups = [['All', 'satchel'], ['Food', 'soup'], ['Foraging', 'mushroom'], ['Materials', 'wood'], ['Ingredients', 'rice'], ['Fish', 'koi'], ['Tools', 'net'], ['Furniture', 'table'], ['Keepsakes', 'wreath']]
@@ -58,7 +59,7 @@ function useActions({ s, eat, buff, place, release, gift, neighbour, tell, updat
 }
 
 export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, here, go }) {
-  const plan = trackedPlan(s), all = packed(s)
+  const plan = s.satchel.hideTracked ? null : trackedPlan(s), all = packed(s)
   const filter = view.filter
   const food = filter === 'Food'
   const rail = groups.filter(([k]) => k === 'All' || k === 'Food' || k === filter || all.some(id => group(id) === k))
@@ -82,10 +83,11 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
     <div className="pk-scroll">
       {!!items.length && <div className="pk-grid pp-grid">
         {items.map((id, i) => <button className="pk-item" key={id} style={turn(i, roomy ? 7 : 5)} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)}
+          data-needed={plan?.type === 'recipe' && plan.relevant.has(id) || undefined}
           aria-description={plan?.relevant.has(id) ? 'For ' + plan.title : undefined} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
           onClick={() => { met.set(id, s.satchel.last[id]); if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
           <Art id={id}/><em className="pk-num">{carried(s, id)}</em>
-          {plan?.relevant.has(id) && <i className="pp-pack-pin" title={'For ' + plan.title}><Mark k="bookmark"/></i>}
+          <GoalMark mark={goalMark(s, 'item:' + id)}/>
           {starred(s, id) ? <Mark k="star"/> : isNew(s.satchel, id) ? <i className="pp-new" title="Just found"/> : null}</button>)}
         {!roomy && !food && Array.from({ length: Math.max(0, 25 - items.length, -items.length % 5 + 5) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
       </div>}
@@ -189,7 +191,7 @@ export function ItemPage(ctx) {
 export function Options({ preferences, reset }) {
   return <div className="pk-scroll pp-sheet">
     <Hero><Art id="lantern"/></Hero><Title>Settings</Title>
-    <p>Stars mark favourites. Green bookmarks mark items for your goal. A sparkle marks a new find until you tap it.</p>
+    <p>A pin marks what you’re tracking. Bookmarks save things for later. Stars protect favourites. A sparkle marks a new find.</p>
     <button className="pk-pill wide" onClick={preferences}>Sound, camera and more</button>
     <button className="pk-pill soft wide" onClick={reset}>Start over…</button>
   </div>

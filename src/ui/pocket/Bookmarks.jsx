@@ -13,7 +13,7 @@ function OpenRow({ to, go, children }) {
 
 function Entry({ plan, active, s, update, go, guidanceEnv, root }) {
   const { key, type, icon, hidden, title, rows } = plan
-  const pinned = active && !s.satchel.hideTracked
+  const pinned = !!active
   const step = stepText(plan.step, nextHint(s, plan, guidanceEnv))
   const needs = active && type === 'recipe' && !plan.owned && !plan.lesson
     ? rows.filter(row => row.have < row.need) : []
