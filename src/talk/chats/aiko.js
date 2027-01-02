@@ -5,29 +5,23 @@ export default [
     { you: 'One of the children?', back: ['surprise: …One, two… No, they’re at home. But thank you for the fright.'] },
     { you: 'Rest?', back: ['laugh: Which shop sells that? I’ll take a dozen.'] }],
     next: { say: ['I had a system. I wrote it on my hand. Then I did the washing-up.', 'laugh: So now the plates know what we need, and I don’t.'] } },
-  { id: 'fourth', after: 'list', say: ['happy: Matches! The fourth thing was matches. I remembered in the bath.'], replies: [
-    { you: 'Did you get them?', back: ['sad: I got eggs. Again. We have so many eggs.'] },
-    { you: 'You had a bath?', back: ['soft: Four whole minutes. Nobody knocked for two of them.'] }] },
+  { id: 'fourth', after: 'list', say: ['happy: Matches! The fourth thing was matches. I remembered in the bath.', 'sad: So I went out for matches, and I got eggs. Again. We have so many eggs.'] },
   { id: 'sota', say: ['curious: You haven’t seen a small boy in a cap? With something alive in his pocket?'], replies: [
     { you: 'What sort of alive?', back: ['That’s what I’d like to know before I do the washing.'] },
     { you: 'He went that way', back: ['He always went that way. I’ve been going that way for nine years.'] },
-    { you: 'No, sorry', back: ['laugh: Did he tell you to say that? …You’re both terrible at it.'] }],
-    next: { say: ['He came home yesterday with one shoe, two sticks and somebody else’s hat. And so happy.'], replies: [ { you: 'Whose hat was it?', back: ['surprise: The scarecrow’s! I had to take it back in the dark and apologise!'] }, { you: 'He’ll remember these days', back: ['soft: I hope so. I’ll remember them for him, in case.'] }] } },
-  { id: 'pocket', after: ['sota', 0], say: ['It was a frog. In the pocket. I found it with my hand.'], replies: [
-    { you: 'Is the frog all right?', back: ['laugh: The frog’s fine! Everyone asks about the frog!'] },
-    { you: 'Are you all right?', back: ['happy: You’re the first person to ask. Yes. I only screamed a little.'] }] },
-  { id: 'umbrella', say: ['One umbrella between four of us. We’ve got it down to an art.'], replies: [
-    { you: 'How does it work?', back: ['The smallest gets the middle, and everybody else gets half a shoulder.'] },
-    { you: 'Get a bigger one', back: ['We had one. It took off with Sota on it. Only a little way.'] }],
-    next: { say: ['curious: What do you do when it all goes wrong at once? I collect people’s answers.'], replies: [ { you: 'I have a snack', back: ['happy: Fuku says the same! That makes two votes. That’s practically science.'] }, { you: 'I go for a walk', back: ['That’s what this is! I told them I’d gone for thread.'] }] } },
+    { you: 'No, sorry', back: ['laugh: Did he tell you to say that? …You’re both terrible at it.'] }] },
+  { id: 'scarecrow', say: ['Sota came home yesterday with one shoe, two sticks and somebody else’s hat. And so happy.', 'laugh: It was the scarecrow’s! I had to take it back in the dark and apologise!'] },
+  { id: 'pocket', after: ['sota', 0], say: ['It was a frog. In the pocket. I found it with my hand.', 'I only screamed a little.', 'laugh: The frog’s fine! Everyone asks about the frog!'] },
+  { id: 'umbrella', say: ['One umbrella between four of us. We’ve got it down to an art.', 'The smallest gets the middle, and everybody else gets half a shoulder.', 'laugh: We had a bigger one. It took off with Sota on it. Only a little way.'] },
+  { id: 'all-at-once', say: ['curious: What do you do when it all goes wrong at once? I collect people’s answers.'], replies: [
+    { you: 'I have a snack', back: ['happy: Fuku says the same! That makes two votes. That’s practically science.'] },
+    { you: 'I go for a walk', back: ['That’s what this is! I told them I’d gone for thread.'] }] },
   { id: 'minute', say: ['soft: Do you know what this is? This is me with nobody asking for anything.'], replies: [
     { you: 'I’ll go', back: ['No, stay. You haven’t asked for anything either. It’s lovely.'] },
     { you: 'What will you do with it?', back: ['I was going to think a thought all the way to the end. I’ve got the start of one.'] },
-    { act: 'Stand quietly', back: ['soft: …Oh, that’s good. You’re very good at this.'] }],
-    next: { say: ['The house is never quiet, you know. Even asleep they’re loud. One of them recites.'], replies: [ { you: 'Recites what?', back: ['laugh: Beetles. In order of size.'] }, { you: 'You’d miss it', back: ['soft: I went to stay with my sister for one night. I couldn’t sleep for the silence.'] }] } },
-  { id: 'thought', after: ['minute', 1], say: ['happy: I finished it! That thought. It took me since we last spoke.'], replies: [
-    { you: 'What was it?', back: ['That I’m rather happy. I’d been too busy to look.'] },
-    { you: 'Was it worth it?', back: ['laugh: It was quite short in the end. But all mine.'] }] },
+    { act: 'Stand quietly', back: ['soft: …Oh, that’s good. You’re very good at this.'] }] },
+  { id: 'recites', say: ['Our house is never quiet, you know. Even asleep they’re loud. One of them recites.', 'laugh: Beetles. In order of size.', 'soft: I stayed with my sister for one night, and I couldn’t sleep for the silence.'] },
+  { id: 'thought', after: ['minute', 1], say: ['happy: I finished it! That thought. It took me since we last spoke.', 'It was that I’m rather happy. I’d been too busy to look.'] },
   { id: 'supper', say: ['curious: Quick, before I get home. What’s for supper?'], replies: [
     { you: 'Soup', back: ['happy: Soup. One pot, one spoon each, nobody cuts anything up. You’re a genius.'] },
     { you: 'Eggs?', back: ['laugh: You’ve been in my kitchen.'] },
@@ -44,8 +38,8 @@ export default [
   { id: 'before', hearts: 2, until: ['button', 3], say: ['I used to dance, you know. Before I was somebody’s mum. Every festival.'], replies: [
     { you: 'You should again', back: ['surprise: At my age? With these shoes? …When’s the next one?'] },
     { you: 'Show me a step', back: ['happy: Here? With everyone… oh, quick then. One, and turn, and don’t you dare tell.'] },
-    { you: 'What was it like?', back: ['soft: Like being a lantern. That’s silly. But like that.'] }],
-    next: { say: ['Ishi played the drum, if you can believe it. Badly. We all danced to where the beat should have been.'], replies: [ { you: 'I’d love to see that', back: ['happy: Next festival, then. You drag me out by the elbow. I’ll complain. Don’t listen.'] }, { you: 'Do the children know?', back: ['laugh: Sota says I made it up. I’ve never been so insulted. I nearly did a spin.'] }] } },
+    { you: 'What was it like?', back: ['soft: Like being a lantern. That’s silly. But like that.'] }] },
+  { id: 'drum', hearts: 2, until: ['button', 3], say: ['Ishi used to play the drum at the festivals, if you can believe it. Badly.', 'laugh: We all danced to where the beat should have been.'] },
   { id: 'enough', hearts: 3, say: ['sad: Do you think they’ll remember the shouting, or the other bits?'], replies: [
     { you: 'The other bits', back: ['soft: I hope so. I do the other bits as loudly as I can.'] },
     { you: 'Ask Sota', back: ['laugh: I did. He said he remembers the pancakes. I’ll take pancakes.'] },
@@ -66,8 +60,6 @@ export default [
     { you: 'Is that all for supper?', back: ['This? This is a snack, with Sota in the house. Supper’s in the other arm.'] },
     { act: 'Steady the bag', back: ['happy: Ooh. A third hand. Do you come with a warranty?'] }] },
   { id: 'sock', doing: 'sock', say: ['surprise: It was up my sleeve! I’ve looked for this since Sunday!'], replies: [
-    { you: 'Where’s the other one?', back: ['Oh, the other one’s been in the drawer, being smug.'], replies: [
-      { you: 'They can finally meet', back: ['soft: Five days. They’ll have so much to say.'] },
-      { you: 'Check your other sleeve', back: ['laugh: Don’t! I’m frightened of what I’d find!'] }] },
+    { you: 'Where’s the other one?', back: ['Oh, the other one’s been in the drawer, being smug.', 'soft: They’ll have so much to say to each other.'] },
     { you: 'Whose is it?', back: ['laugh: Mine! That’s the worst of it. I’d blamed three children and a goat.'] }] },
 ]

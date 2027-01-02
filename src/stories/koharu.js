@@ -31,7 +31,7 @@ export default {
           { you: 'I wrote one too', back: ['laugh: Did you? Then there are two queens. In one hive that’s a war. …Or it’s a very well-loved child.'] },
           { you: 'What’s so hard about it?', back: ['“Are you lonely?” It’s quite a question, isn’t it? For before breakfast.'] }],
         next: {
-          say: ['It took me a week to see it. She isn’t asking the queen.', 'soft: It’s just the two of us out here, and forty thousand bees. She’d like to know if it’s enough.'],
+          say: ['It took me a week to see it. She isn’t asking the queen.', 'soft: It’s just the two of us out here, and nine thousand bees. She’d like to know if it’s enough.'],
           replies: [
             { you: 'Is it?', back: ['soft: It was very quiet, once. And then somebody small began making rules.'] },
             { you: 'What will you say?', back: ['soft: I’ll say that. Just that. I don’t think I need the voice.'] }] } }] },
