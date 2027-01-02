@@ -32,3 +32,17 @@
 .pk[data-cloud] button:active:not(:disabled){transform:scale(.95)}
 .pk[data-cloud] button:focus-visible{outline:3px solid #9c5622;outline-offset:1px}
 @keyframes cloud-settle{0%{translate:0 1px}48%{translate:0 -3px}100%{translate:0 0}}
+
+/* C: loose items with tucked quantity labels. */
+.pk[data-cloud][data-sec=satchel] .pk-item .pk-art{width:84%;position:relative}
+.pk[data-cloud][data-sec=satchel] .pk-item:before{content:'';position:absolute;inset:72% 20% 11%;background:radial-gradient(ellipse,#69370833,transparent 70%)}
+.pk[data-cloud][data-sec=satchel] .pk-item:is([aria-current=true],[aria-pressed=true]){
+ background:radial-gradient(ellipse at 50% 56%,var(--pk-on) 36%,transparent 71%)
+}
+.pk[data-cloud] .pk-item:is([aria-current=true],[aria-pressed=true]) .pk-art{translate:0 -3px}
+.pk[data-cloud] .pk-num{background:#fffbef;box-shadow:0 1px 2px #673d1c40;min-width:20px;border-radius:13px;right:3%;bottom:1%;padding:2px 5px;text-align:center}
+.pk[data-cloud=B] .pk-num{background:#fff0c8;rotate:-4deg}
+.pk[data-cloud=C] .pk-num{background:#ffdf95;border:1px solid #b68147}
+.pk[data-cloud=C] .pk-item:nth-child(3n) .pk-art{rotate:5deg}
+.pk[data-cloud=C] .pk-item:nth-child(3n + 1) .pk-art{rotate:-5deg}
+.pk[data-cloud] .pk-num[data-count="1"]{display:none}

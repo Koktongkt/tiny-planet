@@ -81,7 +81,7 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
           data-needed={plan?.type === 'recipe' && plan.relevant.has(id) || undefined}
           aria-description={plan?.relevant.has(id) ? 'For ' + plan.title : undefined} aria-pressed={roomy ? undefined : menu?.id === id} aria-current={roomy && here.id === id || undefined}
           onClick={() => { met.set(id, s.satchel.last[id]); if (roomy) return pick({ sec: 'satchel', page: 'item', id }); tell(''); setMenu(menu?.id === id ? null : { id }) }}>
-          <Art id={id}/><em className="pk-num">{carried(s, id)}</em>
+          <Art id={id}/><em className="pk-num" data-count={carried(s, id)}>{carried(s, id)}</em>
           <GoalMark mark={goalMark(s, 'item:' + id)}/>
           {starred(s, id) ? <Mark k="star"/> : isNew(s.satchel, id) ? <i className="pp-new" title="Just found"/> : null}</button>)}
         {!roomy && !food && Array.from({ length: Math.max(0, 25 - items.length, -items.length % 5 + 5) }, (_, i) => <i className="pp-dot" key={i} aria-hidden="true"/>)}
