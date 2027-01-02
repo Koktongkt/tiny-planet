@@ -220,6 +220,14 @@ Use [the shared find cue](../src/collections/findCue.js) in the outdoor pickup l
 - The world owns one reusable sprite and texture and borrows geometry. Only its rim material copies change. Restore the original material on exit and dispose the copies and texture on unmount.
 - Run `node --test tests/unit/find-cue.test.mjs`. In field review, compare wheat, field peas and a night find on approach, in reach, then after gathering. Verify the empty bed stays unmarked and the item reaches inventory.
 
+### Focus guidance
+
+When a player chooses Focus, the area highlight on the map leads to the region. Within 4.6 world units, [one gold bookmark](../src/collections/focusCue.js) points to a nearby live source of the selected item or next ingredient. Follow it at the screen edge, then look under its tip. On arrival, the usual action prompt takes over. Fishing marks an available cast in the suggested waters. A tree or dig site signals an opportunity to try, without predicting a random reward.
+
+Offer positions in planet coordinates through `focus.offer(position, height)` after checking availability and before testing interaction distance. Keep normal reach, tap priority and draw limits unchanged. The [marker](../src/ui/glass/FocusMarker.jsx) adds no pointer target or world light and stays still under reduced motion.
+
+Run `node --test tests/unit/focus-cue.test.mjs` and check on a phone that a second apple tree takes over when the first runs out. Hiding the tracker or leaving Focus must clear the marker.
+
 ### D • Shared handoff brought forward
 
 For outdoor finds, KT chose the satchel as the only collection finish. Keep the approved A/B glints and soft rim on approach. Once collecting, suppress new cues, the flying HUD icon, item spin, sparkle burst and standard pickup toast. Existing quest, journal and lesson messages remain independent. Fishing and water filling retain their own actions.
@@ -288,7 +296,7 @@ The bench, C, the satchel and the journal all lead to one menu with Crafting and
 
 ### E18–20 • Finished goods and inventory polish
 
-Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table.
+Reset keeps its confirmation, in the satchel's options. The guide can filter by discovery status and section. Recipe availability and category are independent filters. The Food card reads effects and game minutes from the live buff table. Swift, Lucky and Cozy keep their normal duration after eating. Keep their countdowns off the gameplay screen so the quest and tracker stay clear.
 
 The shared icon renderer reads separate sheets for field finds and finished goods, and one for [menu and action pictures](cloud-pocket.md#menu-and-action-pictures). Keep the keys in `fieldIds.json` in the same order as `finds.json`. The second sheet, `goods.webp`, is a 12 by 13 grid of 144-pixel cells. Its `goods.json` companion records the pictures in order: the recipe designs, generic fish, then the six birch goods and the orchard, toadstool glade, heather rocks and sandy coast goods, six each. Birch planks reuse the wooden plank picture. Add new pictures at the end. All 30 fish use a third sheet, `catches.webp`, 6 by 5 cells of 192 pixels in `FISH_IDS` order, baked from their own models by `studios/fishArt.js`. Run `studios/bakeGoods.js` like the field art bake. The models in `studios/madeGoods.js` only run in that studio. The satchel, recipe lists and journal use flat renders with the same camera treatment, outlines and palette as the field collection.
 

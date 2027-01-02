@@ -1,0 +1,8 @@
+/* This is a sign over the find, never a second action button. */
+.g-focus-marker{position:fixed;left:-20px;top:-20px;width:40px;height:40px;pointer-events:none;filter:drop-shadow(0 2px 2px #593a2059)}
+.g-focus-marker svg{display:block;width:100%;height:100%;pointer-events:none}
+html:has(.tk-talking,.mm-big) .g-focus-marker{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .g-focus-marker:not([data-still]) svg{animation:focus-hover 2.6s ease-in-out infinite}
+}
+@keyframes focus-hover{50%{transform:translateY(-3px)}}

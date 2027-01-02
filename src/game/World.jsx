@@ -409,8 +409,24 @@ export function GameWorld() {
     const cands = CANDS; cands.length = 0
     const consider = (o, d, lim) => { if (inside && !o.inside) return; if (d < lim) cands.push({ o, d, lim, cos: null }) } // indoors only the house's own interactables count
     forageTick(force)
-    field.current?.tick(P,dt,FORAGE_N)
+    // Focus borrows the same live candidates as the prompt, without changing
+    // their reach, facing rules, or which action receives the player's tap.
+    const guide = G.findGuide
+    const focus = guide && !inside && !active && !ACT.kind && !G.ui.lock && !G.ui.panel &&
+      !G.ui.fish && !G.ui.place && !G.ui.cook && !field.current?.before ? guide : null
+    if (focus) focus.begin(_pp)
+    else guide?.hide()
+    const landFocus = P.rowing || P.sailing ? null : focus
+    field.current?.tick(P, dt, FORAGE_N, landFocus)
     let forageShown = 0, find = null, range = 1.75
+    const glint = (sp, gap) => {
+      if (anim.current || G.ui.panel || gap >= 1.75) return
+      if (focus && (sp.item === focus.item) !== (find?.item === focus.item)) {
+        if (sp.item !== focus.item) return
+      } else if (gap >= range) return
+      range = gap
+      find = sp
+    }
     for (const sp of L.spots) {
       const g = refs.current[sp.id]; if (!g) continue
       const live = (legacyProps||sp.water||!!field.current) && (field.current?.live(sp) ?? available(sp.id)) && (!sp.night || night) && (field.current&&!field.current.before || !!field.current?.seasonOverride || sp.forage === undefined || sp.forage < (FORAGE_N[sp.item] || 0))
@@ -420,14 +436,14 @@ export function GameWorld() {
         ? _pp.distanceTo(sp.pos)<(TOUCH?3:4)
         : camera.position.distanceTo(_w.copy(sp.pos).applyMatrix4(planetRef.current.matrixWorld)) < (sp.item === 'glowmoss' && G.s.tools.lantern ? 14 : sp.forage !== undefined ? (TOUCH ? 3 : 4) : 10)
       if (g.visible && sp.forage !== undefined && ++forageShown > (TOUCH ? 1 : 2)) g.visible = false //   a short draw range, at most 2 on screen (1 on touch: mobile.village sits at its 350k cap)
+      if (landFocus?.item === sp.item && !sp.water && (sp.forage === undefined || !field.current)) landFocus.offer(sp.pos)
       if (g.visible) {
         g.position.copy(sp.pos); g.scale.setScalar(1)
         field.current?.pose(sp,g)
         if (sp.item === 'firefly') g.position.addScaledVector(sp.n, Math.sin(performance.now() / 600 + sp.spin) * 0.05)
         if (sp.item === 'glowmoss') g.scale.setScalar(G.s.tools.lantern && night ? 1.25 : 1)
         if (!anim.current && !sp.water && !inside && !G.ui.panel && !field.current?.before) {
-          const gap = _pp.distanceTo(sp.pos)
-          if (gap < range) { range = gap; find = sp }
+          glint(sp, _pp.distanceTo(sp.pos))
         }
         const d = _pp.distanceTo(sp.standPos); consider({ kind: 'spot', spot: sp, id: sp.id, at: atPlanet(sp.water ? sp.standPos : sp.pos, sp.water ? 0.05 : sp.item === 'firefly' ? 0.18 : 0.1), obj: sp.water ? null : g }, d, sp.water ? 0.75 : sp.item === 'firefly' ? 0.5 : 0.42)
       }
@@ -435,8 +451,12 @@ export function GameWorld() {
     // CloudFlock registers the animal prompts through NEAR.
     consider({ kind: 'bench', id: 'bench', at: atPlanet(L.bench.pos, 0.45) }, _pp.distanceTo(L.bench.pos), 0.5)
     for (const p of G.s.placed) if (!G.ui.place && !p.in) { const dp = posOf(new THREE.Vector3(...p.n)); consider({ kind: 'decor', id: 'decor' + p.uid, uid: p.uid, item: p.item, at: atPlanet(dp, 0.25) }, _pp.distanceTo(dp), 0.35) }
-    if (H) for (const f of H.near) f(consider, _pp) // door, pets, dug-up finds, indoor decor
-    if (!inside && NEAR.size) { const glint = (sp, gap) => { if (gap < range && !anim.current && !G.ui.panel) { range = gap; find = sp } }, ctx = { consider, P, pp: _pp, night, dt, glint }; for (const f of NEAR) f(ctx) } // world chunks' own (game/near.js)
+    if (focus?.item === 'seedpack') focus.offer(L.bench.pos, .46)
+    if (H) for (const f of H.near) f(consider, _pp, focus) // door, pets, dug-up finds, indoor decor
+    if (!inside && NEAR.size) {
+      const ctx = { consider, P, pp: _pp, night, dt, glint, focus }
+      for (const f of NEAR) f(ctx)
+    }
     if (!OLD_WORLD && !inside) for(const {n,bucket,id,pos:wellPos} of wells){
       const distance = _pp.distanceTo(wellPos)
       const lifted=advanceBucket(bucket,dt,n)
@@ -448,6 +468,7 @@ export function GameWorld() {
         G.onActivity?.('gather')
       }
       const raising = bucket.phase === 'full'
+      if (focus?.item === 'water' && G.s.tools.can && !bucket.miller) focus.offer(wellPos, .66)
       if (distance < .85 && (raising || bucket.phase === 'ready')) {
         consider({kind:'ext', id:id+(raising?'-raise':'-lower'), icon:'water',
           verb:raising?'Raise':'Lower', name:'the bucket', at:atPlanet(wellPos,.38),
@@ -536,6 +557,8 @@ export function GameWorld() {
     if(!OLD_WORLD&&!inside&&!G.ui.fish&&!G.ui.panel&&!G.ui.lock&&G.s.tools.rod&&!ACT.kind&&cands.every(c=>c.o.quiet||PIP.test(c.o.id)||c.o.kind==='spot'&&c.d>.3)&&!window.__bike?.RIDE?.mounted&&!window.__kiteMove){
       const sp=castSite(P) // Pip greeting her, or a reed further along the bank, never shuts out the water
       if(sp&&available(sp.id)){
+        // The ring shows a viable cast, never a guaranteed fish or a fixed spawn.
+        if (focus?.item === 'fish' && focus.area === (sp.zone === 'rocks' ? 'lighthouse' : sp.zone)) focus.offer(sp.pos, .05)
         for(const c of cands)if(PIP.test(c.o.id))c.o.quiet=true // facing the water with a rod, she casts; turned away, she pets him
         consider({kind:'spot',spot:sp,id:sp.id,at:atPlanet(sp.pos,.055)},.28,.8)
       }
@@ -559,6 +582,7 @@ export function GameWorld() {
       if (G.autoAct === queued) G.autoAct = null
     }
     placePrompt(camera, dt, H && H.playerObj) // the in-world bubble follows its anchor
+    focus?.draw(camera, planetRef.current.matrixWorld, best, innerWidth, innerHeight)
     const now = performance.now() / 1000
     // light-weight target: gold outline on the item (see-through while the traveller covers it); water: a ring of sparkles
     const lt = best && best.weight === 'light' && best.obj && !G.ui.panel ? best : null

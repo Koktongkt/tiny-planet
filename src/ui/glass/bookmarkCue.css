@@ -6,12 +6,18 @@
 .g-bookmark .pk-art{position:relative;display:block;flex:none;width:30px;height:30px}
 .g-bookmark .pk-art[data-ghost]{filter:brightness(0) invert(67%) sepia(70%)}
 .g-bookmark .pp-perfect{position:absolute;right:-2px;top:0;color:#ad6c1c;font-style:normal}
-.g-bookmark b{font-size:15px;color:#466837;font-weight:600;white-space:nowrap}
-.g-goal-place{min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.g-goal-place{display:block;min-width:0}
+.g-goal-place b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600}
+.g-goal-place small{display:block;font-size:13px;color:#466837;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html:has(.tk-talking) .g-bookmark{display:none}
 html.tp-touch .g-guidance:has(.g-bookmark){left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 64px)}
 html.tp-touch .g-bookmark{font-size:15px;max-width:min(300px,calc(100vw - 90px));padding-right:12px}
 @media (max-height:520px) and (min-width:545px){
   html.tp-touch .g-guidance:has(.g-bookmark){flex-direction:row}
   html.tp-touch .g-guidance:has(.g-bookmark) .g-quest,html.tp-touch .g-bookmark{max-width:min(284px,calc((100vw - 120px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))}
+}
+/* Leave room for both the destination and the name beside the corner map. */
+@media (max-width:370px){
+  html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-bookmark{padding-inline:8px;gap:4px;font-size:14px}
+  .g-goal-place small{font-size:12.5px;white-space:normal;overflow-wrap:anywhere}
 }

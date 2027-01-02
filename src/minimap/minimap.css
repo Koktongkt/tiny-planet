@@ -49,4 +49,17 @@ html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-guidance :is(.g-quest,.g-b
     max-width:min(284px,calc((100vw - 140px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))
   }
 }
-html.tp-touch:has(.g-guidance :is(.g-quest,.g-bookmark)) .mm-touch:not(.mm-big) .mm-btn{right:-6px}
+/* Keep the full touch target. Only the small paper disc sits on the rim.
+   The separate Map launcher keeps its original size. */
+html .mm-wrap:has(.mm-open) .mm-btn{
+  --exit-disc:24px;-webkit-tap-highlight-color:transparent;isolation:isolate;display:grid;place-items:center;
+  background:transparent;box-shadow:none;font-size:16px;line-height:1
+}
+.mm-wrap:has(.mm-open) .mm-btn::before{
+  content:'';position:absolute;inset:0;margin:auto;z-index:-1;
+  width:var(--exit-disc);height:var(--exit-disc);border-radius:50%;
+  background:var(--g-fill,#fffaf0);box-shadow:var(--g-shadow,0 1px 4px #4a3a3533)
+}
+html.tp-touch .mm-wrap.mm-touch:not(.mm-big):has(.mm-open) .mm-btn{right:-12px;top:-10px}
+html .mm-wrap.mm-big:has(.mm-open) .mm-btn{--exit-disc:30px;font-size:18px}
+.mm-wrap:has(.mm-open) .mm-btn:active::before{background:var(--g-on,#ffe38f)}

@@ -310,12 +310,13 @@ function Critters({ P }) {
     mats.wing.dispose()
   }, [mats])
   useEffect(() => {
-    const f = ({ consider, pp, night }) => {
+    const f = ({ consider, pp, night, focus }) => {
       if (night) return
       CRIT.forEach((c, i) => {
         if (c.s !== 'rest') return
-        const d = pp.distanceTo(c.pos); if (d > 0.55) return
         const hopper = c.kind === 'hopper', insect = hopper ? 'grasshopper' : 'butterfly'
+        if (focus?.item === insect) focus.offer(c.pos, .1)
+        const d = pp.distanceTo(c.pos); if (d > 0.55) return
         consider({ kind: 'ext', id: 'critter-' + i, icon: insect, verb: 'Catch', name: 'the ' + insect, at: atPlanet(c.pos, 0.08),
           act: () => { if (c.s !== 'rest') return; P.target = null; const f2 = _b.copy(c.n).sub(P.n).projectOnPlane(P.n); if (f2.lengthSq() > 1e-10) { P.fwd.copy(f2.normalize()); if (P.face) P.face.copy(P.fwd) }
             startAct('net', { dur: 1.05, item: 'net', spark: c.pos.clone(), sparkDelay: 420, sparkN: 10, sound: false }); c.s = 'caught'; c.t = 0

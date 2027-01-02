@@ -17,6 +17,7 @@ test('desktop HUD layout and map at 1280', async ({ page }) => {
   await expect(page.locator('.mm-map')).toBeVisible()
   const clock = await page.locator('.tp-clock').boundingBox()
   const mapBtn = await page.locator('.mm-btn').boundingBox()
+  await expect(page.locator('.tp-bagbtn')).not.toHaveText(/\d/)
   const bag = await page.locator('.tp-bagbtn').boundingBox()
   // identity bar + weather ring top-left, menu buttons top-right, minimap bottom-left
   expect(clock.x).toBeLessThan(40)

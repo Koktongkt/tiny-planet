@@ -1,8 +1,7 @@
-// Stage B DOM side (lazy chunk): settings, errands board, gift picker + reaction, and the food-buff chips.
+// Stage B DOM side (lazy chunk): settings, errands board, gift picker + reaction.
 // Studio's panels (src/ui/*) are presentational; state + rules come from ./live.js. Each panel is its own lazy chunk.
 import React, { Suspense, lazy, useEffect, useState } from 'react'
 import { G, emit } from '../game/store.js'
-import { Icon } from '../game/icons.jsx'
 import { PROFILES } from '../talk/profiles.js'
 import { thanks } from '../ui/gifts/thanks.js'
 import { getLayers, setLayer, getOutput, setOutput, resetLayers } from '../audio/layers.js'
@@ -18,10 +17,6 @@ const ErrandsBoard = lazy(() => import('../ui/errands/ErrandsBoard.jsx'))
 const GiftPicker = lazy(() => import('../ui/gifts/GiftPicker.jsx'))
 const GiftReaction = lazy(() => import('../ui/gifts/GiftReaction.jsx'))
 const close = () => { G.ui.panel = null; G.ui.gift = null; emit() }
-function Buffs() {
-  const list = SB.activeBuffs(); if (!list.length) return null
-  return <div className="tp-buffs">{list.map(b => <div key={b.id} className={'tp-buff g-glass b-' + b.id} title={`${b.name}: ${b.desc}`}><Icon id={b.src || 'leaf'} size={30} /><span><b>{b.name}</b><small>{b.left >= 60 ? `${Math.floor(b.left / 60)}h ${String(b.left % 60).padStart(2, '0')}m` : `${b.left}m`}</small></span></div>)}</div>
-}
 function Reaction() {
   const [r, setR] = useState(null)
   useEffect(() => { window.__sbReact = (kind, name) => setR({ kind, name, k: performance.now() }); return () => { window.__sbReact = null } }, [])
@@ -31,7 +26,7 @@ function Reaction() {
 export function StageBPanels() {
   const p = G.ui.panel
   return <Suspense fallback={null}>
-    <Buffs /><Reaction />
+    <Reaction />
     {p==='together'&&G.ui.visit&&<Together visit={G.ui.visit}/>}
     {p === 'paper' && G.ui.paper && <Paper sheet={G.ui.paper} />}
     {p === 'draw' && G.ui.draw && <Draw sheet={G.ui.draw} />}

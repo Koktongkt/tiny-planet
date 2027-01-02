@@ -96,7 +96,7 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,touch})
    if(!pass.before&&sp.zone==='meadow'&&r?.soft&&T.night<.5&&T.wet<.55)
     GAME.P.fieldRustle={n:sp.n,until:performance.now()+1000}
   },
-  tick(P,dt,counts){
+  tick(P,dt,counts,focus){
    if(pass.before)return
    if(T.wet>.5)soakedDay=G.s.day
    let closest,second,next=null,nextRange=releaseAt
@@ -138,6 +138,9 @@ export function setup({review=false,L,G,GAME,refs,T,camera,planetRef,add,touch})
      continue
     }
     if(sp.forage!==undefined&&r.state==='ripe'){
+     // Guide to a ripe bed even if another, nearer plant currently occupies
+     // the phone's single draw slot. Never change which plant can be picked.
+     if(focus?.item===sp.item)focus.offer(sp.pos)
      r.range=distance
      if(G.autoAct===sp.id)r.range=-1
      if(!closest||r.range<closest.range){second=closest;closest=r}

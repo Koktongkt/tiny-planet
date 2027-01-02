@@ -64,7 +64,8 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 
 A quest and a bookmark can be active together. Leave the selected quest directly under the clock and keep
 its tap to expand. [BookmarkCue](../src/ui/glass/BookmarkCue.jsx) adds one short line after it, or alongside
-it on short landscape phones. Tapping the line opens the checklist in the pocket. Leave the movement stick,
+it on short landscape phones. A tracked recipe keeps its finished picture and name on the HUD while
+the destination follows its next step. Ingredient quantities belong in the checklist. Tapping the line opens the checklist in the pocket. Leave the movement stick,
 action buttons, clock and quest selection to their existing owners.
 
 - [TrackControls](../src/ui/pocket/TrackControls.jsx) serves item details, the Guide, Recipes, Workshop and
@@ -72,7 +73,9 @@ action buttons, clock and quest selection to their existing owners.
   keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
   filtering active. Open the bookmark beside Close to switch goals or show the line again.
 - [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
-  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it. Save v14
+  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it.
+  An item tracker shows its picture, name and clue without a quantity. A tracked find continues to guide
+  her to the source after she collects one. Actual stack sizes stay on Satchel tiles. Save v14
   preserves the pre-existing tracked plan, including old workbench names. Keep Journal data independent.
 - [Tracking](../src/ui/bag/tracking.js) reads the current inventory on each update. Count stored ingredients
   separately, suggest the drawer when helpful, and respect suitable fish and favourites. Apple pie can lead
@@ -89,8 +92,10 @@ action buttons, clock and quest selection to their existing owners.
 
 The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
 selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
-matters. Focus also lights a single area on the [map](map-and-planet-view.md) and strengthens the nearby
-glint for a matching find. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+matters. Focus also lights a single area on the [map](map-and-planet-view.md) and prioritises the glint for a matching find.
+A [gold bookmark](../src/ui/glass/FocusMarker.jsx) marks one nearby source, points towards it at the
+screen edge and yields to its action prompt on arrival. It never captures a touch. The map can still
+show the region when the next bonus or catch must wait. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
 
 [Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
 [collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will
@@ -259,6 +264,8 @@ only when there is a keyboard.
   choose what to do with the fish. The fish holds still, and its picture is fetched when a cast starts (`warmPictures` in FishingSession.jsx), so it is there when the
   card opens. The description and where it was caught show only the first time she catches that kind; after that
   the description is in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C, only a name tag.
+
+The small map uses a 24 px close disc and a 30 px disc when enlarged. Keep a 44 px touch target on both.
 
 ### Nearby actions
 

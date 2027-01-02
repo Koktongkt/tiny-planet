@@ -7,7 +7,7 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 | File | What it holds |
 | --- | --- |
 | [places.js](../src/minimap/places.js) | Every named place and railway halt. Positions are imported from the modules that build the world |
-| [icons.js](../src/minimap/icons.js) | The ink-and-wash place marks, drawn in code |
+| [icons.js](../src/minimap/icons.js) | Hand-drawn landmarks, the map’s canvas strip and the player arrow |
 | [Minimap.jsx](../src/minimap/Minimap.jsx) | The painted ground, the globe projection, names, the player, Pip and Home markers, and the enlarged map |
 | [PlanetNames.jsx](../src/minimap/PlanetNames.jsx) | The names, Home and the "you are here" pin over the planet in planet view |
 
@@ -20,6 +20,18 @@ The round map in the corner (M, its button, or Map in the phone menu) and planet
 - When home is round the back, its mark sits on the rim with an arrow pointing the short way round. Nothing is drawn over it.
 - The ground is shaded at 440 px at most and only when she moves; marks and names are drawn at full resolution on top.
 - The map is a plain 2D canvas in a lazy chunk. It adds nothing to WebGL draw calls or the startup chunk.
+
+### Landmark illustrations
+
+Each place has its own silhouette. Use curved eaves for the cottage, overlapping roofs for the village and the
+stone arch with its gold seal for the museum. Give the forms sunlit and shaded faces with a narrow cream edge.
+The small map leaves out details like the lanterns and window bars. The folded yellow arrow stays centred.
+Only the mark underneath it fades as the player crosses a landmark, so the map keeps every place at its real position.
+
+[Minimap](../src/minimap/Minimap.jsx) owns one 2D strip of the ten drawings while visible. Each mark fits in
+an 80 × 80 pixel cell including its margin. Reuse the painted cells when the player moves and release the
+strip with the timer on close, resize or unmount. Check the compact map directly over the village in daylight
+and at night, then open the enlarged map and check Home, nearby names and the arrow on the rim.
 
 ### Optional bookmark guidance
 
@@ -45,7 +57,7 @@ opposite phone corner when the quest or bookmark needs space under the clock.
 
 ## Checks
 
-`node --test tests/unit/minimap.test.mjs tests/unit/orbit-detail.test.mjs tests/unit/render-memory.test.mjs`, and
+`node --test tests/unit/minimap.test.mjs tests/unit/map-art.test.mjs tests/unit/orbit-detail.test.mjs tests/unit/render-memory.test.mjs`, and
 `npm run test:smoke -- --project=desktop hud.spec.js`, which opens the map behind a panel and enlarges it, then checks in a second test that planet view draws the planet, her pin and the names.
 
 For the Keeper’s Peak trail, run `npm run perf:budget -- http://localhost:4173/ --only desktop --view orbit`

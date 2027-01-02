@@ -15,7 +15,7 @@ import { areaCentre, paintArea } from './pocketArea.js'
 import { PLACES, STATIONS } from './places.js'
 import { PlanetNames } from './PlanetNames.jsx'
 import { subscribeView } from '../common.jsx'
-import { INK, drawIcon } from './icons.js'
+import { INK, makeMarks, playerArrow } from './icons.js'
 
 const TOUCH = typeof window !== 'undefined' && (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window)
 const LAT0 = OLD_WORLD ? -1.25 : -1.5, LAT1 = OLD_WORLD ? 1.35 : 1.5 // the band that has anything on it (old world: poles are empty meadow; now the Peak and the sea reach them)
@@ -85,12 +85,12 @@ function makeGlobe(size, td) {
 }
 // place marks and names, nearest the middle of the disc largest; a name that would touch another, a mark or the rim is left out
 const MARKS = [...PLACES].sort((a, b) => a.p - b.p).map(p => ({ ...p, ll: ll(p.n) })), HALTS = STATIONS.map(s => ll(s.n))
-function drawPlaces(g, globe, lon, lat, D0, home) {
-  const big = D0 >= 150, icon = Math.max(11, Math.min(30, D0 * .1)), font = Math.max(10, Math.min(18, D0 * .056)), k = D0 / 2
+function drawPlaces(g, globe, lon, lat, D0, home, marks) {
+  const big = D0 >= 150, icon = Math.max(15, Math.min(36, D0 * .115)), font = Math.max(10, Math.min(18, D0 * .056)), k = D0 / 2
   const at = ([lo, la]) => { const [x, y, z] = globe.project(lo, la, lon, lat); return z < .05 ? null : [k + x * k, k + y * k] }, inside = (x, y, m) => Math.hypot(x - k, y - k) < k - m
   g.lineWidth = 1; for (const h of HALTS) { const q = at(h); if (!q || !inside(...q, 4)) continue; g.fillStyle = '#fff8e4'; g.strokeStyle = INK; g.beginPath(); g.arc(...q, Math.max(1.8, D0 * .013), 0, 6.28); g.fill(); g.stroke() }
-  const taken = [[k - 9, k - 10, k + 9, k + 9]], seen = [], free = (b) => taken.every(t => b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3])
-  const mark = (m, x, y, s) => { if (m.icon) { drawIcon(g, m.icon, x, y, s); taken.push([x - s * .4, y - s * .4, x + s * .4, y + s * .4]) } seen.push([m, [x, y], s]) }
+  const taken = [[k - 10, k - 11, k + 10, k + 10]], seen = [], free = (b) => taken.every(t => b[2] < t[0] || b[0] > t[2] || b[3] < t[1] || b[1] > t[3])
+  const mark = (m, x, y, s) => { if (m.icon) { marks.draw(g, m.icon, x, y, s, k); taken.push([x - s * .4, y - s * .4, x + s * .4, y + s * .4]) } seen.push([m, [x, y], s]) }
   const scale = (x, y) => icon * (.7 + .3 * (1 - Math.hypot(x - k, y - k) / k))
   if (home) { const m = { id: 'home', name: 'Home', icon: 'home' }, q = at(home), s = icon * .9
     if (q && inside(...q, icon * .6)) mark(m, ...q, scale(...q)); else { // round the back, or lost at the rim: the house sits on the rim with an arrow pointing the short way round
@@ -123,7 +123,7 @@ export default function Minimap() {
   // paint when the panel closes. A hidden canvas reads 0 x 0, which stops the timer until it is back.
   useEffect(() => { const el = ref.current; if (!el) return; const fit = () => setSize(s => s && s[0] === el.clientWidth && s[1] === el.clientHeight ? s : [el.clientWidth, el.clientHeight]); fit(); const watch = new ResizeObserver(fit); watch.observe(el); return () => watch.disconnect() }, [on])
   useEffect(() => { if (!on || !size || !size[0]) return; const D0 = Math.min(size[0], size[1]), dpr = Math.min(2, devicePixelRatio || 1), D = Math.round(D0 * dpr), cv = ref.current; cv.width = D; cv.height = D
-    const g = cv.getContext('2d'); let globe = null, t0 = performance.now()
+    const g = cv.getContext('2d'), marks = makeMarks(D0 < 150); let globe = null, t0 = performance.now()
     const tick = () => { const pad = document.querySelector('.tp-pad'); setIdle(!!(pad && pad.classList.contains('tp-idle')))
       if (!globe) { t0 = performance.now(); globe = makeGlobe(D, ground.current ||= paintGround(TW, TH).getContext('2d').getImageData(0, 0, TW, TH).data); window.__minimap = { paintedMs: +(performance.now() - t0).toFixed(1), ticks: 0 } }
       const P = window.__player, H_ = window.__home; if (!P) return
@@ -134,13 +134,12 @@ export default function Minimap() {
       const L = window.__layout, focus = window.__game?.G?.pocketFocus
       const centre = focus && areaCentre(focus.area, L?.homeN)
       if (centre) paintArea(g, k, globe.project(...ll(centre), lon, lat))
-      drawPlaces(g, globe, lon, lat, D0, L?.homeN && !inside ? ll(L.homeN) : null)
+      drawPlaces(g, globe, lon, lat, D0, L?.homeN && !inside ? ll(L.homeN) : null, marks)
       const Dg = window.__dog; if (Dg?.n && !inside) { const [dl, da] = ll(Dg.n); dot(dl, da, '#c98a4b', 2.6) }
       const f = P.face && P.face.lengthSq() > 0.5 ? P.face : P.fwd, east = { x: Math.cos(lon), z: -Math.sin(lon) }, fe = f.x * east.x + f.z * east.z, fn = f.y * Math.cos(lat) - (f.x * Math.sin(lon) + f.z * Math.cos(lon))
-      const a = Math.atan2(fe, fn); g.save(); g.translate(k, k); g.rotate(a); g.shadowColor = 'rgba(255,200,90,.9)'; g.shadowBlur = 6
-      g.fillStyle = '#ffd45e'; g.strokeStyle = '#6a4010'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke(); g.restore()
+      playerArrow(g, k, Math.atan2(fe, fn))
       window.__minimap.ticks++; window.__minimap.lastMs = +(performance.now() - s).toFixed(2) }
-    const id = setInterval(tick, 100); tick(); return () => clearInterval(id) }, [on, size])
+    const id = setInterval(tick, 100); tick(); return () => { clearInterval(id); marks.dispose() } }, [on, size])
   if (phone() && !on) return <PlanetNames />
   const stop = e => e.stopPropagation() // (the buttons drop focus after a click, so Space keeps jumping)
   return <>

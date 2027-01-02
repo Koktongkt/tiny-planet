@@ -7,7 +7,7 @@ const stations = new Map([
 ])
 
 export function nextHint(s, goal, env) {
-  if (!goal || goal.owned || goal.lesson || goal.step.lesson || goal.ready || stations.has(goal.step.place)) return null
+  if (!goal || goal.owned || goal.lesson || goal.step.lesson || (goal.ready && !goal.repeatable) || stations.has(goal.step.place)) return null
   return clue(s, goal.step.id, env)
 }
 
@@ -21,11 +21,16 @@ export function stepText(step, hint) {
 
 export function focusFor(s, goal, env, hint) {
   if (!goal || s.satchel.guidance !== 'focus' || s.satchel.hideTracked || goal.owned ||
-      (goal.type === 'item' && goal.ready) || goal.lesson || goal.step.lesson) return null
+      (goal.type === 'item' && goal.ready && !goal.repeatable) || goal.lesson || goal.step.lesson) return null
   const { id, place } = goal.step
   if (stations.has(place)) return { area: stations.get(place), item: null }
   const next = hint === undefined ? nextHint(s, goal, env) : hint
-  return next?.area && !next.depleted ? { area: next.area, item: sourceId(id) } : null
+  if (!next?.area || next.depleted) return null
+  // A later bonus day or unsuitable fishing conditions may still have a useful
+  // map region. Only lead her to the actual spot when it can help right now.
+  const item = sourceId(id)
+  const wait = next.returnDay > s.day || (item === 'fish' && next.availability)
+  return { area: next.area, item: wait ? null : item }
 }
 
 // Give an ingredient the same level of disclosure as its Guide page. Preserve

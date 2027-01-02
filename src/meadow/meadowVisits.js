@@ -57,7 +57,7 @@ export function meadowVisits(game,flock,sim){
     P.target=null;P.gs=0;P.move=0;G.autoAct=null
     job={s,kind,t:0,wait:0,contact:new Vector3(),dur:durations[kind],start:P.n.clone(),day:G.s.day,nextSound:.63}
   }
-  function offer({consider,P,pp}){
+  function offer({consider,P,pp,focus}){
     if(!player||busy()||P.h>.04||ACT.kind&&ACT.kind!=='cloudCare')return
     if(P.marketSeat?.meadow){
       consider({kind:'ext',id:'meadow-up',verb:'Stand up',icon:'boots',at:atPlanet(pp.clone(),.35),act:()=>leaveMarketSeat(P)},0,1)
@@ -73,8 +73,10 @@ export function meadowVisits(game,flock,sim){
     let found=false
     for(const s of flock){
       const d=gap(s.n,P.n)
-      if(d>.61||s.partner||!awake(s)||s.visit&&s.visit!=='pip'||clock<s.nextCare)continue
+      if((d>.61&&focus?.item!=='wool')||s.partner||!awake(s)||s.visit&&s.visit!=='pip'||clock<s.nextCare)continue
       const wool=available(s.id)
+      if(focus?.item==='wool'&&wool)focus.offer(s.pos,.37)
+      if(d>.61)continue
       const rest={key:'T',verb:'Sit down',icon:'leaf',act:sit}
       const extra=wool?{key:'G',verb:'Brush wool',icon:'wool',act:()=>begin(s,'brush')}:ground?{...rest,key:'G'}:null
       consider({kind:'ext',id:s.id+'-'+wool+'-'+ground,verb:'Pet',name:'sheep',icon:'hand',at:atPlanet(s.pos,.34),

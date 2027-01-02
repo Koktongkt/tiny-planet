@@ -115,11 +115,11 @@ export function eatFood(itemId) {
   window.__sbAct && window.__sbAct('feed'); applyBuffs(); emit(); return id
 }
 export const activeBuffs = () => Bf.active(S().buffs, now()).map(b => ({ ...b, ...Bf.BUFFS[b.id], left: Math.max(0, Math.round(b.endsAt - now())) }))
-let lastSig = ''
 function applyBuffs() {
-  const t = now(), P = window.__player; Bf.prune(S().buffs, t)
-  if (P) P.spd = Bf.has(S().buffs, 'swift', t) ? Bf.BUFFS.swift.speed : 1
-  const sig = S().buffs.map(b => b.id + Math.ceil((b.endsAt - t) / 10)).join(); if (sig !== lastSig) { lastSig = sig; emit() } // chip minutes tick
+  const t = now(), P = window.__player, buffs = S().buffs, before = buffs.length
+  Bf.prune(buffs, t)
+  if (P) P.spd = Bf.has(buffs, 'swift', t) ? Bf.BUFFS.swift.speed : 1
+  if (buffs.length !== before) emit() // Save expired effects without redrawing for countdown ticks.
 }
 // Rewards keep their original handoff. Leaving a scene suppresses the visual,
 // never the credit. A reset must not transfer an old reward into a fresh save.

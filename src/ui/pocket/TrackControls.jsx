@@ -8,7 +8,7 @@ export function TrackControls({ s, goalKey, update }) {
   const key = goalId(goalKey)
   if (!key) return null
   const active = isTracking(s, key), saved = isSaved(s, key)
-  const label = saved ? 'Remove bookmark' : 'Save bookmark'
+  const label = saved ? 'Remove bookmark' : 'Save for later'
   return <div className="pp-track">
     <button type="button" className="pp-track-toggle" aria-pressed={active}
       onClick={() => { track(s, active ? '' : key); update() }}>

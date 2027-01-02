@@ -8,6 +8,6 @@ export function GuidanceControl({ s, update }) {
   return <div className="pp-guidance">
     <Switch label="Guidance" items={Object.values(modes)} value={modes[mode]}
       onChange={label => { s.satchel.guidance = label.toLowerCase(); update() }}/>
-    {mode === 'focus' && <small>Track a find to light its area on the map.</small>}
+    {mode === 'focus' && <small>Follow the map glow, then look for a gold marker nearby.</small>}
   </div>
 }

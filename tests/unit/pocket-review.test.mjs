@@ -57,3 +57,19 @@ test('generic fish link respects the current time and the same exclusions as the
   assert.equal(targetPage(s, 'fish'), null)
   assert.equal(trackedPlan(s, 'grill').rows[0].have, 0)
 })
+
+test('item tracking is open-ended, with quantities reserved for recipe checklists and actual stacks', () => {
+  const s = fresh()
+  for (const id of [...fieldGuide, ...book.map(r => outputId(r.id)), ...Object.keys(furnishings), 'fish', 'net']) {
+    const key = 'item:' + id
+    assert.equal(trackedPlan(s, key).step.count, '', key)
+    s.inv[id] = 3
+    const full = trackedPlan(s, key)
+    assert.equal(full.step.count, '', key)
+    assert.equal(full.icon, id)
+    delete s.inv[id]
+  }
+  s.inv.apple = 2
+  assert.equal(nextHint(s, trackedPlan(s, 'item:apple')).area, 'orchard')
+  assert.equal(trackedPlan(s, 'apple_pie').step.count, '2/3')
+})
