@@ -2,7 +2,7 @@
 import React from 'react'
 import { savedKeys, track } from '../bag/bookmarks.js'
 import { ingredientPage, Lesson } from './Sources.jsx'
-import { goalPage, trackedPlan } from '../bag/tracking.js'
+import { goalPage, remainingRows, trackedPlan } from '../bag/tracking.js'
 import { nextHint, rowHint, stepText } from '../bag/focus.js'
 import { Art, Title, Tool } from './parts.jsx'
 
@@ -12,11 +12,10 @@ function OpenRow({ to, go, children }) {
 }
 
 function Entry({ plan, active, s, update, go, guidanceEnv, root }) {
-  const { key, type, icon, hidden, title, rows } = plan
+  const { key, type, icon, hidden, title } = plan
   const pinned = !!active
   const step = stepText(plan.step, nextHint(s, plan, guidanceEnv))
-  const needs = active && type === 'recipe' && !plan.owned && !plan.lesson
-    ? rows.filter(row => row.have < row.need) : []
+  const needs = active ? remainingRows(plan) : []
   const note = plan.owned ? 'Owned' : plan.ready && type === 'recipe' ? 'Ready · ' + step.place : step.place
   function pin() {
     track(s, pinned ? '' : key)

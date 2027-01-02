@@ -1,18 +1,16 @@
 // The active goal stays the finished recipe. Only the clue follows the chosen shortage.
-import React, { useLayoutEffect, useState } from 'react'
+import React, { useLayoutEffect } from 'react'
 import { G } from '../../game/store.js'
 import { focusFor, nextHint, stepText } from '../bag/focus.js'
 import { useLiveGuidance } from '../bag/liveGuidance.js'
 import { Art, Mark } from '../pocket/parts.jsx'
-import { trackedPlan } from '../bag/tracking.js'
+import { remainingRows, trackedPlan } from '../bag/tracking.js'
 import { FocusMarker } from './FocusMarker.jsx'
 import './bookmarkCue.css'
 
-export default function BookmarkCue({ s, expanded, toggle }) {
+export default function BookmarkCue({ s, expanded, toggle, selected, choose }) {
   const goal = trackedPlan(s)
-  const [selected, choose] = useState(null)
-  const missing = goal?.type === 'recipe' && !goal.lesson && !goal.owned
-    ? goal.rows.filter(row => row.next && row.have < row.need) : []
+  const missing = remainingRows(goal)
   const active = missing.find(row => row.id === selected) || missing[0]
   const route = active ? { ...goal, step: active.next } : goal
   const env = useLiveGuidance(), hint = nextHint(s, route, env)

@@ -12,7 +12,7 @@ import { giftLesson, shareMeal } from '../../src/systems/social.js'
 import { furnishings } from '../../src/systems/museumGoods.js'
 import { slot } from '../../src/ui/bag/artIndex.js'
 import { book, fieldGuide, group, name, recipeById, relatedTo } from '../../src/ui/bag/inventory.js'
-import { destination, foodKind, goalPage, ingredientRoutes, targetPage, trackedPlan } from '../../src/ui/bag/tracking.js'
+import { destination, foodKind, goalPage, ingredientRoutes, remainingRows, targetPage, trackedPlan } from '../../src/ui/bag/tracking.js'
 
 test('every plan leads from the ingredient pages to the real craft or cook and its resulting stack', () => {
   assert.equal(book.length, projects.length + meals.length)
@@ -335,4 +335,20 @@ test('plank and syrup patterns stay separate, herbs can mix, and only eligible c
   assert.deepEqual(fish.map(x => x.id), tableFish.filter(id => id !== 'fish' && id !== 'minnow'))
   assert.equal(fish.find(x => x.id === 'sardine').title, name('sardine'))
   assert.ok(fish.filter(x => x.id !== 'sardine').every(x => x.hidden && x.title === 'Unseen catch'))
+})
+
+test('HUD and Bookmarks share shortages without exposing lessons or turning items into checklists', () => {
+  const s = fresh()
+  const before = JSON.stringify(s)
+  for (const { id } of book) {
+    const plan = trackedPlan(s, id)
+    const missing = remainingRows(plan)
+    assert.deepEqual(missing, plan.lesson || plan.owned ? [] : plan.rows.filter(r => r.have < r.need), id)
+    for (const row of missing) assert.ok(row.next, id)
+    assert.deepEqual(remainingRows({ ...plan, owned: true }), [])
+    assert.deepEqual(remainingRows({ ...plan, lesson: {} }), [])
+  }
+  assert.deepEqual(remainingRows(trackedPlan(s, 'item:apple')), [])
+  assert.deepEqual(remainingRows(null), [])
+  assert.equal(JSON.stringify(s), before)
 })

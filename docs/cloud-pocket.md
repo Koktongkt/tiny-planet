@@ -294,7 +294,7 @@ walks the phone pages at four sizes, one of them sideways. `tests/smoke/journal.
 that nothing spills at four sizes. `tests/unit/pocket.test.mjs` checks the recipe states and that every neighbour has a portrait.
 `tests/smoke/prompt.spec.js` checks the bubble over a thing, and `tests/unit/prompt-words.test.mjs` its short words.
 
-### Compact pocket review
+### Compact pocket
 A. Under the clock, one cream sheet holds the quest and the tracked find. Keep the
 quest first and the phone rows at least 44px tall. Sharing the sheet must never
 change the selected Journal quest or the actual touch pad.
@@ -319,3 +319,8 @@ the pin keeps previous goals saved and leaves the Journal and favourites alone.
 F. Settings owns the single selector for Natural, Gentle and Focus. Store it
 in the existing Satchel preference so a returning player keeps the same choice.
 The Guide and tracker both read it. There is no duplicate selector in either.
+
+G. Use the same remaining ingredients in Bookmarks and on the HUD. Keep the
+chosen ingredient through temporary panels, including Settings. A new pin starts
+collapsed. Check the actual phone controls, quest, map, food effects and clues
+together in bookmarks.mobile.spec.js.

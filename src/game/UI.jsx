@@ -218,11 +218,18 @@ const visit = k => setPanel(k === 'satchel' ? 'bag' : k)
 // The two rows share disclosure state only. Journal and Satchel own their goals.
 function Guidance({ showTracker }) {
   const [expanded, show] = useState(TOUCH ? '' : 'quest')
+  // Keep the ingredient through temporary panels, but never carry it to a different goal.
+  const tracked = G.s.satchel.tracked
+  const [selected, choose] = useState(null)
+  useEffect(() => {
+    choose(null)
+    show(was => was === 'quest' ? was : '')
+  }, [tracked])
   const toggle = key => show(was => was === key ? '' : key)
   return <div className="g-guidance">
     <QuestGuide open={expanded === 'quest'} toggle={() => toggle('quest')}/>
     {showTracker && <Suspense fallback={null}>
-      <BookmarkCue key={G.s.satchel.tracked} s={G.s} expanded={expanded === 'goal'} toggle={() => toggle('goal')}/>
+      <BookmarkCue key={tracked} s={G.s} selected={selected} choose={choose} expanded={expanded === 'goal'} toggle={() => toggle('goal')}/>
     </Suspense>}
   </div>
 }
