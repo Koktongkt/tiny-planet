@@ -221,7 +221,7 @@ export function GameUI() {
   useEffect(() => subscribeView(setView), [])
   useEffect(() => {
     const k = (e) => {
-      if (['bag','bookmarks','guide','journal','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
+      if (['bag','bookmarks','guide','journal','photos','workshop','kitchen'].includes(G.ui.panel) && (e.code === 'Tab' || (e.target?.matches?.('input,select') && e.code !== 'Escape'))) return
       if (e.repeat || (G.ui.panel === 'cottage' && e.code !== 'Escape')) return
       if (G.ui.fish || G.ui.lock || G.ui.cook || ['catch','together'].includes(G.ui.panel)) return
       if (G.ui.place) { if (e.code === 'KeyR') { G.ui.place.rot += Math.PI / 4; emit() } else if (e.code === 'KeyE' || e.code === 'Enter') confirmPlace(); else if (e.code === 'Escape') { G.ui.place = null; emit() } return }
@@ -258,7 +258,7 @@ export function GameUI() {
       change={emit} close={()=>setPanel(null)} visit={visit} complete={r=>{G.fieldBook?.find(r.id);G.onActivity?.('cook');emit()}} eat={id=>SBM.m?.eatFood(id)}/></Suspense>}
     {panel==='workshop'&&G.making&&<Suspense fallback={null}><Workshop s={G.s} initial={G.ui.making.id}
       available={G.ui.making.stations} list={G.ui.making.list} go={G.ui.making.go} kitchen={()=>G.making.cookbook()} visit={visit} close={()=>setPanel(null)} complete={G.making.complete} change={emit} place={startPlace}/></Suspense>}
-    {(panel === 'bag' || panel === 'bookmarks' || panel === 'guide' || (panel === 'journal' && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
+    {(panel === 'bag' || panel === 'bookmarks' || panel === 'guide' || ((panel === 'journal' || panel === 'photos') && SCM.m)) && <BagPanel start={panel === 'bag' ? 'satchel' : panel} />}{panel === 'recipes' && <Recipes />}
     {SBM.m && <Suspense fallback={null}><StageBPanels /><BootMark name="panelsB" /></Suspense>}
     {SCM.m && <Suspense fallback={null}><StageCPanels /><BootMark name="panelsC" /></Suspense>}
   </div>

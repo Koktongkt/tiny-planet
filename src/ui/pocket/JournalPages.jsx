@@ -43,6 +43,7 @@ export function JournalList(ctx) {
     <Switch label="Journal" items={['Quests', 'Neighbours', 'Photos', 'Diary']} value={view.shelf} onChange={shelf => look({ shelf })} news={news(s) ? 'Quests' : null}/>
     <div className="pk-scroll">
       {view.shelf === 'Quests' ? <Quests {...ctx}/> : view.shelf === 'Diary' ? <Diary s={s}/> : view.shelf === 'Photos' ? album.length ? <><div className="pp-album">{album.map((p, i) => <button key={p.id} data-id={p.id} aria-current={roomy && here.id === p.id || undefined} style={{ '--tilt': [-2, 2, 1, -1][i % 4] + 'deg' }} onClick={() => pick({ sec: 'journal', page: 'photo', id: p.id })}><Photo p={p}/><b>Day {p.day + 1}</b></button>)}</div>
+          {G.painter?.wants() && <p className="pp-note">Ren would like one of these to paint.</p>}
           {roomy && <p className="pp-note">{album.length} of {MAX} photos</p>}</>
         : <p className="pp-none">No photos yet. Open Photo from the menu and find a nice view.</p>
       : <><div className="pp-folk">{rows.map((p, i) => { const met = p.metDay != null
@@ -83,9 +84,18 @@ export function NeighbourPage({ here: { id }, s, roomy }) {
   </div>
 }
 
+/** Ren paints a photo for her wall, once the story by the lake is over (stories/Painting.jsx) */
+function ForRen({ p }) {
+  const [busy, set] = useState(false), ren = G.painter?.about(p.id)
+  if (!ren) return null
+  if (ren.note) return <div className="pp-strip pp-ren">{ren.src && <img src={ren.src} alt="Ren’s painting of this photo" draggable="false"/>}<span>{ren.note}</span></div>
+  return p.src && <button className="pk-pill" disabled={busy} onClick={async () => { set(true); try { await G.painter.give(p) } finally { set(false) } }}>{busy ? 'One moment…' : 'Give it to Ren to paint'}</button>
+}
+
 export function PhotoPage({ here: { id }, photos, removePhoto, leave }) {
   const [sure, ask] = useState(false), p = photos().find(x => x.id === id)
   if (!p) return null
   return <div className="pk-scroll pp-sheet pp-big"><div><Photo p={p}/><b>Day {p.day + 1}</b></div>
+    <ForRen key={id} p={p}/>
     <button className={'pk-pill' + (sure ? '' : ' pale')} onClick={() => { if (!sure) return ask(true); removePhoto(id); leave() }}>{sure ? 'Yes, remove it' : 'Remove'}</button></div>
 }

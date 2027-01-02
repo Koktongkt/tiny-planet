@@ -44,7 +44,7 @@ function resident(kid){
   const npc={key,st,obj,n:walk.n,h:kid?.371:.575,ready:false,w:{talking:false}}
   const local=makeLocal(npc)
   walk.connect(npc)
-  const gaze=new Vector3(),front=new Vector3()
+  const gaze=new Vector3(),front=new Vector3(),sceneFace=new Vector3()
   let chatTime=0,turned=false
   const refs={visitor:new Group(),flower:makeProp('vegFlower',{pal:{petal:'#ff9785'}}),bloom:new Group()}
   const {visitor,flower,bloom}=refs
@@ -81,9 +81,13 @@ function resident(kid){
     sky.phase=T.phase;sky.rain=T.rain;sky.kind=WEATHER.kind
     sky.day=G.s.day;sky.now=wind.time.value;sky.busy=!!TALK.open||G.ui.panel==='gift'
     const talking=npc.w.talking||(G.ui.panel==='gift'&&G.ui.gift===key)
-    sky.paused=st.talking=talking
+    st.talking=talking
+    const scene=npc.scene // for one talk in a story: by the hive with her (stories/things/scenes.js). The day waits, and goes on after it.
+    if(scene)moment=visit=null
+    sky.paused=talking||!!scene
     const d=walk.tick(st,dt,sky)
-    const {n,face,id,time:t,mode}=walk
+    const {id,time:t}=walk,n=npc.n=scene?scene.n:walk.n,mode=scene?'rest':walk.mode
+    const face=scene?sceneFace.copy(scene.at).projectOnPlane(n).normalize():walk.face
     npc.ready=obj.visible=mode!=='inside'
     if(!talking)npc.stage=topics[id]||(walk.trip?'market':undefined)
     st.spare=mode==='rest'&&!walk.trip&&!moment&&visit?.index!==Number(kid)&&spares[id]||null
@@ -91,8 +95,8 @@ function resident(kid){
     const action=!talking&&mode==='perform'&&!walk.trip?id:''
     if(!kid&&TALK.keeper){
       const keeper=TALK.keeper
-      if(!talking&&id==='delivery'&&mode==='perform')keeper.honeyVisit={n,t}
-      else if(keeper.honeyVisit?.n===n)delete keeper.honeyVisit
+      if(!talking&&id==='delivery'&&mode==='perform')keeper.honeyVisit={n:walk.n,t}
+      else if(keeper.honeyVisit?.n===walk.n)delete keeper.honeyVisit
     }
     if(!kid){
       refs.jar.visible=action==='B2'

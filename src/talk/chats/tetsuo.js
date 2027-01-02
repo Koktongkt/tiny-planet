@@ -1,15 +1,15 @@
 // Tetsuo: grows rice and says about as much as it does. Treats the scarecrow as staff. Hums, and denies it.
 export default [
-  { id: 'scarecrow-boss', say: ['The scarecrow’s been here longer than I have. He was already standing when I took the farm on.', 'I still feel I should ask him before I change anything.'], replies: [
+  { id: 'scarecrow-boss', until: ['boot', 2], say: ['The scarecrow’s been here longer than I have. He was already standing when I took the farm on.', 'I still feel I should ask him before I change anything.'], replies: [
     { you: 'Does he approve?', back: ['He’s never said no.'] },
     { you: 'What do you ask him?', back: ['Mostly about crows. He’s got strong views.'] }] },
-  { id: 'mud', say: ['There are four kinds of mud here. Good, better, boots-off, and the one by the top gate.'], replies: [
+  { id: 'mud', until: 'boot', say: ['There are four kinds of mud here. Good, better, boots-off, and the one by the top gate.'], replies: [
     { you: 'What’s wrong with that one?', back: ['Nothing wrong with it. It just doesn’t give things back.'], replies: [
       { you: 'Things like what?', back: ['Two boots. A bucket. My father’s hat.', 'We say good morning to it. Can’t hurt.'] },
       { you: 'I’ll walk round it', back: ['happy: Now you’re farming.'] }] },
     { you: 'Which one’s the best?', back: ['Boots-off. You feel it between your toes and you know what month it is.'] }] },
-  { id: 'mud-gave-back', after: ['mud', 0], say: ['The top gate gave something back this morning.', 'Not my boot. Somebody else’s boot. I don’t know what to make of that.'] },
-  { id: 'humming', say: ['Sachi says I hum along when she sings.', 'I don’t hum. That’s breathing.', 'If it happens to be in tune, that’s nobody’s business.'] },
+  { id: 'mud-gave-back', until: 'boot', after: ['mud', 0], say: ['The top gate gave something back this morning.', 'Not my boot. Somebody else’s boot. I don’t know what to make of that.'] },
+  { id: 'humming', until: ['song', 3], say: ['Sachi says I hum along when she sings.', 'I don’t hum. That’s breathing.', 'If it happens to be in tune, that’s nobody’s business.'] },
   { id: 'one-grain', say: ['My grandmother said there’s a whole person in every grain. So we never left one in the bowl.'], replies: [
     { you: 'Was that true?', back: ['Truer than she knew. Every one of those has had somebody bent over it.'] },
     { you: 'That’s a lot of people', back: ['laugh: It is. I’ve eaten a fair-sized town.'] }],
@@ -26,7 +26,7 @@ export default [
   { id: 'daikichi-bowl', say: ['I went to Daikichi’s once and watched somebody eat a bowl of our rice. Didn’t say anything. Just watched.'], replies: [
     { you: 'Were they pleased?', back: ['They had a second one. I had to go outside for a bit.'] },
     { you: 'Did they notice you?', back: ['I should think so. I was about a foot away.'] }] },
-  { id: 'old-friend', stage: 'repairScarecrow', say: ['Loose at the shoulder. Same one as last time.', 'He never complains. That’s how you know to check.'] },
+  { id: 'old-friend', until: ['boot', 2], stage: 'repairScarecrow', say: ['Loose at the shoulder. Same one as last time.', 'He never complains. That’s how you know to check.'] },
   { id: 'next-season', stage: 'survey', say: ['See the four of them? One planted, one growing, one ripening, one cut. The whole year, all at once.'], replies: [
     { you: 'Which do you like best?', back: ['Whichever one I’m not standing in.'] },
     { you: 'It looks like a cake', back: ['Hm.', 'surprise: …It does, too. I’ve looked at that for thirty years.'] }] },
@@ -45,7 +45,15 @@ export default [
       { act: 'Nod slowly', back: ['Hm. Yes. You understand it.'] }] },
     { you: 'I think she knows', back: ['surprise: …Do you? Then we’re both being very polite about it.'] }] },
   { id: 'third-loop', after: ['yui-loop', 0], say: ['happy: There’s a third loop now. I told her it’s for the wind.', 'She said, “Papa, that one’s only for you.” And tied it anyway.'] },
-  { id: 'two-hats', hearts: 3, say: ['I’ve got two hats. This one, and the one on the hut wall. That was my father’s spare.', 'soft: I don’t wear it. I just like a farm to look as if there’s one more person coming.'] },
+  { id: 'two-hats', until: ['boot', 3], hearts: 3, say: ['I’ve got two hats. This one, and the one on the hut wall. That was my father’s spare.', 'soft: I don’t wear it. I just like a farm to look as if there’s one more person coming.'] },
+  { id: 'feet-first', since: ['boot', 4], stage: 'repairScarecrow', say: ['Shoulder’s fine. I do the feet first, these days.', 'soft: Good heel, that. It’ll see me out.'] },
+  { id: 'good-morning', since: ['boot', 4], say: ['I say good morning to him now. Out loud. It took me thirty years to think of it.'], replies: [
+    { you: 'What does he say?', back: ['Nothing. But he’s stopped looking over my shoulder.'], replies: [
+      { you: 'What was he looking for?', back: ['soft: Somebody to notice his feet, I should think.'] },
+      { act: 'Look over his shoulder', back: ['Hm. Crow. …You’re as bad as he is.'] }] },
+    { you: 'He looks well', back: ['happy: Doesn’t he? It’s the boots. You stand different in good boots.'] }] },
+  { id: 'one-hat', since: ['boot', 4], hearts: 3, say: ['I’ve got one hat now. This one. The other one’s out at work.', 'soft: There’s a nail on the hut wall with nothing on it. I look at it every day, and I’m pleased with it.'] },
+  { id: 'not-my-name', since: ['song', 4], say: ['Sachi’s written the soup song down. She says she can’t remember who sings which bit.', 'So that’s all right, then.', '…That gate’s fine. I was only looking at it.'] },
   // while a moment plays
   { id: 'sharpen', doing: 'sharpen', say: ['Slow strokes. If you hurry a blade it only pretends to be sharp.'], replies: [
     { you: 'How do you know it’s done?', back: ['Hold it to the light. If you can see the edge, there’s still too much of it.'] },

@@ -3,7 +3,7 @@ export default [
   { id: 'song-order', say: ['I sing to them in order. The back row first, because nobody ever sees the back row.'], replies: [
     { you: 'Can they tell?', back: ['Well, the back row’s the tallest. I’m not saying it’s the song.', 'laugh: I’m not saying it isn’t, either.'] },
     { you: 'What do you sing?', back: ['Whatever’s in my head. This week it’s mostly about soup.'] }] },
-  { id: 'soup-song', after: ['song-order', 1], say: ['laugh: The soup song’s got out. Daikichi was humming it over his pot yesterday.', 'I had to sing the second half to him. He said it needed more ginger.'] },
+  { id: 'soup-song', until: 'song', after: ['song-order', 1], say: ['laugh: The soup song’s got out. Daikichi was humming it over his pot yesterday.', 'I had to sing the second half to him. He said it needed more ginger.'] },
   { id: 'cart', say: ['Do you know what I like about the cart? Going in, it’s heavy, and everybody helps with their eyes.', 'Coming home, it’s empty, and it rattles like it’s telling a joke.'] },
   { id: 'tetsuo-talk', say: ['Tetsuo said eleven words at breakfast. I counted. It’s nearly a speech.'], replies: [
     { you: 'What did he say?', back: ['“There’s a duck in the yard, and it knows what it did.”'], replies: [
@@ -39,15 +39,22 @@ export default [
       { you: 'Where does she come from?', back: ['soft: About there. Third row, second paddy. I could show you the spot.'] }] },
     { you: 'I’d wash both at once', back: ['surprise: Both! And stand on what?'] }] },
   { id: 'rain-song', weather: ['rain', 'drizzle'], say: ['I don’t sing when it rains. It’d be rude.', 'It’s got its own song on and it doesn’t come round every day.'] },
-  { id: 'tetsuo-hums', hearts: 2, say: ['Can I tell you something? If I stop in the middle of a song, he carries on. Just one line. Then he notices.'], replies: [
+  { id: 'tetsuo-hums', until: 'song', hearts: 2, say: ['Can I tell you something? If I stop in the middle of a song, he carries on. Just one line. Then he notices.'], replies: [
     { you: 'What does he do then?', back: ['He coughs. He looks at a gate. “That one’s running fast,” he says.'], replies: [
       { you: 'Do you tease him?', back: ['soft: Never. If I did he’d stop. It’s my favourite part of the song.'] },
       { you: 'Is the gate running fast?', back: ['laugh: Not once! In fifteen years!'] }] },
     { you: 'So he does hum!', back: ['happy: Beautifully. You didn’t hear it from me. Nobody’s heard it from anybody.'] }] },
-  { id: 'duet', after: 'tetsuo-hums', say: ['soft: I stopped in the middle again today. He did two lines.', 'I had to pretend I’d lost a sandal.'] },
+  { id: 'duet', until: 'song', after: 'tetsuo-hums', say: ['soft: I stopped in the middle again today. He did two lines.', 'I had to pretend I’d lost a sandal.'] },
   { id: 'yui-tall', hearts: 3, say: ['There’s a mark on the hut post for every year Yui’s grown. She stands so straight for it that she cheats by an inch.'], replies: [
     { you: 'Do you let her?', back: ['soft: Of course. An inch of trying’s still an inch.'] },
     { you: 'Is there one for you?', back: ['laugh: Tetsuo did mine for a joke. I’ve gone down. It’s the mud. I’m being planted.'] }] },
+  { id: 'open-door', since: ['song', 4], say: ['soft: I sing right up to the hole, and then I find something to look at. A bucket. My foot.', 'happy: And in he comes. He thinks I’ve just stopped for breath.'], replies: [
+    { you: 'Doesn’t he ever guess?', back: ['laugh: He told me I ought to see somebody about my breathing.'] },
+    { you: 'It’s the best line', back: ['soft: It is. I’ve sung it in my head all day, and it’s still not as good as when it’s late and a bit flat.'] }] },
+  { id: 'gate-verse', since: ['song', 4], say: ['There’s a new song on the way. It’s about a gate that runs too fast.', 'laugh: I’ve left a hole in every verse. I’m not saying why. He’s been round that gate six times this morning.'] },
+  { id: 'both-arms', since: ['boot', 4], say: ['I wave at the scarecrow every time I pass now. You have to. He’s got family.'], replies: [
+    { you: 'Does he wave back?', back: ['laugh: He’s always waving. It’s how he’s built! I’d only never thought of it as manners.'] },
+    { you: 'What about Tetsuo?', back: ['happy: One arm. But higher than it used to be.'] }] },
   // while a moment plays
   { id: 'sing', doing: 'sing', say: ['Oh, hello! Don’t mind us, we’re on the second verse. This one’s shy, so I’m doing the high part.'], replies: [
     { act: 'Hum along', back: ['happy: You’ve got it! Did you see that? It stood up. It did, a tiny bit.'], replies: [

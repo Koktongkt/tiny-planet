@@ -134,3 +134,46 @@ test('all the lids come off Sota’s jars, and she draws a face for Goro’s fam
   expect(Object.values(faces)[0][0].length).toBeGreaterThan(2)
   w.check()
 })
+
+test('a quiet minute by the lake, and Ren paints one of her photos for the wall', async ({ page }) => {
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=dusk&out&at=lake')
+  await page.waitForFunction(() => window.__stories?.spots.still && window.__sc, null, { timeout: 300_000 })
+  await page.evaluate(() => {
+    const s = window.__sb.G.s; s.day = 30
+    for (const x of ['move', 'look', 'gather', 'craft', 'talk', 'garden', 'sleep']) s.tutorial.done[x] = true
+    s.stories = { twelfth: { ch: 1, step: 0, got: [], day: 29, asked: -1, set: {} } }; window.__stories.load()
+    const P = window.__player; P.n.copy(window.__stories.spots.still.n); P.target = null; window.__snap = 1
+  })
+  await expect(page.locator('.g-quest')).toContainText('Sit by the lake, and do nothing.', { timeout: 60_000 })
+  await waitFrames(page, () => window.__sb.G.near?.id === 'story:still' && !(window.__talk.near && window.__talk.nearD <= .4), 1800)
+  await page.keyboard.press('e')
+  // the quiet minute is 32 s of game time, at most .1 s a frame: over 15 real minutes on a slow runner. So its clock is put just
+  // before each thing that happens, and the thing itself still comes by itself.
+  const clock = t => page.evaluate(t => { window.__stories.lake.t = t }, t)
+  await waitFrames(page, () => window.__stories.lake.r && window.__stories.lake.t > 0, 360)
+  await clock(19.8)
+  await waitFrames(page, () => window.__stories.lake.on != null, 360) // the colour comes up
+  await clock(32.3)
+  await waitFrames(page, () => window.__sb.G.s.stories.twelfth.step === 1, 360)
+  // the story is over. A photo of this very place, given to Ren in the album, hangs over her desk in the morning.
+  await page.evaluate(async () => {
+    Object.assign(window.__sb.G.s.stories.twelfth, { ch: 4, step: 0, done: 30 }); window.__stories.load()
+    const next = () => new Promise(requestAnimationFrame), C = window.__sc
+    C.photo(true); while (!C.PH.v) await next()
+    await C.shutter({ download: false }); C.photo(false)
+  })
+  await page.keyboard.press('j')
+  const book = page.locator('.pp')
+  await book.getByRole('button', { name: 'Photos' }).press('Enter', { timeout: 60_000 })
+  await expect(book).toContainText('Ren would like one of these to paint.')
+  await book.locator('.pp-album button').press('Enter')
+  await book.getByRole('button', { name: 'Give it to Ren to paint' }).press('Enter')
+  await expect(book).toContainText('Ren is painting this one tonight.', { timeout: 60_000 })
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape')
+  await expect(book).toHaveCount(0)
+  await page.evaluate(() => { window.__sb.G.s.day = 31; window.__stories.load(); window.__home.enter() })
+  await waitFrames(page, () => !!window.__home.roomObj?.getObjectByName('story-painting'), 1800)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tinyplanet.painting')).next.url)).toMatch(/^data:image\/jpeg;base64,.{9000}/)
+  w.check()
+})

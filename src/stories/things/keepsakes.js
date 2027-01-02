@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { at, duck, half, mossJar } from './models.js'
 import { crown, goro, jar, sealed, sock, starButton } from './children.js'
+import { PETALS, buckle, doorSign, honey, petal, pot, sheet } from './farm.js'
 
 const PI = Math.PI
 export const things = {
@@ -69,6 +70,18 @@ export const things = {
   seal(k) { k.within(at(0, .002, 0, 1.06, 0, -.16), () => sealed(k)) },
   // a blue button with a star on it, standing up
   star(k) { k.pill([.02, .006], [0, .004, 0], '#d8b07a', { bevel: .4 }); k.within(at(0, .0285, 0, 1, 0, -.12), () => starButton(k, .0205)) },
+  // from the boot on the outside of the heel
+  buckle(k) { buckle(k) },
+  // it has been round at least twice
+  petal(k, set) { k.pill([.021, .005], [0, .003, 0], '#6fa39a', { bevel: .4 }); k.ball([.0175, .002, .0175], [0, .0062, 0], '#a9d3cf', { out: false }); k.within(at(0, .017, .002, 1, .5, -1.05), () => petal(k, PETALS[set.petal], 1.02)) },
+  // it was good advice
+  push(k) { k.within(at(0, .017, 0, .5, 0, -.14), () => doorSign(k)); k.box([.044, .005, .014], [0, .003, .001], '#a9774b', { r: .0015 }) },
+  // one line, and it doesn't say who sings it
+  song(k) { k.within(at(0, .021, 0, 1, 0, -.2), () => sheet(k, false)); k.stick([.002, .02], [0, .008, -.011], '#a9774b', { rot: [.7, 0, 0], out: false }) },
+  // it tastes of clover, and right at the end of her
+  honey(k) { honey(k) },
+  // empty, and meant to be
+  pot(k) { k.within(at(0, 0, -.006, .95), () => pot(k)) },
 }
 /** where its foot hangs on the bath's side wall, and where she stands to look at it: [x, z]. It faces the kitchen side of the room */
 export const AT = [.728, .4, -.64], TURN = -PI / 2, STAND = [.55, -.64]

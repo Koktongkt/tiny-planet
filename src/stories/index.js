@@ -20,6 +20,12 @@ export const cards = [
   { id: 'club', who: 'cap boy', title: 'The explorer club', thing: 'jar', from: { day: 12 } },
   { id: 'queen', who: 'koharu', title: 'A letter to the queen', thing: 'seal', from: { day: 13 } },
   { id: 'button', who: 'mother', title: 'The button', thing: 'star', from: { day: 14 } },
+  { id: 'boot', who: 'farmer', title: 'Somebody else’s boot', thing: 'buckle', from: { day: 15 } },
+  { id: 'petal', who: 'yui', title: 'Where the water goes', thing: 'petal', from: { day: 16 } },
+  { id: 'door', who: 'genji', title: 'The push door', thing: 'push', from: { day: 17 } },
+  { id: 'song', who: 'farm wife', title: 'The song that got out', thing: 'song', from: { day: 18 } },
+  { id: 'late-bee', who: 'mitsuki', title: 'How far a bee can go', thing: 'honey', from: { day: 19 } },
+  { id: 'twelfth', who: 'tall teen', title: 'The twelfth colour', thing: 'pot', from: { day: 20 } },
 ]
 export const files = {
   'stone-bread': () => import('./kiko.js'),
@@ -39,4 +45,10 @@ export const files = {
   club: () => import('./sota.js'),
   queen: () => import('./koharu.js'),
   button: () => import('./aiko.js'),
+  boot: () => import('./tetsuo.js'),
+  petal: () => import('./yui.js'),
+  door: () => import('./genji.js'),
+  song: () => import('./sachi.js'),
+  'late-bee': () => import('./mitsuki.js'),
+  twelfth: () => import('./ren.js'),
 }

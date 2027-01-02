@@ -3,7 +3,7 @@ import {useFrame} from '@react-three/fiber'
 import {wind} from '../world.js'
 import {T,VIEW} from '../common.jsx'
 import {G} from '../game/store.js'
-import {NPCS} from '../talk/state.js'
+import {NPCS,TALK} from '../talk/state.js'
 import {Frame} from '../zones.jsx'
 import {lake,waterRadius} from './lakeRide.js'
 import {bankSeat,guestBank,pebble,skipPoint,impacts,skipStone,skipContacts} from './lakeBank.js'
@@ -73,7 +73,7 @@ export default function SkippingStone(){
       button.disabled=pebble.busy
       button.textContent=pebble.busy?"Ducks crossing…":"Skip a stone"
     }
-    button.hidden=!seated||!dry||time-pebble.start<2.5||VIEW.mode!=='follow'||!!G.ui.panel||!!G.ui.lock||!!G.ui.fish||!!G.ui.cook
+    button.hidden=!seated||!dry||!!G.ui.hush||!!TALK.open||time-pebble.start<2.5||VIEW.mode!=='follow'||!!G.ui.panel||!!G.ui.lock||!!G.ui.fish||!!G.ui.cook
   })
   return <><Throw guest={false}/><Throw guest/></>
 }

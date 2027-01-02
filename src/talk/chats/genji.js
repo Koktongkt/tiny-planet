@@ -22,7 +22,7 @@ export default [
     { you: 'Doesn’t it get dizzy?', back: ['laugh: It’s a stone! …I’ll ask it, though. I feel bad now.'] },
     { you: 'Who made it?', back: ['Somebody with a lot of patience and a very flat idea.'] }] },
   { id: 'stone-asked', after: ['stone', 0], say: ['I asked the stone if it gets dizzy.', 'It said “grrrrrr”. But it says that about everything.'] },
-  { id: 'fair', say: ['I had an argument with the mill door this week. I lost.', 'It’s a push door. It’s been a push door for twenty-two years.'] },
+  { id: 'fair', until: 'door', say: ['I had an argument with the mill door this week. I lost.', 'It’s a push door. It’s been a push door for twenty-two years.'] },
   { id: 'bed-beans', stage: 'draw', say: ['I’m not a gardener. I draw the water, and Suzu points at who’s thirsty.'], replies: [
     { you: 'What’s she pointed at?', back: ['Everything, one after another. Twice for the sulky one on the end.'] },
     { you: 'It’s looking good', back: ['happy: Isn’t it! I’ve no idea what it is! We’ll find out when it’s on a plate!'] }] },
@@ -43,9 +43,18 @@ export default [
       { you: 'Which matters more?', back: ['Depends which end of the sack you’re holding.'] },
       { act: 'Pat his arm', back: ['happy: Ha! Look, now it’s on YOU. Welcome to the family.'] }] },
     { you: 'How do you know?', back: ['My arms are tired and my face hurts from laughing. If it’s only the arms, it was a Tuesday.'] }] },
-  { id: 'handover', hearts: 3, say: ['One day she’ll run this place better than I do. She already does it on Thursdays, and I don’t think she’s noticed.'], replies: [
+  { id: 'handover', until: ['door', 4], hearts: 3, say: ['One day she’ll run this place better than I do. She already does it on Thursdays, and I don’t think she’s noticed.'], replies: [
     { you: 'Have you told her?', back: ['soft: I’m building up to it. I practise on the stone. It says “grrrrr”.'] },
     { you: 'What will you do then?', back: ['happy: Sit on that bench, get in the way, and tell her about push doors.'] }] },
+  { id: 'good-advice', since: ['door', 4], say: ['laugh: EVERYBODY walks into it now! Twenty-two years they’ve been pushing that door, every one of them but me!'], replies: [
+    { you: 'You need a sign', back: ['There IS a sign! It says “PULL”! They read it, they say, “That’s good advice,” and they PUSH!'], replies: [
+      { you: 'I know that feeling', back: ['happy: Ha! Sit down! There’s a club! It was only me till Thursday!'] },
+      { you: 'What does Suzu say?', back: ['She’s counting them. She’s got a whole page. She says it’s not the people who are wrong.', 'surprise: …Oh, no. She’s going to turn it round again.'] }] },
+    { you: 'I walked into it too', back: ['laugh: Good! How’s the nose? Floury? Then it’s official!'] }] },
+  { id: 'hold-it', since: ['door', 4], say: ['happy: I hold it open for people now. “After you,” I say. I’ve waited my whole life to say “after you” at that door.', 'I don’t even need to go in, half the time.'] },
+  { id: 'half-each', since: ['door', 4], hearts: 3, say: ['We’ve got a new rule, me and Suzu. If something breaks, we each mend half of it and don’t tell.', 'soft: There’s been nothing broken since. But I’ve found two things that are mended.'], replies: [
+    { you: 'Which half is yours?', back: ['laugh: The half with the big hammer. She does the half that works.'] },
+    { you: 'She’ll run this place one day', back: ['soft: She does, on Thursdays. And since the door, on Fridays. I haven’t told her. I think she’s counting.'] }] },
   // while a moment plays
   { id: 'loaf', doing: 'loaf', say: ['This was a field, then it was a sack, then it was at Kiko’s, and now look at it. Home again.'], replies: [
     { you: 'How does it taste?', back: ['Like getting up early was somebody else’s good idea.'] },

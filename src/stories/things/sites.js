@@ -18,6 +18,7 @@ import { lake } from '../../world/lakeRide.js'
 import { hutPoint } from '../../world/farmHut.js'
 import { summit } from '../../world/keeperTrail.js'
 import { keeperColliders, keeperLift } from '../../world/keeperFloor.js'
+import { FIELDS } from './fields.js'
 
 const toward = (a, b, u) => { const f = b.clone().addScaledVector(a, -a.dot(b)).normalize(); return a.clone().addScaledVector(f, u / R).normalize() }
 const giant = zv(ZONES.giant).normalize()
@@ -72,6 +73,7 @@ export const SITES = {
   // the queen's little door, and the rules at the farm's arch
   hive: { n: pt(hive.x + .42, hive.y + .42 * hive.turn), at: pt(hive.x, hive.y), place: 'Bee farm', reach: .55, up: .46 },
   sign: { n: pt(ARCH.x + .5, ARCH.y + .06), at: pt(ARCH.x + .2, ARCH.y + .58), place: 'Bee farm', reach: .6, up: .4 },
+  ...FIELDS, // the rice farm, the mill, the bees and the lake
 }
 SITES.lids = SITES.away = SITES.jars
 /** where somebody stands at their own door: near enough to being at home */

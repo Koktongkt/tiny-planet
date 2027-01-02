@@ -12,13 +12,17 @@ import { open, raceAgain } from './things/deeds.js'
 import { SITES, frameAt, uphill } from './things/sites.js'
 import { makeRibbon } from './things/ribbon.js'
 import Shelf from './Shelf.jsx'
+import Painting from './Painting.jsx'
 import Spoon, { inHall } from './Spoon.jsx'
 import Remains from './Remains.jsx'
 import Finds from './Finds.jsx'
+import Fields from './Fields.jsx'
 import { tick as tickScene } from './things/scenes.js'
 import { tick as tickWalk } from './things/walk.js'
 import { tick as tickRace } from './things/race.js'
 import { tick as tickLids } from './things/lids.js'
+import { tick as tickFollow } from './things/follow.js'
+import { tick as tickFields } from './things/fieldwork.js'
 import { makeShawl } from './things/shawl.js'
 import { LAYOUT } from '../home/interior.jsx'
 import { enableOutdoorShadows } from '../world/outdoorLight.js'
@@ -65,7 +69,7 @@ function Marks() {
   useEffect(() => () => drops[0].traverse(o => o.geometry?.dispose()), [drops])
   const now = useRef([]), clock = useRef(0), next = useRef(0)
   useFrame((_, dt) => {
-    const t = clock.current += dt, off = VIEW.mode !== 'follow' || HOME.inside || HOME.alt || G.ui.panel
+    const t = clock.current += dt, off = VIEW.mode !== 'follow' || HOME.inside || HOME.alt || G.ui.panel || TALK.open
     if (t > next.current) { next.current = t + .5; now.current = open().filter(x => x[0] !== 'loaf').map(x => x[1]).filter((s, i, all) => all.findIndex(o => o.n === s.n) === i) }
     drops.forEach((o, i) => { const s = now.current[i]; o.visible = !off && !!s; if (!o.visible) return
       o.position.copy(s.pos).addScaledVector(s.n, (s.up || .5) + .24 + Math.sin(t * 2.4 + i) * .022); o.quaternion.setFromUnitVectors(UP, s.n).multiply(turn.setFromAxisAngle(UP, t * 1.1)) })
@@ -107,7 +111,7 @@ function Shawl() {
 function Indoors() {
   const [room, set] = useState(HOME.roomObj)
   useFrame(() => { if (HOME.roomObj !== room) set(HOME.roomObj) })
-  return room && createPortal(<><Shelf /><Shawl /></>, room)
+  return room && createPortal(<><Shelf /><Shawl /><Painting /></>, room)
 }
 
 /** and into the museum's hall, while she is in it */
@@ -117,11 +121,11 @@ function Hall() {
   return hall && createPortal(<Spoon />, hall)
 }
 
-/** the talk at a door, the walk with the jar, the race, the jars' lids, and the guests who sit a little longer because she is coming to pour */
+/** the talk at a door, the walk with the jar, the race, the jars' lids, a petal or a bee to follow, a quiet minute, and the guests who sit a little longer because she is coming to pour */
 function Scenes() {
   const clock = useRef(0), kept = useRef([])
   useFrame((_, dt) => {
-    tickScene(); tickWalk(Math.min(dt, .1)); tickRace(Math.min(dt, .1) || .016); tickLids()
+    tickScene(); tickWalk(Math.min(dt, .1)); tickRace(Math.min(dt, .1) || .016); tickLids(); tickFollow(Math.min(dt, .1)); tickFields(Math.min(dt, .1))
     if ((clock.current += dt) < .5) return
     clock.current = 0
     for (const npc of kept.current) npc.stays = false
@@ -131,4 +135,4 @@ function Scenes() {
 }
 
 window.__stories.race = raceAgain
-export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Scenes /><Indoors /><Hall /></> }
+export default function StoriesWorld() { return <><Signs /><Marks /><Ribbons /><Remains /><Finds /><Fields /><Scenes /><Indoors /><Hall /></> }

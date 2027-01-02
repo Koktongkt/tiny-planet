@@ -164,6 +164,8 @@
 .pp .pp-album b,.pp .pp-big b{display:block;margin-top:4px;font-weight:600}
 .pp .pp-big>div{width:100%;padding:11px 11px 13px;border-radius:32px;background:#fffaf0}
 .pp .pp-big :is(img,.pp-faded){display:block;width:100%;max-height:52dvh;object-fit:contain;border-radius:22px;background:#d6ebf6}
+.pk.pp .pp-big>.pp-ren{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px 16px;border-radius:26px;line-height:1.35}
+.pp .pp-big .pp-ren img{width:104px;flex:none;border-radius:6px;box-shadow:0 0 0 4px #c98a55}
 .pp .pp-folk{display:grid}
 .pk.pp .pp-folk button{display:flex;flex-direction:column;align-items:center;line-height:1.25}
 .pp .pp-folk b{font-weight:600}

@@ -9,6 +9,8 @@ const dry = day => !isRainDay(day) && dailySkyKind(day) !== 'drizzle' // nobody 
 /** name -> [part of the day, which days] */
 export const turns = {
   quiet: ['evening', day => quietEvening(day) && dry(day)],
+  mend: ['day', day => day % 4 === 2], // Tetsuo sees to the scarecrow's shoulder
+  cart: ['evening', day => day % 3 !== 1], // Sachi is out with the cart, and Yui has nobody to feed the ducks with
   ...Object.fromEntries(Object.entries(teaVisitDays).map(([key, { visitEvery, visitOn }]) => ['tea ' + key, ['day', day => day % visitEvery === visitOn]])),
 }
 export const PARTS = ['morning', 'day', 'evening', 'night']
