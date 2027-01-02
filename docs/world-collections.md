@@ -220,6 +220,14 @@ Use [the shared find cue](../src/collections/findCue.js) in the outdoor pickup l
 - The world owns one reusable sprite and texture and borrows geometry. Only its rim material copies change. Restore the original material on exit and dispose the copies and texture on unmount.
 - Run `node --test tests/unit/find-cue.test.mjs`. In field review, compare wheat, field peas and a night find on approach, in reach, then after gathering. Verify the empty bed stays unmarked and the item reaches inventory.
 
+### Focus guidance
+
+When a player chooses Focus, the area highlight on the map leads to the region. Within 4.6 world units, [one gold bookmark](../src/collections/focusCue.js) points to a nearby live source of the selected item or next ingredient. Follow it at the screen edge, then look under its tip. On arrival, the usual action prompt takes over. Fishing marks an available cast in the suggested waters. A tree or dig site signals an opportunity to try, without predicting a random reward.
+
+Offer positions in planet coordinates through `focus.offer(position, height)` after checking availability and before testing interaction distance. Keep normal reach, tap priority and draw limits unchanged. The [marker](../src/ui/glass/FocusMarker.jsx) adds no pointer target or world light and stays still under reduced motion.
+
+Run `node --test tests/unit/focus-cue.test.mjs` and check on a phone that a second apple tree takes over when the first runs out. Hiding the tracker or leaving Focus must clear the marker.
+
 ### D • Shared handoff brought forward
 
 For outdoor finds, KT chose the satchel as the only collection finish. Keep the approved A/B glints and soft rim on approach. Once collecting, suppress new cues, the flying HUD icon, item spin, sparkle burst and standard pickup toast. Existing quest, journal and lesson messages remain independent. Fishing and water filling retain their own actions.

@@ -109,5 +109,25 @@ test('a bookmark follows inventory independently of the quest and touch pad', as
   await expect(cue).not.toContainText(/\d/)
   expect(await current()).toBe(original)
   expect(await controls()).toEqual(before)
+  // A carried apple still leads to a harvestable tree. Approach from outside shake range.
+  await waitFrames(page, () => window.__orchard?.trees.length && window.__game.G.findGuide?.item === 'apple', 360)
+  await page.evaluate(() => {
+    const p = window.__player, { n } = window.__orchard.trees[6]
+    p.n.copy(n).addScaledVector(n.clone().set(0, 1, 0).projectOnPlane(n).normalize(), .14).normalize()
+    p.target = null
+    p.fwd.copy(n).projectOnPlane(p.n).normalize()
+    p.face.copy(p.fwd)
+    window.__snap = 1
+  })
+  await waitFrames(page, () => document.querySelector('.g-focus-marker')?.hidden === false, 360)
+  const marker = page.locator('.g-focus-marker')
+  await expect(marker).toBeVisible()
+  await expect(marker).toHaveCSS('pointer-events', 'none')
+  await cue.tap()
+  await button('Gentle').tap()
+  await button('Close').tap()
+  await expect(marker).toHaveCount(0)
+  await expect(cue).toContainText('Apple orchard')
+  expect(await current()).toBe(original)
   errors.check()
 })

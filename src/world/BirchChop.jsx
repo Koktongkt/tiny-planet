@@ -38,10 +38,11 @@ export function startChop(P, i) {
   cuts.set(i, f.clone().negate())
   startAct('pick', { item: 'birch', dur: CHOP.dur, sound: false })
 }
-function offer({ P, consider }) {
+function offer({ P, consider, focus }) {
   if (now.tree || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return
   if (P.n.distanceToSquared(GROVE) > .12) return
   for (const t of trees) { const d = P.n.distanceTo(t.n) * R
+    if (focus?.item === 'birch_log' && !resting(G.s.taken, t.i, G.s.day)) focus.offer(t.ground, .48)
     if (d < REACH && !resting(G.s.taken, t.i, G.s.day)) consider({ kind: 'ext', id: 'birch-' + t.i, icon: 'birch_log', verb: 'Chop', name: 'the birch', at: atPlanet(t.ground, .3), act: () => startChop(P, t.i) }, d, REACH) }
 }
 /** the last stroke: the tree is used up and everything it gives is hers at once; the pieces are only the picture of it */

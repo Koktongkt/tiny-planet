@@ -92,8 +92,10 @@ action buttons, clock and quest selection to their existing owners.
 
 The Guide and Bookmarks share a preference. Save v15 starts everyone on **Gentle** and keeps the previous
 selection. Natural gives a broad clue. Gentle gives an area, an action, and timing or availability when it
-matters. Focus also lights a single area on the [map](map-and-planet-view.md) and strengthens the nearby
-glint for a matching find. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
+matters. Focus also lights a single area on the [map](map-and-planet-view.md) and prioritises the glint for a matching find.
+A [gold bookmark](../src/ui/glass/FocusMarker.jsx) marks one nearby source, points towards it at the
+screen edge and yields to its action prompt on arrival. It never captures a touch. The map can still
+show the region when the next bonus or catch must wait. Open the map from Bookmarks in Focus mode. Hiding the tracker clears the focus.
 
 [Clues](../src/ui/bag/guidance.js) use the live beds, weather, tide, harvest history and the actual
 [collection rules](../src/collections/fieldConditions.js). Keep mysteries masked. A location that will

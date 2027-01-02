@@ -80,3 +80,15 @@ test('focus wash is confined to the globe, including locations behind the horizo
   assert.ok(arcs[1][4] - arcs[1][3] < .5)
   for (const [x,y,r] of arcs) assert.ok(Math.hypot(x,y) + r <= 48)
 })
+
+test('Focus keeps the region without pointing at an unavailable fish or a future bonus', () => {
+  const s = fresh()
+  s.satchel.guidance = 'focus'
+  s.tools.rod = false
+  const fish = trackedPlan(s, 'item:minnow')
+  assert.equal(focusFor(s, fish).item, null)
+  s.tools.rod = true
+  assert.equal(focusFor(s, fish, { phase: 0 }).item, 'fish')
+  const bonus = trackedPlan(s, 'item:gold_apple')
+  assert.deepEqual(focusFor(s, bonus, {}, { area: 'orchard', returnDay: s.day + 1 }), { area: 'orchard', item: null })
+})

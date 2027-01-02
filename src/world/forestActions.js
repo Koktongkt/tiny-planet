@@ -30,10 +30,11 @@ function trace(B,mix,st){
 }
 const sites=[planting.n,basin.n,...caps,...beds.map(b=>b.n),counter]
 const positions=sites.map(n=>place(n).pos)
-function offer({P,consider,night}){
+function offer({P,consider,night,focus}){
   if(P.n.distanceToSquared(basin.n)>.95||ACT.kind||P.marketSeat||P.h>.04||P.rowing||P.sailing||P.moveTrolley||TALK.open||G.ui.lock||window.__bike?.shown?.()||window.__scRide?.riding)return
   function show(i,verb,name,reach,kind,done,item){
     const pos=positions[i],d=P.n.distanceTo(sites[i])*R
+    if(item&&(focus?.item===item||focus?.item==='remedy'))focus.offer(pos)
     if(d>reach)return
     const radius=i===1?.46:i===0?.22:0
     consider({kind:'ext',id:'wood-'+i,verb,name,icon:item||{Trace:'hand',Read:'note',Leave:'gift'}[verb]||'look',at:atPlanet(pos.clone(),i===0?.51:.21),act(){

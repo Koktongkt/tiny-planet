@@ -38,6 +38,9 @@ test('all Guide entries have clues before discovery without changing the world',
   assert.equal(sourceId('soft_fleece'), 'wool')
   assert.equal(sourceId('gold_apple'), 'apple')
   assert.equal(sourceId('wax'), 'honey')
+  assert.equal(sourceId('medicinal_bloom'), 'remedy')
+  assert.equal(sourceId('relic_mask'), 'dig')
+  assert.equal(sourceId('shard'), 'shard')
 })
 
 test('Shoreline collects both harbour banks and the dune beaches, keeping relics separate', () => {

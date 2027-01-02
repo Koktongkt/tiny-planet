@@ -55,9 +55,12 @@ export function pull(P, i) {
   gather('hay', b.n, () => pullHay(G.s.taken, i, G.s.day)); rustle()
 }
 const tug = { at: new THREE.Vector3(), n: new THREE.Vector3(), due: false } // straw flies as the bundle comes free
-function offer({ P, consider }) {
+function offer({ P, consider, focus }) {
   if (seat.sitting(P)) { consider({ kind: 'ext', id: 'hay-down', icon: 'boots', verb: 'Hop down', name: '', at: atPlanet(hop.spot.pos, hop.spot.top + .42), act: hopDown }, 0, 1); return }
   if (!handsFree(P) || P.n.distanceToSquared(ORCHARD) > .12) return
+  if (focus?.item === 'hay') for (const b of bales) {
+    if (hasHay(G.s.taken, b.i, G.s.day)) focus.offer(b.pos, b.top)
+  }
   let best = null, near = REACH
   for (const b of bales) { const d = -depth(b.box, P.n); if (d < near) { near = d; best = b } }
   if (!best) return

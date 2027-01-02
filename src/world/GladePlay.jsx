@@ -63,7 +63,7 @@ export function pick(P, item, i = 0) {
   }, i)
 }
 
-function offer({ P, consider }) {
+function offer({ P, consider, focus }) {
   if (seat.sitting(P)) {
     const s = seat.hop.spot, at = atPlanet(s.pos, s.top + .42)
     consider(s.big ? { kind: 'ext', id: 'glade-again', icon: 'boots', verb: 'Bounce again', name: '', at, act: () => seat.again(BOUNCES), alt: { verb: 'Hop down', icon: 'boots', act: seat.down } }
@@ -79,6 +79,7 @@ function offer({ P, consider }) {
   for (const l of logs) { const d = -depth(l.box, P.n); if (d < REACH) consider({ kind: 'ext', id: `glade-log-${l.i}`, icon: 'boots', verb: 'Sit', name: 'on the mossy log', at: atPlanet(l.pos, l.top + .06), act: () => sit(P, l.i) }, Math.max(0, d), REACH) }
   for (const b of bigs) { const d = P.n.distanceTo(b.n) * R - b.r; if (d < REACH) consider({ kind: 'ext', id: `glade-bounce-${b.i}`, icon: 'boots', verb: 'Bounce', name: 'on the big toadstool', at: atPlanet(b.pos, b.top + .06), act: () => bounce(P, b.i) }, Math.max(0, d), REACH) }
   const d = P.n.distanceTo(GLADE) * R
+  if (focus?.item === 'ring_dust' && dustReady(taken, day, T.night)) focus.offer(dust, .12)
   if (d < RING_R * .72 && dustReady(taken, day, T.night)) consider({ kind: 'ext', id: 'glade-dust', icon: 'ring_dust', verb: 'Gather', name: 'the ring dust', at: atPlanet(dust, .12), act: () => pick(P, 'ring_dust') }, d * .5, RING_R)
 }
 

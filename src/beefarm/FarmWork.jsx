@@ -85,9 +85,15 @@ function advance(parent,art){
   },{first:!G.s.seen[item],repeat:repeatNearby(previous,job,performance.now())})
   startAct('pick',{item,dur:job.action.duration,stow:job.action,sound:false})
 }
-function offer({ P, consider }) {
+function offer({ P, consider, focus }) {
   if (busy || ACT.kind || P.marketSeat || P.h > .04 || P.rowing || P.sailing || P.moveTrolley || TALK.open || G.ui.lock || window.__bike?.shown?.() || window.__scRide?.riding) return
   if (P.n.distanceToSquared(table.n) > .36) return
+  if (focus?.item === 'persimmon') for (const f of now.fruit) {
+    if (age(f) > SETTLE) focus.offer(spots[f.i][f.k].pos, .12, 1)
+  }
+  if (focus?.item === 'honey' && !(T.rain > .35)) for (let i = 0; i < hives.length; i++) {
+    if (now.honey[i]) focus.offer(hives[i].jar, .15)
+  }
   const s = G.s, far = (n) => P.n.distanceTo(n) * R
   for (const f of now.fruit) { const at = spots[f.i][f.k], d = far(at.n); if (d < .4 && age(f) > SETTLE) consider({ kind: 'ext', id: `farm-fruit-${f.i}-${f.k}`, icon: 'persimmon', verb: 'Pick up', name: 'a persimmon', at: atPlanet(at.pos, .13), act: () => pick('persimmon', at.pos, () => pickFruit(G.s.taken, f.i, f.k, G.s.day),f) }, d * .6, .4) }
   hives.forEach((h, i) => { const d = far(h.n); if (d > .46 || !now.honey[i]) return

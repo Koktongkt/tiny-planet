@@ -34,7 +34,16 @@ export function Growing({ item, prop, at, finds, there, whole }) {
   const set = useMemo(() => propInstances(prop, {}, at, { cull: true }), [prop, at])
   useEffect(() => () => set.children.forEach(m => m.isInstancedMesh && m.dispose()), [set])
   useEffect(() => {
-    const seek = ({ P, pp, glint }) => { if (handsFree(P)) finds.forEach((f, i) => { const d = pp.distanceTo(f.pos); if (d < 1.75 && there(i)) glint(f, d) }) }
+    const seek = ({ P, pp, glint, focus }) => {
+      if (!handsFree(P)) return
+      for (let i = 0; i < finds.length; i++) {
+        const f = finds[i], d = pp.distanceTo(f.pos)
+        if ((d < 1.75 || focus?.item === item) && there(i)) {
+          if (focus?.item === item) focus.offer(f.pos)
+          if (d < 1.75) glint(f, d)
+        }
+      }
+    }
     finds.forEach((f, i) => { f.show = () => { f.lit = true; f.model ||= single(prop, at[i], set, f.out); f.model.visible = true; return f.model } })
     NEAR.add(seek)
     return () => { NEAR.delete(seek); for (const f of finds) { f.model?.removeFromParent(); f.show = f.model = null; f.lit = false } }

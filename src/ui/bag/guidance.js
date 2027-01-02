@@ -36,8 +36,8 @@ const areas = {
   coastSouth: ['Village Square shore', 'On the sand'], coastWest: ['Western shore', 'On the sand'],
 }
 const base = { gold_apple: 'apple', wax: 'honey', wild_honey: 'honey', gold_comb: 'honey', soft_fleece: 'wool',
-  medicinal_bloom: 'moonleaf', birch_bark: 'birch_log', birch_sap: 'birch_log' }
-export const sourceId = id => FISH[id] ? 'fish' : sources.dig.includes(id) ? 'shard' : base[id] || id
+  medicinal_bloom: 'remedy', birch_bark: 'birch_log', birch_sap: 'birch_log' }
+export const sourceId = id => FISH[id] ? 'fish' : sources.dig.includes(id) ? 'dig' : base[id] || id
 const at = (area, action, when = '', place = areas[area][0]) => ({ area, action, when, place })
 const title = v => v[0].toUpperCase() + v.slice(1)
 const some = (count, fn) => { for (let i = 0; i < count; i++) if (fn(i)) return true; return false }

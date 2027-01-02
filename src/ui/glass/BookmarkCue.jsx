@@ -5,6 +5,7 @@ import { focusFor, nextHint, stepText } from '../bag/focus.js'
 import { useLiveGuidance } from '../bag/liveGuidance.js'
 import { Art, Mark } from '../pocket/parts.jsx'
 import { trackedPlan } from '../bag/tracking.js'
+import { FocusMarker } from './FocusMarker.jsx'
 import './bookmarkCue.css'
 
 export default function BookmarkCue({ s, open }) {
@@ -20,9 +21,12 @@ export default function BookmarkCue({ s, open }) {
   // A recipe keeps its identity while the next destination changes underneath.
   const status = goal.owned ? 'Owned' : goal.type === 'recipe' && goal.ready ? 'Ready' : ''
   const detail = status ? status + ' · ' + step.place : step.place
-  return <button type="button" className="g-bookmark g-glass" onClick={open}
-    aria-label={['Bookmarks', goal.title, detail].join(', ')} aria-description={step.hint} title={goal.title + ' · ' + step.hint}>
-    <Mark k="bookmark"/><Art id={goal.icon} hidden={goal.hidden}/>
-    <span className="g-goal-place"><b>{goal.title}</b><small>{detail}</small></span>
-  </button>
+  return <>
+    {focus?.item && <FocusMarker focus={focus}/>}
+    <button type="button" className="g-bookmark g-glass" onClick={open}
+      aria-label={['Bookmarks', goal.title, detail].join(', ')} aria-description={step.hint} title={goal.title + ' · ' + step.hint}>
+      <Mark k="bookmark"/><Art id={goal.icon} hidden={goal.hidden}/>
+      <span className="g-goal-place"><b>{goal.title}</b><small>{detail}</small></span>
+    </button>
+  </>
 }

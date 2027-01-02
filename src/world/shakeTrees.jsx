@@ -41,9 +41,15 @@ export function shaker({ id, icon, name, item, trees, left, shake, dropped }) {
     dropped(got, t, P)
     emit()
   }
-  function offer({ P, consider }) {
+  function offer({ P, consider, focus }) {
     if (!handsFree(P)) return
-    for (const t of trees) { const d = P.n.distanceTo(t.n) * R, tries = d < REACH ? left(G.s.taken, t.i, G.s.day) : 0; if (tries) consider({ kind: 'ext', id: id + t.i, icon, verb: 'Shake', name: `${name} · ${tries} left`, at: atPlanet(t.pos, .34), act: () => start(P, t.i) }, d, REACH) }
+    for (const t of trees) {
+      const d = P.n.distanceTo(t.n) * R
+      if (d >= REACH && focus?.item !== icon) continue
+      const tries = left(G.s.taken, t.i, G.s.day)
+      if (tries && focus?.item === icon) focus.offer(t.pos, .72 * t.s)
+      if (tries && d < REACH) consider({ kind: 'ext', id: id + t.i, icon, verb: 'Shake', name: `${name} · ${tries} left`, at: atPlanet(t.pos, .34), act: () => start(P, t.i) }, d, REACH)
+    }
   }
   const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _o = new THREE.Object3D()
   function Leaves({ trees: root }) {

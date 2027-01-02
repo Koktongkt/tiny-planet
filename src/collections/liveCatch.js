@@ -17,6 +17,8 @@ export const allowance = SPAWNS.filter(([, item]) => item === 'firefly')
 
 export function liveCatch(G, GAME, add) {
   const hit = { swarm: null, i: 0, d: 0, pos: new Vector3() }, caught = [], ahead = new Vector3()
+  // Keep guidance separate. A farther light must never become catchable early.
+  const lead = { swarm: null, i: 0, d: 0, pos: new Vector3() }
   let wait = 0, day = G.s.day, busy = false
   const at = atPlanet(hit.pos, .03)
   const free = () => allowance.find(available)
@@ -46,16 +48,28 @@ export function liveCatch(G, GAME, add) {
     }, { from, after() { busy = false; if (!kept) fly.swarm.hide(fly.i, false) } })
   }
   const offer = { kind: 'ext', id: 'firefly-live', icon: 'firefly', verb: 'Catch', name: 'the firefly', at, act }
-  function look({ consider, P, dt }) {
+  function look({ consider, P, dt, focus }) {
     if (day !== G.s.day) { day = G.s.day; restore() }
     if (busy || T.night <= .5 || ACT.kind || P.h > .04 || P.rowing || P.sailing || P.marketSeat || P.moveTrolley || P.lakeLawn ||
       window.__bike?.shown?.() || window.__scRide?.riding) { hit.swarm = null; return }
     if (hit.swarm && (!follow(hit, P.n) || hit.d > REACH * 1.15)) hit.swarm = null
     if (!hit.swarm) {
+      const guiding = focus?.item === 'firefly'
       wait -= dt
-      if (wait > 0) return
-      wait = LOOK
-      if (!free() || !nearestFly(P.n, REACH, hit)) return
+      if (wait <= 0) {
+        wait = LOOK
+        lead.swarm = null
+        if (!free() || !nearestFly(P.n, guiding ? 4 : REACH, hit)) return
+        if (hit.d >= REACH) {
+          lead.swarm = hit.swarm
+          lead.i = hit.i
+          hit.swarm = null
+        }
+      }
+      if (!hit.swarm) {
+        if (guiding && lead.swarm && follow(lead, P.n) && lead.d < 4) focus.offer(lead.pos, .04)
+        return
+      }
     }
     // Anything standing on the ground comes first.
     consider(offer, hit.d + .15, REACH * 1.15 + .16)

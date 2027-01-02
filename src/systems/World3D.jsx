@@ -24,7 +24,10 @@ function yawFor(u, fwd) { _z.set(0, 0, 1); if (Math.abs(u.z) > 0.95) _z.set(1, 0
 function spinToward(n, target) { const q0 = place(n, 0, 0).q, z = new THREE.Vector3(0, 0, 1).applyQuaternion(q0), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q0), d = target.clone().sub(n); d.addScaledVector(n, -d.dot(n)); return Math.atan2(d.dot(x), d.dot(z)) }
 export function layoutStageB(L) {
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(place(L.homeN, 0, 0).q)
-  const plots = gardenBedNs(L.homeN, height).map((n, i) => { return { id: 'plot-' + i, n, pos: posOf(n).toArray().map(v => +v.toFixed(4)), yaw: +yawFor(n, fwd).toFixed(4) } })
+  const plots = gardenBedNs(L.homeN, height).map((n, i) => {
+    const anchor = posOf(n)
+    return { id: 'plot-' + i, n, anchor, pos: anchor.toArray().map(v => +v.toFixed(4)), yaw: +yawFor(n, fwd).toFixed(4) }
+  })
   // notice board: its slot on the market square's rim by the main path (world/square.js), facing the well
   const bn = SLOTS.board.n
   return { plots, board: { n: bn, pos: posOf(bn), spin: spinToward(bn, bn.clone().add(SLOTS.board.fwd)) } }
@@ -46,8 +49,15 @@ export function StageBWorld({ L, GAME }) {
       if (spark) handContact(watering ? 'water' : 'soil_touch', watering ? 460 : 285, spark)
     }
     if (hooked || !GAME.H) return; hooked = true
-    GAME.H.near.push((consider, pp) => {
+    GAME.H.near.push((consider, pp, focus) => {
       if (!SL || GAME.H.inside) return
+      if (focus?.item === 'skyseed') focus.offer(SL.board.pos, .58)
+      if (focus) for (let i = 0; i < SL.plots.length; i++) {
+        const p = G.s.garden.plots[i]
+        if (p?.stage !== 'ripe') continue
+        const crop = p.cropId === 'herb' ? 'herbs' : p.cropId === 'skyseed' ? 'skyberry' : p.cropId
+        if (crop === focus.item) focus.offer(SL.plots[i].anchor)
+      }
       for (const pl of SL.plots) { const d = pp.distanceTo(_f.fromArray(pl.pos)); if (d < 0.24) { const o = SB.plotPrompt(pl.id); if (o) consider({ kind: 'ext', id: pl.id + ':' + o.verb + o.icon, at: (out) => atPlanet(out.fromArray(pl.pos), 0.14)(out), chip: !!o.alt, ...o }, d, 0.24) } }
       const d = pp.distanceTo(SL.board.pos); if (d < 0.55) consider({ kind: 'ext', id: 'errands-board', at: atPlanet(SL.board.pos, 0.55), icon: 'board', verb: 'Read', name: 'the errands board', act: () => setPanel('errands') }, d, 0.55)
     })

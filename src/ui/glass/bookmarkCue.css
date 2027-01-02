@@ -16,3 +16,8 @@ html.tp-touch .g-bookmark{font-size:15px;max-width:min(300px,calc(100vw - 90px))
   html.tp-touch .g-guidance:has(.g-bookmark){flex-direction:row}
   html.tp-touch .g-guidance:has(.g-bookmark) .g-quest,html.tp-touch .g-bookmark{max-width:min(284px,calc((100vw - 120px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))}
 }
+/* Leave room for both the destination and the name beside the corner map. */
+@media (max-width:370px){
+  html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-bookmark{padding-inline:8px;gap:4px;font-size:14px}
+  .g-goal-place small{font-size:12.5px;white-space:normal;overflow-wrap:anywhere}
+}
