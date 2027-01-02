@@ -6,6 +6,7 @@ import { effectLayer } from './layers.js'
 
 // Quiet tactile feedback. The scene fade, sleep and photo save need no accent.
 export const feedback = {
+  ui_pop:['bead',.05], ui_pin:['click',.075], ui_turn:['paper',.057,1.22], ui_back:['cloth',.045,1.3],
   slip:['cloth',.065], relic:['display',.13], photo_open:['switch_click',.075],
   ui_open:['paper',.065], ui_close:['cloth',.055], donate:['display',.1],
   coin:['bead',.115], coin_spend:['bead',.085,.9], quest:['paper',.095],

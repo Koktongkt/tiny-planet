@@ -103,6 +103,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
       else if (e.target === e.currentTarget) close()
     }}>
     <div className="pk-stage">
+      {game.studioControl}
       {deep ? <button className={'pk-x pp-back' + (home ? ' home' : '')} aria-label={home ? 'Back to satchel' : 'Back'} onClick={leave}><Mark k="back"/>{home && <Art id="satchel"/>}</button>
         : sec === 'satchel' && <button className="pk-x pp-back pp-more" aria-label="Satchel options" aria-expanded={!!menu?.more} onClick={() => { if (roomy) return pick({ sec, page: 'options' }); tell(''); setMenu(menu?.more ? null : { more: true }) }}><Mark k="more"/></button>}
       {sec !== 'journal' && !saved && !msg && <button className="pk-x pp-saved" aria-label="Bookmarks" title="Bookmarks"

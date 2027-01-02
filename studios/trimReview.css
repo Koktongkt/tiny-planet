@@ -28,3 +28,8 @@
 .bedside .cottage .tp-scroll button{font:15px Fredoka;color:#563a26}
 .bedside .cottage-tabs button{justify-content:center}
 @media(max-width:380px){#choose button{padding:8px 6px;font-size:11px}}
+.pk .studio-sound{position:absolute;z-index:6;top:-61px;left:calc(50% - 30px);translate:-50% 0;height:46px;min-width:100px;border-radius:26px;background:#fffaf0;box-shadow:var(--pk-shade);font-size:15px}
+.pk .studio-sound[aria-pressed=true]{background:var(--pk-on)}
+@media(max-height:520px){
+ .pk .studio-sound{left:auto;top:auto;bottom:0;right:-60px;min-width:0;width:48px;height:52px;font-size:13px;translate:none}
+}

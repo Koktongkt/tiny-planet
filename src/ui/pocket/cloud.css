@@ -40,7 +40,6 @@
 }
 @keyframes wisp{25%{opacity:.55}100%{opacity:0;transform:translate(5px,-18px) rotate(15deg)}}
 .pk[data-cloud] .cloud-duration{padding:6px 14px;border-radius:18px;background:#ffe8bb;font-size:14px;color:#79431c}
-.pk[data-cloud] .pk-item[data-id$="_perfect"]:after{content:'✦';position:absolute;left:0;bottom:1px;color:#cf7812}
 
 /* E: recipe book. */
 .pk.pp[data-cloud][data-craft]{--pk-page:#f8edd9;--pk-on:#eac496;--wash:#c39157;--pp-side:#eed9bc}
