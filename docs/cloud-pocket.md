@@ -263,6 +263,8 @@ only when there is a keyboard.
   card opens. The description and where it was caught show only the first time she catches that kind; after that
   the description is in the Guide. Tapping outside keeps the fish. Left out: A, a low strip, and C, only a name tag.
 
+The small map uses a 24 px close disc and a 30 px disc when enlarged. Keep a 44 px touch target on both.
+
 ### Nearby actions
 
 KT found the loose bubbles (one per action, stacked) too separate and too big, compared three arrangements beside them, and
