@@ -23,10 +23,10 @@ export default function BookmarkCue({ s, open }) {
   const detail = status ? status + ' · ' + step.place : step.place
   return <>
     {focus?.item && <FocusMarker focus={focus}/>}
-    <button type="button" className="g-bookmark g-glass" onClick={open}
+    <div className="g-bookmark"><button type="button" className="g-goal-toggle" onClick={open}
       aria-label={['Bookmarks', goal.title, detail].join(', ')} aria-description={step.hint} title={goal.title + ' · ' + step.hint}>
       <Mark k="bookmark"/><Art id={goal.icon} hidden={goal.hidden}/>
-      <span className="g-goal-place"><b>{goal.title}</b><small>{detail}</small></span>
-    </button>
+      <span className="g-goal-place"><b>{goal.title}</b> {status && <small>{status}</small>}</span>
+    </button></div>
   </>
 }

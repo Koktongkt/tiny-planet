@@ -1,23 +1,26 @@
-/* A second independent line, always after the quest. Do not capture input in the space between them. */
-.g-guidance:has(.g-bookmark){position:absolute;top:96px;left:16px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;pointer-events:none}
-.g-guidance:has(.g-bookmark) .g-quest{position:static}
-.tp-ui .g-bookmark{display:flex;align-items:center;gap:6px;max-width:min(316px,calc(100vw - 24px));min-height:44px;padding:4px 14px 4px 12px;border-radius:24px;font-size:16px;font-weight:500;line-height:1.15;text-align:left;touch-action:manipulation}
-.g-bookmark .pp-mark{flex:none;width:15px;height:18px;stroke:#4c6b40;fill:#4c6b40;stroke-width:2;stroke-linejoin:round}
+/* One sheet, two independent goals. Leave the touch pad and the map clear. */
+.g-guidance:has(.g-bookmark){
+  position:absolute;left:16px;top:96px;width:max-content;max-width:min(316px,calc(100vw - 24px));
+  background:var(--g-fill);box-shadow:var(--g-shadow);border-radius:22px;color:var(--t1);
+  display:flex;flex-direction:column;font:500 16px/1.18 Fredoka,sans-serif
+}
+.g-guidance:has(.g-bookmark) .g-quest{position:static;background:none;box-shadow:none;width:auto;padding:4px 14px 8px;max-width:100%;animation:none}
+.g-guidance:has(.g-bookmark) .g-quest.slip{padding:0 14px}
+.g-guidance:has(.g-bookmark) .qg-who{width:30px;height:30px;margin:0}
+.g-guidance:has(.g-bookmark) .g-scroll{width:28px;height:28px;margin:1px}
+.g-guidance:has(.g-bookmark) .qg-way{inset:-5px}
+.g-guidance:has(.g-bookmark) .qg-way svg{width:15px;height:15px;margin-left:-7.5px}
+.g-quest ~ .g-bookmark::before{content:'';display:block;margin:0 14px;height:1px;background:#e9ddc9}
+.tp-ui .g-goal-toggle{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:4px 14px;background:none;border:0;text-align:left;font:inherit;touch-action:manipulation}
 .g-bookmark .pk-art{position:relative;display:block;flex:none;width:30px;height:30px}
 .g-bookmark .pk-art[data-ghost]{filter:brightness(0) invert(67%) sepia(70%)}
 .g-bookmark .pp-perfect{position:absolute;right:-2px;top:0;color:#ad6c1c;font-style:normal}
-.g-goal-place{display:block;min-width:0}
-.g-goal-place b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;font-weight:600}
-.g-goal-place small{display:block;font-size:13px;color:#466837;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:has(.tk-talking) .g-bookmark{display:none}
-html.tp-touch .g-guidance:has(.g-bookmark){left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 64px)}
-html.tp-touch .g-bookmark{font-size:15px;max-width:min(300px,calc(100vw - 90px));padding-right:12px}
-@media (max-height:520px) and (min-width:545px){
-  html.tp-touch .g-guidance:has(.g-bookmark){flex-direction:row}
-  html.tp-touch .g-guidance:has(.g-bookmark) .g-quest,html.tp-touch .g-bookmark{max-width:min(284px,calc((100vw - 120px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2))}
-}
-/* Leave room for both the destination and the name beside the corner map. */
-@media (max-width:370px){
-  html.tp-touch:has(.mm-touch:not(.mm-big) .mm-open) .g-bookmark{padding-inline:8px;gap:4px;font-size:14px}
-  .g-goal-place small{font-size:12.5px;white-space:normal;overflow-wrap:anywhere}
-}
+.g-bookmark .pp-mark{width:14px;height:16px;stroke:#4c6b40;fill:#4c6b40;stroke-width:2;stroke-linejoin:round}
+.g-goal-place{min-width:0;overflow-wrap:anywhere}
+.g-goal-place b{font-weight:600}
+.g-goal-place small{color:#466837}
+html:has(.tk-talking) .g-guidance:has(.g-bookmark){display:none}
+html.tp-touch .g-guidance:has(.g-bookmark){left:calc(env(safe-area-inset-left,0px) + 8px);top:calc(env(safe-area-inset-top,0px) + 64px);max-width:min(276px,calc(100vw - 90px));font-size:14px}
+html.tp-touch .g-guidance:has(.g-bookmark) .g-quest li{font-size:14px}
+html.tp-touch .g-guidance:has(.g-bookmark) .qg-main{gap:9px}
+html.tp-touch .g-guidance:has(.g-bookmark) .g-quest:not(.slip){max-height:clamp(96px,38dvh,310px);overflow:auto;pointer-events:auto;touch-action:pan-y}

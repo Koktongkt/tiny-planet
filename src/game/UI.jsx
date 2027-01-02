@@ -215,6 +215,18 @@ function PhoneCorners() {
 }
 /** from the workbench or the cookbook to the other tabs */
 const visit = k => setPanel(k === 'satchel' ? 'bag' : k)
+// The two rows share disclosure state only. Journal and Satchel own their goals.
+function Guidance({ showTracker }) {
+  const [expanded, show] = useState(TOUCH ? '' : 'quest')
+  const toggle = key => show(was => was === key ? '' : key)
+  return <div className="g-guidance">
+    <QuestGuide open={expanded === 'quest'} toggle={() => toggle('quest')}/>
+    {showTracker && <Suspense fallback={null}>
+      <BookmarkCue s={G.s} open={() => setPanel('bookmarks')}/>
+    </Suspense>}
+  </div>
+}
+
 export function GameUI() {
   useGame()
   const [view, setView] = useState(VIEW.mode)
@@ -245,11 +257,8 @@ export function GameUI() {
     <IconDefs /><span className="g-defs" aria-hidden="true" dangerouslySetInnerHTML={{ __html: GLYPH_DEFS }} />
     <Clock /><RideChip />
     {TOUCH ? <PhoneCorners /> : <DeskButtons />}
-    <div className="g-guidance">
-      <QuestGuide />
-      {G.s.satchel.tracked && !G.s.satchel.hideTracked && !panel && !G.ui.fish && !G.ui.place && !G.ui.lock && !G.ui.cook && view !== 'orbit' &&
-        <Suspense fallback={null}><BookmarkCue s={G.s} open={() => setPanel('bookmarks')}/></Suspense>}
-    </div>
+    <Guidance showTracker={G.s.satchel.tracked && !G.s.satchel.hideTracked && !panel && !G.ui.fish &&
+      !G.ui.place && !G.ui.lock && !G.ui.cook && view !== 'orbit'}/>
     {!TOUCH && <Hotbar sbm={SBM} />}{!TOUCH && <PlanetBtn />}
     <WorldPrompt act={() => GAME.actions.act?.()} hidden={!!(G.ui.panel || G.ui.fish || G.ui.place || G.ui.lock || view === 'orbit')} /><Notice /><Fly /><PlaceBar /><Fishing />
     {G.ui.cook && <Suspense fallback={null}><CookOverlay /></Suspense>}
