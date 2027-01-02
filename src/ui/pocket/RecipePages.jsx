@@ -19,7 +19,7 @@ function Cards({ s, list, making, pick, roomy, here, uses }) {
     <button className="pp-open" data-id={r.id} aria-label={r.name} aria-description={newPlan(s, r.id) ? 'New recipe' : undefined} aria-current={roomy && here.id === r.id || undefined}
       onClick={() => { openPlan(s, r.id); pick({ sec: 'recipes', page: 'recipe', id: r.id, uses }) }}>
       <Art id={r.icon}/>{newPlan(s, r.id) && <i className="pp-new" title="New recipe"/>}{perfected(s, r.icon) && <i className="pp-perfect" title="Cooked perfectly">✦</i>}<b>{r.name}</b>
-      {best?.r !== r && <small data-ready={j.ready && j.here || undefined}>{j.note}</small>}</button>
+      {best?.r !== r && j.note && <small data-ready={j.ready && j.here || undefined}>{j.note}</small>}</button>
     {best?.r === r && <button className="pk-pill" onClick={() => making.make(r.id, 1)}>{verb(r)}</button>}
     <GoalMark mark={goalMark(s, r.id)}/>
   </div>)}</div>
@@ -65,12 +65,12 @@ export function ItemRecipes(ctx) {
 export function IngredientRows({ s, rows, go, amount = 1, guidanceEnv }) {
   return <div className="pp-ingredients">{rows.map(x => {
     const to = ingredientPage(s, x, amount), need = x.need * amount, short = x.have < need
-    const detail = (short ? rowHint(s, x, guidanceEnv) : 'Packed') + (x.stored > 0 ? ' · ' + x.stored + ' at home' : '')
+    const detail = [short && rowHint(s, x, guidanceEnv), x.stored > 0 && x.stored + ' at home'].filter(Boolean).join(' · ')
     const Row = to ? 'button' : 'div'
     return <Row key={x.label} data-short={short || undefined}
-      aria-label={to ? `${x.label}, ${x.have} of ${need}` : undefined} aria-description={to ? detail : undefined} onClick={to ? () => go(to) : undefined}>
+      aria-label={to ? `${x.label}, ${x.have} of ${need}` : undefined} aria-description={to && detail || undefined} onClick={to ? () => go(to) : undefined}>
       <Art id={x.id} hidden={x.hidden}/>
-      <span>{x.label}<small>{detail}</small></span>
+      <span>{x.label}{detail && <small>{detail}</small>}</span>
       <b>{x.have} / {need}</b>
     </Row>
   })}</div>
@@ -96,7 +96,7 @@ export function RecipePage({ here: { id }, s, go, making, update, roomy, guidanc
     {perfected(s, r.icon) && <p className="pp-note">✦ Cooked perfectly</p>}
     {lesson ? <Lesson lesson={lesson} go={go}/> : <p>{j.locked ? unlock(r) : j.owned ? 'You already have one.' : r.purpose}</p>}
     <IngredientRows s={s} go={go} guidanceEnv={guidanceEnv} rows={plan.rows} amount={n}/>
-    {j.ready && <p className="pp-note">{j.here ? 'Ready here' : 'All packed'}</p>}
+    {j.ready && j.here && <p className="pp-note">Ready here</p>}
     <div className="pp-pack-actions">
       <TrackControls s={s} goalKey={r.id} update={() => { openPlan(s, r.id); update() }}/>
     </div>

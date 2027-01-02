@@ -73,7 +73,7 @@ export function harvestAt(id) {
   const p = plotOf(id); if (!p) return null
   const out = Gd.harvest(p); if (!out) return null
   G.onActivity && G.onActivity('harvest')
-  for (const [k, n] of out) add(k, n, true)
+  for (const [k, n] of out) add(k, n, 'pickup')
   G.fieldHarvest?.('garden')
   emit(); return out
 }

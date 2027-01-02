@@ -50,8 +50,8 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 
 - **Satchel** (cream): round picture buttons for the kinds. On a phone a tap opens a small menu under the item with its
   actions, Look closer, and the Guide and Recipes shortcuts. With room, the card beside the list has them. A shortcut shows
-  only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search, sorting, favourites and
-  Settings are in the toolbar or behind the … button. The search button is always on the top row.
+  only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search sits on the top row.
+  On phones, … holds Newest first, Favourites only and Settings.
 - **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who
   loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing work on phones too.
 - **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan
@@ -81,7 +81,7 @@ action buttons, clock and quest selection to their existing owners.
   through the orchard, wheat, mill and stove. Opening an ingredient keeps the parent selection. Never reserve
   ingredients or grant discoveries when she bookmarks something.
 - The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
-  for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
+  for one grid of meals, snacks and drinks, including perfect results. Keep the type tabs in Recipes only. Raw ingredients stay in their usual categories.
   Search and favourites narrow the selected list. A small bookmark on a stack marks a useful ingredient. Keep its bookmark distinct from a favourite star or new discovery.
 - Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
   and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.
@@ -106,10 +106,12 @@ while reading the Guide. Check [clues](../tests/unit/guidance.test.mjs) and [reg
 and physical stations. Search spans categories in the current menu. Back returns to the list, filter and scroll
 position. Use the [shared rules](../src/making/browse.js) for a single portion or craft.
 
-- **Packed** means she knows the recipe and carries the ingredients. The tick filters to **Ready here**, which
-  also checks access to the actual station.
-- **One left** counts missing ingredient types. Three apples count as one missing type.
-- The bookmark button includes saved and tracked recipes. **To learn** shows locked plans.
+- Keep the category pictures, search and a single **Ready here** toggle. Tapping it again restores the list.
+- Show the tracked plan first, then prioritise recipes available here and those with ingredients on hand.
+  Missing amounts count ingredient types. Three apples count as one missing type.
+- Open saved plans from Bookmarks. Label locked recipes **Unlearned**.
+- Omit **Packed** on cards and ingredient rows. Keep **Ready here** for an available station,
+  and retain shortage hints, quantities, home storage and station names in the details.
 
 Keep the main Make and Cook actions subject to the existing station and stock checks. Verify with
 [the shared catalogue tests](../tests/unit/recipe-browse.test.mjs).
@@ -167,8 +169,8 @@ and changes in place. Only a tap expands it.
 
 - **Nearby actions** use [actionHint](../src/game/store.js) when blocked. The reason replaces the action wording
   briefly at the same target, then clears on departure. Keep other actions and input bindings available.
-- **Ordinary pickups** use the existing animation and count. A bonus or return gift gets a 1.2 second picture
-  and amount under the Satchel at credit time. If honey also produces wax and a rarer find, show the rarer picture.
+- **Ordinary pickups**, bonuses and return gifts show a 1.2 second picture
+  and amount under the Satchel at credit time. Repeat gains of the same item combine while visible. If honey also produces wax and a rarer find, show the rarer picture.
   Credit every item even when a menu or scene transition hides feedback. Leave a reset save untouched.
 - **Discovery** uses session-only dots in Guide and Recipes. Mark learned recipes consistently in the Workshop
   and Cookbook. Results stay at the place where she made the item. Check the keepsake shelf for story rewards.
@@ -299,7 +301,7 @@ A. Under the clock, one cream sheet holds the quest and the tracked find. Keep t
 quest first and the phone rows at least 44px tall. Sharing the sheet must never
 change the selected Journal quest or the actual touch pad.
 
-B. Tap a row to expand it and fold the other. A recipe lists only outstanding
+B. Start with both rows folded on desktop and phone. Tap or click a row to expand it and fold the other. A recipe lists only outstanding
 ingredients. Tapping one changes its clue and Focus target, keeping the recipe
 art and quest intact. The destination opens the map in Focus. Finished recipes
 show the station. A single tracked find has a clue and no quota.

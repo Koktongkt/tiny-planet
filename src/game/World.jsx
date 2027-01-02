@@ -369,7 +369,7 @@ export function GameWorld() {
       markTaken(sp.id)
       previous.current={item:sp.item,pos:sp.pos.clone(),time:performance.now()}
       field.current?.picked(sp)
-      add(sp.item, 1, true)
+      add(sp.item, 1, 'pickup')
       if (sp.item !== 'wool' && sp.item !== 'water') notePickup(G.s.hints, sp.item, day)
       G.onGather?.(sp.item)
       G.onActivity?.(sp.forage !== undefined ? 'forage' : 'gather')
@@ -464,7 +464,7 @@ export function GameWorld() {
       if(lifted && bucket.miller)bucket.miller=false
       else if (lifted && distance < .85 && G.s.tools.can) {
         activity('pour',.78)
-        add('water', 1, true)
+        add('water', 1, 'pickup')
         G.onActivity?.('gather')
       }
       const raising = bucket.phase === 'full'

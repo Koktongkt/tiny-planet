@@ -17,7 +17,7 @@ const FALL = .42, SETTLE = .33, FLY = .42, _p = new THREE.Vector3()
 export function giftPile({ size = {}, spark = {} } = {}) {
   const gifts = [] // { item, from, rest, n, fall, hop }: seconds after t0 when it appears and when it hops to her
   const send = (item, from, rest, n, fall, hop) => gifts.push({ item, from, rest, n, fall, hop, t0: performance.now(), model: null, given: false })
-  const give = (g) => { if (g.given) return; g.given = true; add(g.item, 1, true); G.onGather?.(g.item); G.onActivity?.('gather') }
+  const give = (g) => { if (g.given) return; g.given = true; add(g.item, 1, 'pickup'); G.onGather?.(g.item); G.onActivity?.('gather') }
   const drop = (g) => { if (g.model) { g.model.removeFromParent(); g.model.traverse(o => o.isMesh && o.geometry.dispose()); g.model = null } }
   function Gifts() {
     const pile = useRef()

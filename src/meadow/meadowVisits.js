@@ -37,7 +37,7 @@ export function meadowVisits(game,flock,sim){
     if(success){
       familiarity=Math.min(1,familiarity+.16)
       if(kind==='brush'&&job.stored&&available(s.id)){
-        markTaken(s.id);add('wool',1,true);G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
+        markTaken(s.id);add('wool',1,'pickup');G.fieldHarvest?.('flock');G.onGather?.('wool');G.onActivity?.('gather')
       }
     }
     s.nextCare=clock+(success?1.3:.18)

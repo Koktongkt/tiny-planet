@@ -79,7 +79,7 @@ function advance(parent,art){
   job.action=begin(job,prop,HOME.playerObj,null,()=>{
     if(busy!==job||day!==G.s.day||HOME.inside||HOME.alt||!done())return
     previous={pos,item,time:performance.now()}
-    add(item,1,true)
+    add(item,1,'pickup')
     if(honey)G.fieldHarvest?.('apiary')
     G.onGather?.(item);G.onActivity?.('gather')
   },{first:!G.s.seen[item],repeat:repeatNearby(previous,job,performance.now())})

@@ -95,7 +95,7 @@ export function Card({s,id,name,note,ready,locked,on,count,choose}){
   return <div className="pp-card" data-locked={locked||undefined}><button className="pp-open" data-id={id} aria-description={detail||undefined} aria-current={on||undefined} onClick={choose}>
     <Art id={id}/>{fresh&&<i className="pp-new" title="New recipe"/>}
     <GoalMark mark={mark}/>
-    <b>{name}</b><small data-ready={ready||undefined}>{note}</small></button>{count>0&&<em className="pk-num" title="In your satchel">{count}</em>}</div>
+    <b>{name}</b>{note&&<small data-ready={ready||undefined}>{note}</small>}</button>{count>0&&<em className="pk-num" title="In your satchel">{count}</em>}</div>
 }
 export function RecipeTitle({s,recipe,busy,change}){
   return <div className="mk-title">
