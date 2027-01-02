@@ -148,8 +148,14 @@ test('a quiet minute by the lake, and Ren paints one of her photos for the wall'
   await expect(page.locator('.g-quest')).toContainText('Sit by the lake, and do nothing.', { timeout: 60_000 })
   await waitFrames(page, () => window.__sb.G.near?.id === 'story:still' && !(window.__talk.near && window.__talk.nearD <= .4), 1800)
   await page.keyboard.press('e')
-  await waitFrames(page, () => window.__stories.lake.on != null, 1800) // the colour comes by itself
-  await waitFrames(page, () => window.__sb.G.s.stories.twelfth.step === 1, 1800)
+  // the quiet minute is 32 s of game time, at most .1 s a frame: over 15 real minutes on a slow runner. So its clock is put just
+  // before each thing that happens, and the thing itself still comes by itself.
+  const clock = t => page.evaluate(t => { window.__stories.lake.t = t }, t)
+  await waitFrames(page, () => window.__stories.lake.r && window.__stories.lake.t > 0, 360)
+  await clock(19.8)
+  await waitFrames(page, () => window.__stories.lake.on != null, 360) // the colour comes up
+  await clock(32.3)
+  await waitFrames(page, () => window.__sb.G.s.stories.twelfth.step === 1, 360)
   // the story is over. A photo of this very place, given to Ren in the album, hangs over her desk in the morning.
   await page.evaluate(async () => {
     Object.assign(window.__sb.G.s.stories.twelfth, { ch: 4, step: 0, done: 30 }); window.__stories.load()
