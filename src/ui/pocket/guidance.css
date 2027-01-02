@@ -1,7 +1,3 @@
-.pk.pp .pp-guide-filter .pp-switch button{min-width:44px;min-height:44px;font-size:15px;padding:0 clamp(9px,3vw,18px)}
-.pk.pp .pp-guide-filter{width:100%;gap:10px;padding:0 12px}
-.pk.pp .pp-guide-filter .pp-title{font-size:19px;flex:0 1 auto;min-width:0}
-.pk.pp .pp-guide-filter .pp-title small{display:block;font-size:14px}
 .pk.pp .pp-guide-lead{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
 .pk.pp .pp-guide-lead .pp-hero{width:76px;height:76px;flex:none}
 .pk.pp .pp-guide-lead .pp-hero .pk-art{width:64px}
@@ -13,11 +9,17 @@
 .pk.pp .pp-clue span{margin-top:3px;font-size:16px}
 .pk.pp .pp-clue small{margin-top:5px;color:var(--pk-leaf);font-size:15px}
 .pk.pp .pp-clue [data-wait]{font-weight:600;color:#875022}
-@media(max-width:390px){
-.pk.pp .pp-guide-filter{gap:5px}
-.pk.pp .pp-guide-filter .pp-switch button{font-size:14px;padding:0 8px}
-.pk.pp .pp-guide-filter .pp-title{font-size:16px;overflow-wrap:anywhere}
+.pp .pp-field-title{display:flex;gap:10px;align-items:center;color:#45653b;min-height:34px}
+.pp .pp-field-title .pp-title{font-size:19px}
+.pp .pp-field-title span{font-size:15px}
+.pp .pp-field-title svg{width:clamp(45px,17vw,76px)}
+.pk.pp .pp-finds .pk-art[data-ghost]{filter:brightness(0) saturate(100%) invert(52%) sepia(20%) saturate(632%) hue-rotate(48deg);opacity:.46}
+.pk.pp .pp-finds [aria-current=true]{background:#cfe6a8}
+.pk.pp .pp-finds .pp-new{background:#d78715;border:none;clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);width:14px;height:14px}
+@media(prefers-reduced-motion:no-preference){
+ .pp-guide-lead[data-reveal] .pk-art{animation:field-colour .46s ease-out}
+ .pp-guide-lead[data-reveal] .pp-hero{position:relative}
+ .pp-guide-lead[data-reveal] .pp-hero:after{position:absolute;content:'✦';color:#d78715;right:2px;top:0;opacity:0;animation:field-glint .65s ease-out}
 }
-@media(min-width:741px) and (max-width:940px) and (min-height:521px){
-.pk.pp .pp-guide-filter .pp-switch button{padding:0 9px}
-}
+@keyframes field-colour{from{filter:grayscale(1);opacity:.5}60%{transform:translateY(-3px)}}
+@keyframes field-glint{40%{opacity:1}to{transform:translateY(-9px)}}

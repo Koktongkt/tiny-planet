@@ -56,7 +56,7 @@ function Studio(){
         <div className="drawer-head"><h3>Bedside drawer</h3><button onClick={returnToBag}>Back to satchel</button></div>
         <div className="tp-scroll"><Drawer s={s} change={update}/></div>
       </dialog>}
-    </div>:open?<Pocket compare s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
+    </div>:open?<Pocket start="guide" s={s} change={()=>{}} close={()=>show(false)} photos={()=>[]}
       preferences={()=>{show(false);tell('Sound and camera settings are available in the full game.')}}
       reset={()=>{save(sample());show(false);tell('Sample restored.')}}
       neighbour="Koharu" gift={id=>use(id)&&{who:'koharu',pleased:true,after(){show(false);tell('Koharu loves it!')}}} eat={use} buff={id=>FOOD[id.replace(/_perfect$/,'')]?.[0]}

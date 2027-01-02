@@ -326,3 +326,10 @@ G. Use the same remaining ingredients in Bookmarks and on the HUD. Keep the
 chosen ingredient through temporary panels, including Settings. A new pin starts
 collapsed. Check the actual phone controls, quest, map, food effects and clues
 together in bookmarks.mobile.spec.js.
+
+## Soft Cloud review · 2 January 2027
+
+KT chose A for its clean, minimal surfaces. Keep the Guide category rail and
+discovery count together with search. Each kind shows the whole collection.
+Search still covers discoveries only. In the satchel studio open Guide, tap
+a gold sparkle, then go back. The mark clears without changing the count.

@@ -149,8 +149,8 @@ export function ItemPage(ctx) {
   const star = () => { const b = s.satchel; b.favourites = starred(s, id) ? b.favourites.filter(x => x !== id) : [...b.favourites, id]; update() }
   const keep = <button className="pp-star" aria-label="Favourite" aria-pressed={starred(s, id)} onClick={star}><Mark k="star"/></button>
   const hero = <Hero><Art id={id}/></Hero>
-  const dish = ctx.compare && foodKind(id) ? <div className="cloud-dish" data-hot={/^(soup|pine_tea|teacup)(_perfect)?$/.test(id) || undefined}>{hero}</div> : hero
-  const duration = ctx.compare && food && <span className="cloud-duration">{food[1]} in-game min</span>
+  const dish = foodKind(id) ? <div className="cloud-dish" data-hot={/^(soup|pine_tea|teacup)(_perfect)?$/.test(id) || undefined}>{hero}</div> : hero
+  const duration = food && <span className="cloud-duration">{food[1]} in-game min</span>
   const tracking = <TrackControls s={s} goalKey={'item:' + id} update={update}/>
   if (ctx.roomy) {
     const { guide, recipes } = hops(id), day = discovered(s, id), best = s.fish[id]
