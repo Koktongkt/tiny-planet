@@ -1,13 +1,13 @@
 // Ren: aspiring painter. Shy until it is about looking at something, and then exact, dry and rather brave.
 export default [
-  { id: 'lake-colour', say: ['curious: What colour would you say the lake is? Don’t think about it. Just say.'], replies: [
+  { id: 'lake-colour', until: 'twelfth', say: ['curious: What colour would you say the lake is? Don’t think about it. Just say.'], replies: [
     { you: 'Blue', back: ['That’s what everyone says. Then I paint it blue, and it looks like a plate.'] },
     { you: 'Green', back: ['surprise: …It is, isn’t it? Round the edges, where it’s thinking.'] },
     { you: 'It depends', back: ['happy: Thank you. I’ve been trying to explain that to a very small tube of blue.'] }],
     next: { say: ['I’ve found eleven colours in it so far. There’s a twelfth, but it only comes when I’ve put my brushes away.'], replies: [
       { you: 'Leave one brush out', back: ['laugh: As a decoy? …That might actually work.'] },
       { you: 'What’s it like?', back: ['Like the inside of a shell. Then a duck goes through it.'] }] } },
-  { id: 'twelfth', after: 'lake-colour', say: ['I saw it again. The twelfth colour. It stayed for about as long as it takes to say “oh”.', 'I didn’t even reach for a brush. I just stood there.', 'soft: So I’ve painted the “oh”.'] },
+  { id: 'twelfth', until: 'twelfth', after: 'lake-colour', say: ['I saw it again. The twelfth colour. It stayed for about as long as it takes to say “oh”.', 'I didn’t even reach for a brush. I just stood there.', 'soft: So I’ve painted the “oh”.'] },
   { id: 'kiko-hands', say: ['I’ve drawn Kiko’s hands forty times now. She thinks I come for the bread.'], replies: [
     { you: 'Don’t you?', back: ['soft: …I also come for the bread.'] },
     { you: 'You should show her', back: ['surprise: All forty? She’d see that I can’t do thumbs.'] }] },
@@ -62,4 +62,13 @@ export default [
   { id: 'small-dot', hearts: 3, say: ['You’re in one of my pictures, you know. You’re the small dot by the bridge.', 'Nobody else would notice. But it didn’t work until I put you in.'], replies: [
     { you: 'Can I see it?', back: ['soft: When it’s dry. It’s been dry for a month. …All right. Soon.'] },
     { you: 'I’m honoured', back: ['happy: You should be. It’s a very good dot.'] }] },
+  { id: 'clean-sheet', since: ['twelfth', 4], say: ['curious: Have you got a photograph for me? I’ve got a clean sheet here, and it’s started staring.'], replies: [
+    { you: 'What would you like?', back: ['Something you walked past, and then went back for. Those have always got a reason in them.'], replies: [
+      { you: 'What if it’s blurry?', back: ['happy: Even better. Then you were in a hurry and you stopped anyway.'] },
+      { you: 'What if it’s only grass?', back: ['soft: Then it’s the grass you picked. There’s rather a lot to choose from, you know.'] }] },
+    { you: 'I’ll have a look', back: ['There’s no rush. Paint’s very good at waiting. It’s only bad at stopping.'] }] },
+  { id: 'nothing-list', since: ['twelfth', 4], say: ['I did nothing again yesterday. On purpose. I’m getting quite good at it.', 'laugh: I still took a list. But there was only “nothing” on it, and I ticked it off.'] },
+  { id: 'empty-pot', since: ['twelfth', 4], hearts: 2, say: ['Tanabe asked me why there’s an empty pot in my box. I said it’s where I keep the twelfth one.'], replies: [
+    { you: 'What did he say?', back: ['He looked inside, and he put the lid back on very carefully.', 'soft: I do like him.'] },
+    { you: 'But I’ve got the empty pot', back: ['surprise: …So you have. Then I’ve got a second one. I didn’t know you could have two of nothing.'] }] },
 ]

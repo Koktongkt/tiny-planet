@@ -38,12 +38,20 @@ export default [
     { you: 'Shall I let you go?', back: ['laugh: No, no. I’ve put the basket down now.'] },
     { you: 'Is it for Masaru?', back: ['Yes. He counts the jars, writes it down, then counts them again. I’ve learned to bring a snack.'] }] },
   { id: 'their-rain', weather: ['drizzle', 'rain'], say: ['They can tell an hour before I can. One minute the air’s full, and the next it’s only air.', 'If the bees go in and your washing’s out, run.'] },
-  { id: 'last-in', period: ['evening', 'night'], say: ['There’s always one who comes home late, all yellow, walking the last bit.', 'soft: I wait up for her. She doesn’t know that.'] },
-  { id: 'koharu-far', hearts: 2, say: ['Koharu asked me how far a bee can go and still find her way home.'], replies: [
+  { id: 'last-in', until: 'late-bee', period: ['evening', 'night'], say: ['There’s always one who comes home late, all yellow, walking the last bit.', 'soft: I wait up for her. She doesn’t know that.'] },
+  { id: 'koharu-far', until: ['late-bee', 3], hearts: 2, say: ['Koharu asked me how far a bee can go and still find her way home.'], replies: [
     { you: 'How far can it?', back: ['Miles. As long as she’s had a good look at the house first.'], replies: [
       { you: 'And Koharu?', back: ['soft: She looks at our house every single morning. She thinks I haven’t noticed.'] },
       { you: 'That’s a comfort', back: ['It is, rather. I say it to myself when she’s up a tree.'] }] },
     { you: 'What did you tell her?', back: ['I said, “Further than you’d think, and always back for supper.” She wrote down the supper part.'] }] },
+  { id: 'two-houses', since: ['late-bee', 4], period: ['evening', 'night'], say: ['She’s late again. Your late one. I used to wait up for her.', 'soft: Now I think, “She’s only at the neighbours’,” and I go and put the kettle on.'] },
+  { id: 'on-my-toast', since: ['late-bee', 4], say: ['curious: How’s your garden? I only ask because breakfast was a bit serious this morning.'], replies: [
+    { you: 'I watered it', back: ['happy: I thought so. I said to Koharu, “Somebody’s been good.” It was very clear at the edges.'] },
+    { you: 'There are a few weeds', back: ['laugh: So that’s what it was. Don’t pull them all up. They’re the interesting bit in the middle.'] },
+    { act: 'Look a little guilty', back: ['soft: Never mind. I put it on twice. It grows on you.'] }] },
+  { id: 'how-far', since: ['late-bee', 4], hearts: 2, say: ['Koharu’s drawn a map for the bees, in case one gets lost. It’s got two houses on it.'], replies: [
+    { you: 'Is one of them mine?', back: ['soft: Yes. Yours is the bigger one. I asked about that, and she said, “It’s closer to the jam.”'] },
+    { you: 'Can bees read a map?', back: ['laugh: I asked. She looked at me for a long time. “They don’t read it,” she said. “They walk on it.”'] }] },
   // while a moment plays
   { id: 'smoker', doing: 'smoker', say: ['It’s only a little cool smoke. It makes them think of home, and they all go in to check on it.'], replies: [
     { you: 'Does it hurt them?', back: ['Not a bit. It’s like somebody knocking. You go and see, and you forget what you were cross about.'], replies: [

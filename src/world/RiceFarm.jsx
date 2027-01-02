@@ -1,10 +1,11 @@
 import { paddyCrest, paddyVerge } from './paddyVerge.js'
 import {paddyInspections,bankNoise,bankRadius,gateOpening,BANK_PROFILE,outletBank,outletPool,OUTLET_X as outletX} from './paddyInspections.js'
 import {NPCS} from '../talk/state.js'
+import {G} from '../game/store.js'
 import {farmPoint, hutNormal, hutForward} from './farmHut.js'
 import {RiceCrop} from './RiceCrop.jsx'
 // World-space planting follows the spherical terrace steps. The mill wheel rotates in its own local frame.
-import React, { useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { mulberry32 } from './scatter.js'
@@ -62,9 +63,10 @@ function batch() {
 function ground(n,lift=0) { return n.clone().multiplyScalar(R+height(n)+lift) }
 // Inverse of the tangent-plane projection used for the walkable paddy floors.
 
+export const SCARECROW={shirt:'#657797',cuff:'#a8b6c8',denim:'#757963',denimLight:'#a8aa85',denimDark:'#565e51',ribbon:'#b98348'}
 function terraceScarecrow() {
   const n=scarecrowSite, forward=scarecrowFacing
-  const prop=makeProp('scarecrow',{pal:{shirt:'#657797',cuff:'#a8b6c8',denim:'#757963',denimLight:'#a8aa85',denimDark:'#565e51',ribbon:'#b98348'}})
+  const prop=makeProp('scarecrow',{pal:SCARECROW})
   const frame=new THREE.Group()
   frame.add(prop)
   frame.position.copy(ground(n,.047))
@@ -490,6 +492,7 @@ function pathHut(){
 }
 export function RiceFarm() {
   const geometry=useMemo(()=>({fields:fields(),hut:pathHut(),scarecrow:terraceScarecrow(),path:mergeGeometries([approachPath(),approachPath(true)]),house:buildHouse(millStyle),bearings:bearings(),wheel:wheel()}),[])
+  useEffect(()=>{const o=G.scarecrow=geometry.scarecrow.children[0];return()=>{if(G.scarecrow===o)G.scarecrow=null}},[geometry]) // his boots, his hat and what he borrows: stories/Fields.jsx
   const pathMaterial=useMemo(()=>toon('#ffffff',{vertexColors:true,map:trailTexture(),alphaTest:.48,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),[])
   const rotor=useRef()
   useFrame((_,dt)=>{

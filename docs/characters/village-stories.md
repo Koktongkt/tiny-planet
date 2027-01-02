@@ -49,7 +49,7 @@ export default {
 | `any` | Several steps in any order. `enough: 2` when some of them will do |
 | `by` | With `with`: the talk opens at a place, by what she does there (`knock`, `pour`, `cup`), not beside them |
 | `stays` | A guest on a stool stays seated until she has poured |
-| `starts` | What follows at once when the talk closes, by the name of a place (`race`, `lids`, `away`), so she needn't press again |
+| `starts` | What follows at once when the talk closes, by the name of a place (`race`, `lids`, `away`, `cart`) or of her photo album (`album`), so she needn't press again |
 | `draw`, `sit`, `dance` | On a reply: what her hands do beside what it says (`hands` in `things/play.js`) |
 | `asks` | On a deed: a letter she writes a line at a time, `[{ lead, replies }]`. Every line she can choose is right |
 | `walk` | On a deed: lines that are called after her on the way, one at a time, as far as she has come |
@@ -72,8 +72,11 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 - Fuku's last chapter needs Ishi beside her. He is there every night.
 - A story's own place wins the E key over an ordinary chat with whoever happens to stand there.
 - Where trees or a roof get in the way of the usual view, give the deed its own (`DOOR`, `LOW`, `PORCH`, `table` in
-  `things/body.js`, or `JARS`, `WALL`, `BOX` in `things/play.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the
+  `things/body.js`, `JARS`, `WALL`, `BOX` in `things/play.js`, or `FIELD`, `GATE`, `SHORE` and others in `things/fieldwork.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the
   talk box open. When the thing itself has to be seen, let her stand beside it (`stand`) and look past it (`aim`), or her back hides it.
+- Something she follows (the petal, the floury bee: `things/follow.js`) goes only as far as she has come and waits for her there.
+  If she wanders off it starts again from the beginning. Nobody can lose it.
+- While a talk is open, the yellow marker over a place and the button for skipping stones are put away.
 - Before giving a scene a place, look up who stops there at that hour in `npc/villagers/`. Kenta's box is on the big pier because Mina
   spends her evenings at the end of the small one.
 
@@ -96,11 +99,27 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 | Sota, The explorer club | Nine jars on a shelf by his wall, all without a lid | Most days somebody is visiting, somebody different each time. A beetle badge for her satchel, by its place on the shelf |
 | Koharu, A letter to the queen | A sign with the three rules at the bee farm. Rule three is the one she wrote | Now and then a letter to the queen in the little door, which she answers |
 | Aiko, The button | | The blue jacket with star buttons, in her wardrobe. Some evenings Aiko dances a few steps on her doorstep, and she can join in |
+| Tetsuo, Somebody else’s boot | The scarecrow in two good boots, with the spare hat on | She can dress him in anything from her wardrobe, which she keeps, and Tetsuo has a new name for him each time. Every fourth day the mud at the top gate gives something back. It is never a hat |
+| Sachi, The song that got out | The whole song on a sheet on the hut wall | In the evening, when both of them are by the hut, she can hum along, and Tetsuo does his line |
+| Yui, Where the water goes | Four petal boats moored at the gates | A picked flower that she puts in at the last gate is at the top gate next morning. Every third one brings something |
+| Genji, The push door | A sign that says PULL, and a driftwood handle | |
+| Mitsuki, How far a bee can go | The late bee at work in her garden on dry mornings | A jar of honey on her step every fifth day. The label says what she has been growing |
+| Ren, The twelfth colour | [Ren's painting](#rens-painting) over her desk | Sitting still on the lake's grassy bank, two days in three, the twelfth colour comes |
 | Ume, Where moths go | Moths in rows under her bench, and her lamp left on until morning | Once a day, one thing a neighbour would love. It goes in the journal (a round button) |
 
 **The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It hangs on the
 bath's side wall in her cottage, eight across. She walks up to it, the view moves close, and touching a thing opens its
 neighbour's card and plays the line in their voice. The things on the card are the real ones on the shelf, so there is nothing drawn twice.
+
+### Ren's painting
+When Ren's story ends, her album opens by itself, or a note says to take a photo first. The page of every photo then has the button
+"Give it to Ren to paint", and she can give another whenever she likes. It hangs over the desk in her cottage the next morning,
+and what hung there before stays up until then. By the desk she can look at it up close.
+[`painting.js`](../../src/stories/things/painting.js) holds the rules and turns a photo into brushwork: flat dabs with an
+unsteady edge, paint pooled on warm paper, torn edges and an R in the corner. It works on a copy of the small picture in the album,
+at 480 by 360, in about a sixth of a second. The painting is kept beside the album in the browser (`tinyplanet.painting`, about 30 KB), so taking
+the photo out of the album does not take it off the wall. The save holds only the day she gave it (`taken.painting`).
+[`Painting.jsx`](../../src/stories/Painting.jsx) hangs it, and lets go of the picture and the frame when another takes its place.
 
 Everyday talk moves on too: a chat can stop once a story has begun (`until`) or begin once it is over (`since`), see
 [village talk](village-talk.md#one-conversation).

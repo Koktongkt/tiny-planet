@@ -18,6 +18,8 @@ POSES.storyUp = (B, mix) => { mix(B.head, 'x', -.44); mix(B.chest, 'x', -.12); m
 const both = (B, mix, x, z, f) => { arm(mix, B, 'R', x, z, f); arm(mix, B, 'L', x, z, f) }
 POSES.storyAsk = (B, mix, st) => { const t = st.actT, bow = sst(.12, .45, t) * (1 - sst(.95, 1.25, t)); both(B, mix, -.5, -.3, -1.35); mix(B.chest, 'x', .34 * bow); mix(B.head, 'x', .3 * bow); mix(B.root, 'x', .06 * bow) } // please
 POSES.storyCall = (B, mix, st) => { const t = st.actT, up = sst(0, .3, t) * (1 - sst(1.15, 1.45, t)); both(B, mix, -1.75 * up, -.42 * up, -1.5 * up); mix(B.head, 'x', -.12 * up); mix(B.chest, 'x', .08 * up) } // hands round her mouth
+POSES.storyListen = (B, mix, st) => { const t = st.actT, sway = Math.sin(t * 1.9) * .04; arm(mix, B, 'R', -1.62, .5, -2.05); arm(mix, B, 'L', -.12, -.08, -.2); mix(B.head, 'z', -.2 + sway); mix(B.head, 'y', -.16); mix(B.chest, 'x', .1); st.actMood = 'calm' } // a hand to her ear
+POSES.storyHold = (B, mix, st) => { const push = .06 * Math.sin(st.actT * 7); both(B, mix, -2.15 + push, -.12, -.5); mix(B.head, 'x', -.28); mix(B.chest, 'x', -.06); mix(B.root, 'x', -.03) } // both hands up on something, holding it still
 const clap = (B, mix, t, slow = 1) => { const k = .5 + .5 * Math.cos(t * 2 * Math.PI / (.52 * slow)); both(B, mix, -1.05, -.2 + .42 * k, -.75); return k }
 POSES.storyClap = (B, mix, st) => { const k = clap(B, mix, st.actT); mix(B.chest, 'z', .05 * Math.sin(st.actT * Math.PI / .52)); mix(B.head, 'x', -.04 + .05 * k); st.actMood = 'laugh' }
 POSES.storyDance = (B, mix, st) => { // the same steps as Aiko, the other way round

@@ -53,6 +53,7 @@ export function fits({ when = {} }, ctx) {
   for (const k of ctx.away ? ['period', 'weather'] : ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
   if (when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])) return false
   if (when.at && !ctx.away && !ctx.at?.(when.at)) return false
+  if (when.on && !when.stage) { const due = ctx.on?.(when.on); if (!due || due.days || due.period !== ctx.period) return false } // only that day (with a `stage`, what they are doing says so)
   if (when.home && !list(when.home).every(k => ctx.home?.(k))) return false
   return !when.near || !!ctx.away || ctx.near(when.near)
 }

@@ -51,7 +51,7 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
     for (const id of [...Object.keys(s.needs || {}), ...list(s.oneOf)]) assert.ok(ITEMS[id] || grown.has(id), id)
     if (s.when?.on) assert.ok(turns[s.when.on] && s.when.place, s.when.on)
     for (const k of list(s.when?.home)) assert.ok(PROFILES[k], k)
-    if (s.starts) assert.ok(['race', 'lids', 'away'].includes(s.starts), s.starts)
+    if (s.starts) assert.ok(['race', 'lids', 'away', 'cart', 'album'].includes(s.starts), s.starts)
     for (const a of list(s.asks)) { assert.ok(a.lead && a.replies.length >= 2); said(a.lead); for (const r of a.replies) assert.ok(r.act && r.set && r.act.length <= 45 && !/[—"']/.test(r.act), r.act) }
     if (s.deed) { said(s.tell); said(s.walk); for (const r of list(s.replies)) assert.ok(r.act && r.set) ; continue }
     assert.ok(people[s.with], s.with)
@@ -69,8 +69,8 @@ for (const card of cards) test(`${card.title}: every chapter is whole`, () => {
 
 // She plays them all, each on the first day it lets her, and picks a different answer each time round.
 for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick})`, () => {
-  const s = { ...fresh(), day: 0 }, ctx = { stage: '', weather: 'clear', hearts: () => 2, near: () => true }
-  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1, stone: 3 }
+  const s = { ...fresh(), day: 0 }, ctx = { stage: '', weather: 'clear', hearts: () => 2, near: () => true, on: name => ({ days: 0, period: turns[name][0] }) }
+  s.inv = { jam: 9, wool: 9, wood: 9, berries: 9, acorn: 9, sunpetal: 1, lavender: 1, moonleaf: 1, herbs: 1, ginger: 1, salt: 1, glowmoss: 3, apricot: 1, stone: 3, driftwood: 1 }
   while (s.day < 40 && cards.some(c => s.stories[c.id]?.done == null)) {
     for (const period of ['morning', 'day', 'evening', 'night']) for (let n = 0; n < 60; n++) {
       const r = ready(s, cards, defs, { ...ctx, period })[0]; if (!r) break
@@ -83,10 +83,10 @@ for (const pick of [0, 1, 2]) test(`all of them can be played to the end (${pick
     s.day++
   }
   for (const c of cards) assert.ok(over(defs[c.id], entryOf(s, c.id)), `${c.id} is over`)
-  assert.ok(s.day <= 28, `it took ${s.day} days`)
+  assert.ok(s.day <= 30, `it took ${s.day} days`)
   assert.deepEqual(cards.map(c => jot(s, c, defs[c.id], ctx).kind), cards.map(() => 'over'))
   assert.equal(s.inv.jam, 7); assert.equal(s.inv.wool, 6); assert.equal(s.inv.wood, 8)
-  for (const id of ['salt', 'glowmoss', 'apricot', 'stone']) assert.equal(s.inv[id], undefined, id)
+  for (const id of ['salt', 'glowmoss', 'apricot', 'stone', 'driftwood']) assert.equal(s.inv[id], undefined, id)
 })
 
 test('not today ends the talk without the rest of it', () => {

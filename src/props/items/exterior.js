@@ -251,7 +251,7 @@ defineProp('scarecrow', { name: 'Garden scarecrow', size: [0.39, 0.47, 0.23], ta
     brim: '#f0cd87', ribbon: '#c97549', shirt: '#d98250', cuff: '#eaa676', denim: '#7295ad',
     denimLight: '#a0b7c5', denimDark: '#577b91', patch: '#f8dfb0', thread: '#ba865e',
     face: '#f4d7a4', cheek: '#e6a18b', nose: '#d48e54', ink: '#704b36', button: '#b77949',
-    petal: '#fff2d7', eye: '#e9a94a', leaf: '#9cc65a' }, opts: { shadow: false } }, k => {
+    petal: '#fff2d7', eye: '#e9a94a', leaf: '#9cc65a' }, opts: { shadow: false, hat: true } }, (k, o) => {
   // Small low-segment rods for embroidery and loose straw; no extra outline draw calls.
   const line = (a,b,r,col,tip=r) => {
     const va=new THREE.Vector3(...a), vb=new THREE.Vector3(...b), delta=vb.clone().sub(va)
@@ -321,6 +321,7 @@ defineProp('scarecrow', { name: 'Garden scarecrow', size: [0.39, 0.47, 0.23], ta
     const smile=Array.from({length:9},(_,i)=>{const x=(i-4)*0.004;const y=-0.029+0.007*(x/0.016)**2;return [x,y,0.057*Math.sqrt(Math.max(0,1-(x/0.068)**2-(y/0.063)**2))+0.0018]})
     for(let i=1;i<smile.length;i++) line(smile[i-1],smile[i],0.00165,'ink')
     for(let i=1;i<8;i+=2){const [x,y,z]=smile[i];stitch(x,y,z+0.0009,0.0008,0.003,0.0011,'ink')}
+    if(!o.hat) return // somebody else's hat goes on (stories/Fields.jsx)
     // Sculpt a floppy straw brim with a rolled lip and irregular bends (closed radial profile).
     const brim=new THREE.LatheGeometry([[0,0],[0.065,-0.005],[0.097,-0.008],[0.121,-0.005],[0.124,0.001],[0.12,0.008],[0.099,0.007],[0.067,0.005],[0,0.005]].map(([x,y])=>new THREE.Vector2(x,y)),32)
     const pos=brim.attributes.position

@@ -9,6 +9,7 @@ import { LAYOUT } from '../../home/interior.jsx'
 import { ITEMS } from '../../game/items.js'
 import { isRainDay } from '../../systems/weather.js'
 import { PROFILES } from '../../talk/profiles.js'
+import { bankSeat } from '../../world/lakeBank.js'
 import { teaGuestSeat, teaTable } from '../../world/teaHouse.js'
 import { R } from '../../world.js'
 import { complete, deed, doors, floors, spots } from '../live.js'
@@ -17,7 +18,8 @@ import { DOORS, SITES, floorAt } from './sites.js'
 import { talkActor } from '../../talk/state.js'
 import { HOLD } from './poses.js'
 import { DOOR, LOW, PORCH, UP, face, later, lift, paper, tell, watch } from './body.js'
-import { AFTER, DO as PLAY, raceAgain } from './play.js'
+import { AFTER as PLAYED, DO as PLAY, raceAgain } from './play.js'
+import { AFTER as WORKED, DO as FIELDWORK, following, near } from './fieldwork.js'
 import { onIt } from './race.js'
 import { busy, talkAt } from './scenes.js'
 import { WALK, setOff } from './walk.js'
@@ -37,7 +39,7 @@ const table = npc => {
 }
 
 const DO = {
-  ...PLAY,
+  ...PLAY, ...FIELDWORK,
   duck: { verb: 'Look at', name: 'the duck on the roof', icon: 'look', act(r, at) { face(at.at); startAct('storyUp', { dur: 3.1, ease: .5, sound: 'pick' }); watch(UP, 3.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 2) } },
   under: { verb: 'Look', name: r => ({ leaf: 'under the big leaf', bark: 'behind the loose bark', log: 'in the hollow log' })[r.step.deed.split(' ')[1]], icon: 'look', act(r, at) {
     face(at.at); startAct('pick', { item: 'moss', dur: 1.9, sound: 'pick' }); lift(r.step.deed, 4.6); watch(LOW, 4.2); later(() => { if (complete(r)) tell(r.step, 'look') }, 1.3)
@@ -78,6 +80,7 @@ const LOAF = { verb: 'Pick up', name: 'the grey loaf', icon: 'bread', act() {
   G.s.taken.oops = G.s.day; G.s.energy = Math.min(100, G.s.energy + LOAF_ENERGY)
   startAct('pick'); toast('Grey as a pavement, and still warm. It tastes like somebody noticed.', 'heart', 4600); emit()
 } }
+const AFTER = { ...PLAYED, ...WORKED }
 /** what she can do at one of the places now: [name, chapter or letter, what she does], or null */
 function wanted(place) {
   const r = place !== 'step' && !WALK.on && deed(place)
@@ -87,13 +90,16 @@ function wanted(place) {
   const post = place === 'letter' && !deed('answer') && postToday(G.s)
   return post ? ['post', post, POST] : null
 }
-/** the race starts wherever Kenta is */
-function follow() { const o = talkActor('dock boy'); if (o?.n) { SITES.race.n.copy(o.n); SITES.race.pos.copy(o.n).multiplyScalar(floorAt(o.n)) } }
+/** the race starts wherever Kenta is, and whoever hums is wherever they are */
+function follow() { near(floorAt); const o = talkActor('dock boy'); if (o?.n) { SITES.race.n.copy(o.n); SITES.race.pos.copy(o.n).multiplyScalar(floorAt(o.n)) } }
 /** what waits for her now, as [name, place] */
-export const open = () => WALK.on ? [['jar', SITES.knock]] : Object.keys(SITES).flatMap(place => { const it = wanted(place); return it && !it[2].quiet ? [[it[0], SITES[place]]] : [] })
+export const open = () => following() ? [] : WALK.on ? [['jar', SITES.knock]] : Object.keys(SITES).flatMap(place => { const it = wanted(place); return it && !it[2].quiet ? [[it[0], SITES[place]]] : [] })
+
+/** the seat by the lake is the story's own, for as long as a story asks her to sit there */
+G.seatFor = seat => seat.n === bankSeat.n && !!(deed('still') || deed('shore'))
 
 HOME.near.push((consider, pp) => {
-  if (HOME.inside || HOME.busy || G.ui.lock || actLocked()) return
+  if (HOME.inside || HOME.busy || G.ui.lock || actLocked() || following()) return
   follow()
   for (const place in SITES) { // this runs every frame, so the stories are only asked once she stands at the place
     const at = SITES[place], d = pp.distanceTo(at.pos), lim = at.reach || .58, it = d < lim && wanted(place); if (!it) continue

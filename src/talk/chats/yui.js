@@ -10,13 +10,13 @@ export default [
     { you: 'Poor little leaf', back: ['It’s not poor. It’s got the most room of anybody.'] }] },
   { id: 'lookout', after: 'leaf-alone', say: ['The leaf that’s by itself has got a drop on it now. Right on the end.', 'I waited for it to fall off. It didn’t. Then I blinked, and it did.'] },
   { id: 'koharu', say: ['Koharu’s the best at bees and I’m the best at snails.', 'So if we find a bee on a snail, we’ll have to ask both of us.'] },
-  { id: 'big-water', say: ['Where does the water go when it’s been in the last paddy?'], replies: [
+  { id: 'big-water', until: 'petal', say: ['Where does the water go when it’s been in the last paddy?'], replies: [
     { you: 'To the lake, I think', back: ['Then Jiro’s fish are swimming in our puddle.'] },
     { you: 'Round to the top again', back: ['surprise: By itself? Up the HILL? …It must do it at night.'] }],
     next: { say: ['I put a petal in to find out. It went under the gate and it didn’t say goodbye. Would you have run after it?'], replies: [
       { you: 'Yes, all the way', back: ['Mama says not past the big stone. So I waved till I couldn’t see it, and then a bit more.'] },
       { you: 'I’d let it go', back: ['soft: I did that too. It looked like it knew the way.'] }] } },
-  { id: 'petal-back', after: 'big-water', say: ['There was a petal in the top paddy today. The same pink.', 'I’m not saying it’s mine. I’m just saying hello to it.'] },
+  { id: 'petal-back', until: 'petal', after: 'big-water', say: ['There was a petal in the top paddy today. The same pink.', 'I’m not saying it’s mine. I’m just saying hello to it.'] },
   { id: 'quiet-game', say: ['Do you want to play the quiet game? You sit, and the first one to hear something new wins.'], replies: [
     { act: 'Sit and listen', back: ['…', 'I heard your sleeve. I win.'], replies: [
       { you: 'I heard you win', back: ['laugh: That doesn’t count! That was after!'] },
@@ -36,7 +36,7 @@ export default [
     { you: 'Who’s the loudest?', back: ['Beep. She’s this big. She’s got a lot to say, and only one word.'] },
     { act: 'Say “beep”', back: ['surprise: Shh! …She stopped. She’s thinking about it.', 'laugh: She did it back! You’re in!'] }] },
   { id: 'rain-rings', weather: ['rain', 'drizzle'], say: ['When it rains it does ALL the rings. I don’t have to do any.', 'I just stand here and I’m in charge of it.'] },
-  { id: 'wave-cart', period: ['evening', 'night'], say: ['When Mama takes the cart, I wave at the back of it. The back’s the last part to go.'], replies: [
+  { id: 'wave-cart', until: ['petal', 3], period: ['evening', 'night'], say: ['When Mama takes the cart, I wave at the back of it. The back’s the last part to go.'], replies: [
     { you: 'Does she wave back?', back: ['She can’t, she’s pushing. She sings louder instead. That’s a wave with your mouth.'] },
     { you: 'Do you miss her?', back: ['Only the first bit. Then Papa makes a face like a radish.'] }] },
   { id: 'second-loop', hearts: 2, say: ['I can do the second loop. I’ve been able to for ages.'], replies: [
@@ -47,6 +47,15 @@ export default [
   { id: 'snail-secret', hearts: 3, say: ['This is a secret. If I’m sad I go and look at the lookout leaf. It doesn’t do anything. It’s just there both times.'], replies: [
     { you: 'I’d like to be like that', back: ['soft: You are a bit. You keep coming back.'] },
     { act: 'Hold out your hand', back: ['soft: …Your hand’s cold. It’s all right. I’ve got a warm one.'] }] },
+  { id: 'fronts', since: ['petal', 4], say: ['I do fronts now. Backs are only people going. Fronts have got the face on.'], replies: [
+    { you: 'What’s the best front?', back: ['The cart. It’s got Mama behind it, so it’s two fronts.'], replies: [
+      { you: 'What about the scarecrow?', back: ['curious: I don’t know which one’s his front. I wave at both, to be safe.'] },
+      { act: 'Turn round slowly', back: ['laugh: No, that’s your back. Keep going. There! Hello!'] }] },
+    { you: 'Don’t you miss the backs?', back: ['soft: A bit. I give them a little one. Just with my fingers.'] }] },
+  { id: 'forty-two', since: ['petal', 4], say: ['There’s forty-two of them going round, with yours. They do the hill in the night, and nobody sees.', 'I’ve told them they don’t have to hurry. They weren’t.'] },
+  { id: 'big-stone', since: ['petal', 4], say: ['I asked Mama if I can go past the big stone when I’m seven. She said, “We’ll see.” That’s further than “no”.'], replies: [
+    { you: 'What’s past it?', back: ['The boring bits. You’ve seen them. I’m saving up for them.'] },
+    { you: 'I’ll come with you', back: ['happy: You can show me where the snail was. He’ll still be there. He only left in the spring.'] }] },
   // while a moment plays
   { id: 'snail', doing: 'snail', say: ['He’s going all the way to the edge. He started when you were still over there.'], replies: [
     { you: 'What’s at the edge?', back: ['The other side. He doesn’t know there’s an other side. Don’t tell him, it’s a surprise.'] },

@@ -28,8 +28,8 @@ const beside = to => to.page === 'entry' ? { kind: section(to.id), found: 'All',
 
 export default function Pocket({ start = 'satchel', close: exit, change, ...game }) {
   const roomy = !usePocket()
-  const [trail, walk] = useState(start === 'bookmarks' ? [{ sec: 'satchel' }, { sec: 'satchel', page: 'bookmarks' }] : [{ sec: start }])
-  const [view, set] = useReducer((a, b) => ({ ...a, ...b }), roomy, fresh)
+  const [trail, walk] = useState(start === 'bookmarks' ? [{ sec: 'satchel' }, { sec: 'satchel', page: 'bookmarks' }] : [{ sec: start === 'photos' ? 'journal' : start }])
+  const [view, set] = useReducer((a, b) => ({ ...a, ...b }), roomy, r => ({ ...fresh(r), ...(start === 'photos' && { shelf: 'Photos' }) }))
   const [menu, setMenu] = useState(null), [msg, tell] = useState('')
   const [, redraw] = useReducer(n => n + 1, 0)
   const root = useRef(null), back = useRef(null), scrolls = useRef({}), drawn = useRef(null)

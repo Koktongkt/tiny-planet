@@ -509,6 +509,7 @@ export function GameWorld() {
       const reach = tea ? TEA_REACH : seat.n===lookoutSeat?.n ? .48 : .34
       const dist = tea ? P.n.distanceTo(seat.n)*R : _pp.distanceTo(seat.pos)
       if (!seated && (!canApproachSeat(seat.n, dist, reach, OLD_WORLD ? null : NPCS) || window.__herRest || !actors.available(seat.n,bodyRadius.player,P) || P.marketSeat || P.h > .04 || window.__bike?.shown?.() || window.__scRide?.riding)) continue
+      if (!seated && G.seatFor?.(seat)) continue // a story asks her to sit there, and offers it itself (stories/things/deeds.js)
       const at = atPlanet(seat.pos, tea ? .16 : .27)
       const cos = tea && !seated ? facingCos(at) : null
       if (tea && !seated && ((cos ?? 1) < TEA_FACING || !playerMaySit(seat.stool))) continue
@@ -520,7 +521,7 @@ export function GameWorld() {
       // seated at the tea house, F asks Shizuka for tea: she pours, then she drinks it (App.jsx)
       const board = seated && tea && G.teaOnBoard?.() // the tea she named for Shizuka, once that story is over
       const alt = seated && tea && !TEA.order && !TEA.sip ? { verb: board ? 'Order' : 'Drink tea', name: board?.name, icon: 'teacup', act: () => { orderTea(); if (board) toast(board.said, null, 4600, 'yukata lady') } } : null
-      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), icon:seated?'boots':'bench', alt,
+      consider({ kind:'ext', id:'square-seat-'+i+(seated?'-up':'')+(alt?'-tea':''), seatPriority: tea && (seated || hostCos == null || cos >= hostCos), quiet:seated && !!G.ui.hush, icon:seated?'boots':'bench', alt, // hush: a quiet minute by the lake (stories/things/fieldwork.js)
         verb:seated?'Stand up':'Sit on', name:seated?'':seat.label ? seat.label : seat.approach?'the hut bench':'the market bench', at,
         act:() => { if (seated) { leaveMarketSeat(P); window.__camShot = null; return } takeMarketSeat(P,seat); if(seat.forest==='root' && P.marketSeat)window.__camShot='root'; if (seat.n === farmBench.n && P.marketSeat) { window.__camBehind?.(); window.__camShot = 'lookout' } // over her shoulder, at the hives
           if (seat.n===bankSeat.n || seat.n===marketBench.n || seat.n===overlook.n || seat.label === 'the mill bench' || seat.n===lookoutSeat?.n) { window.__camBehind?.(); window.__camShot = 'bench' } } // the mill bench: look out over the field with her
