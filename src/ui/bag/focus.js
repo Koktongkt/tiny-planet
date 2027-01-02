@@ -7,7 +7,7 @@ const stations = new Map([
 ])
 
 export function nextHint(s, goal, env) {
-  if (!goal || goal.owned || goal.lesson || goal.step.lesson || goal.ready || stations.has(goal.step.place)) return null
+  if (!goal || goal.owned || goal.lesson || goal.step.lesson || (goal.ready && !goal.repeatable) || stations.has(goal.step.place)) return null
   return clue(s, goal.step.id, env)
 }
 
@@ -21,7 +21,7 @@ export function stepText(step, hint) {
 
 export function focusFor(s, goal, env, hint) {
   if (!goal || s.satchel.guidance !== 'focus' || s.satchel.hideTracked || goal.owned ||
-      (goal.type === 'item' && goal.ready) || goal.lesson || goal.step.lesson) return null
+      (goal.type === 'item' && goal.ready && !goal.repeatable) || goal.lesson || goal.step.lesson) return null
   const { id, place } = goal.step
   if (stations.has(place)) return { area: stations.get(place), item: null }
   const next = hint === undefined ? nextHint(s, goal, env) : hint

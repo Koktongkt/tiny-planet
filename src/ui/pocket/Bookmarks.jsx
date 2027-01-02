@@ -20,13 +20,13 @@ function Active({ plan, s, go, update, close, guidanceEnv }) {
   return <section className="pp-active-goal" aria-label="Tracking">
     <div className="pp-goal-head">
       <OpenRow to={to} go={go}>
-        <Art id={icon} hidden={hidden}/><span><small>{type === 'recipe' ? 'Recipe' : 'Item'}</small><b>{title}</b></span>
+        <Art id={icon} hidden={hidden}/><span><small>Tracking · {type === 'recipe' ? 'Recipe' : 'Item'}</small><b>{title}</b></span>
       </OpenRow>
       <Tool k="bookmark" label={'Remove bookmark for ' + title} aria-pressed="true" onClick={() => { toggleBookmark(s, plan.key); update() }}/>
     </div>
     {step.lesson ? <Lesson lesson={step.lesson} go={go}/> : <div className="pp-goal-next">
       <Art id={step.id} hidden={step.hidden}/><span><b>{step.place}</b>{step.hint && step.hint !== step.place && <small>{step.hint}</small>}</span>
-      <b>{step.count}</b>
+      {step.count && <b>{step.count}</b>}
     </div>}
     {type === 'recipe' && rows.map(row => <OpenRow key={row.label} to={ingredientPage(s, row)} go={go}>
       <Art id={row.id} hidden={row.hidden}/><span>{row.label}{row.stored > 0 && <small>{row.stored} at home</small>}</span>
@@ -51,7 +51,7 @@ export function Bookmarks(ctx) {
     <Title>Bookmarks</Title>
     {active && <Active {...ctx} plan={active}/>}
     <GuidanceControl s={s} update={update}/>
-    {!!others.length && <p>{active ? 'Switch goal' : 'Choose one to track'}</p>}
+    {!!others.length && <p>{active ? 'Saved for later' : 'Choose one to track'}</p>}
     {others.map(plan => <div key={plan.key} className="pp-goal-head">
       <button className="pp-goal-row" aria-label={'Track ' + plan.title + ' ' + plan.type} onClick={() => {
         track(s, plan.key)
@@ -64,7 +64,7 @@ export function Bookmarks(ctx) {
       <Tool k="bookmark" label={'Remove bookmark for ' + plan.title} aria-pressed="true" onClick={() => { toggleBookmark(s, plan.key); update() }}/>
     </div>)}
     {!active && !others.length && <div className="pp-save-first">
-      <Art id="satchel"/><p>Tap the bookmark on an item or recipe to keep it here.</p>
+      <Art id="satchel"/><p>Save bookmarks for later. Track one item or recipe to follow it while you play.</p>
       <div className="pp-goal-actions">
         <button onClick={() => go({ sec: 'guide' })}>Guide</button>
         <button onClick={() => go({ sec: 'recipes' })}>Recipes</button>

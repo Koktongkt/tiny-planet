@@ -64,8 +64,8 @@ function GoalSummary({ s, plan, show, filterByGoal, go, guidanceEnv }) {
   const step = stepText(plan.step, nextHint(s, plan, guidanceEnv))
   const target = goalPage(s, plan)
   const packedCount = plan.rows.filter(x => x.have >= x.need).length
-  const note = plan.ready || plan.owned || plan.locked ? step.hint
-    : plan.type === 'item' ? step.place : packedCount + ' of ' + plan.rows.length + ' packed'
+  const note = plan.type === 'item' ? step.place : plan.ready || plan.owned || plan.locked ? step.hint
+    : packedCount + ' of ' + plan.rows.length + ' packed'
   const open = show ? target && (() => go(target)) : filterByGoal
   const Row = open ? 'button' : 'div'
   return <Row className="pp-pack-goal" onClick={open}>
@@ -114,7 +114,7 @@ export function SatchelList({ s, guidanceEnv, view, look, menu, setMenu, tell, r
         <button className="pk-pill soft" onClick={() => go({ sec: 'recipes', making: 'Cooking' })}>Cooking recipes</button></div>
         : !items.length && (refined || !forGoal) && <p className="pp-none">{refined || filter !== 'All' ? 'Nothing like that in here.' : 'Your satchel is empty. Flowers, shells and fallen branches are all waiting outside.'}
           {refined ? <button className="pk-pill soft" onClick={clear}>Clear filters</button> : filter !== 'All' && <button className="pk-pill soft" onClick={() => choose('All')}>Show everything</button>}</p>}
-      {forGoal && !refined && !plan.owned && (missing.length > 0 || plan.type === 'recipe') && <div className="pp-shortages">
+      {forGoal && !refined && !plan.owned && plan.type === 'recipe' && <div className="pp-shortages">
         <h3>{missing.length ? 'Still needed' : 'All packed'}</h3>
         {!!missing.length && <IngredientRows s={s} go={go} guidanceEnv={guidanceEnv} rows={missing}/>}
       </div>}

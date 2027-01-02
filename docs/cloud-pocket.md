@@ -73,7 +73,9 @@ action buttons, clock and quest selection to their existing owners.
   keeps the bookmark. Removing the active bookmark stops the line. **Hide tracker** leaves progress and bag
   filtering active. Open the bookmark beside Close to switch goals or show the line again.
 - [Bookmarks](../src/ui/bag/bookmarks.js) use recipe IDs and separate `item:` keys. Tracking the pie recipe
-  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it. Save v14
+  checks what it takes to cook one. Tracking the pie as an item checks whether she carries it.
+  An item tracker shows its picture, name and clue without a quantity. A tracked find continues to guide
+  her to the source after she collects one. Actual stack sizes stay on Satchel tiles. Save v14
   preserves the pre-existing tracked plan, including old workbench names. Keep Journal data independent.
 - [Tracking](../src/ui/bag/tracking.js) reads the current inventory on each update. Count stored ingredients
   separately, suggest the drawer when helpful, and respect suitable fish and favourites. Apple pie can lead

@@ -64,7 +64,7 @@ test('only Focus adds a region, and it follows the next useful step', () => {
   assert.equal(focusFor(s, pie()).area, 'garden')
   s.inv.flour++
   assert.equal(focusFor(s, pie()).area, 'garden')
-  assert.equal(focusFor(s, trackedPlan(s,'item:apple')), null)
+  assert.deepEqual(focusFor(s, trackedPlan(s, 'item:apple')), { area: 'orchard', item: 'apple' })
   s.satchel.hideTracked = true
   assert.equal(focusFor(s, pie()), null)
 })

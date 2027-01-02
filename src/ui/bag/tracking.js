@@ -183,14 +183,18 @@ function itemPlan(s, id) {
   const relevant = new Set(row.options)
   const ready = row.have > 0
   let next
-  if (ready) next = step(id, observed ? 'Guide' : 'Satchel', 'Done', observed ? 'Observed' : 'In your Satchel')
+  // Looking for an item is open-ended. A stack of apples does not end the search.
+  const repeatable = isFind || id === 'fish'
+  if (repeatable) next = gather(s, row)
+  else if (ready) next = step(id, 'Satchel', '', 'In your Satchel')
   else if (recipe && !row.stored) {
     const place = station(recipe)
-    next = step(id, place, '0/1', (id.endsWith('_perfect') ? 'Cook perfectly' : 'See recipe') + ' · ' + place, hidden)
+    next = step(id, place, '', (id.endsWith('_perfect') ? 'Cook perfectly' : 'See recipe') + ' · ' + place, hidden)
   } else next = shortage(s, row, relevant)
+  next.count = ''
   row.next = next
   row.hint = next.hint
-  return { key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready, lesson: null }
+  return { repeatable, key: 'item:' + id, id, type: 'item', title, icon: id, hidden, rows: [row], relevant, step: next, ready, lesson: null }
 }
 
 export function trackedPlan(s, key = s.satchel.tracked) {
