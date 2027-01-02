@@ -8,7 +8,7 @@ Ship clean instrumental masters. Never load a combined scene preview as a track,
 
 | Source | Owner and trigger | End condition |
 | --- | --- | --- |
-| Music | Score director, time, weather and sustained region visits | Fade or finish a phrase, leave quiet gaps |
+| Music | Score director, time, weather and sustained region visits | Overlap themes before the quiet tail |
 | Water, wind, crowd | Shoreline, weather or active market, weighted by listener position | Fade past boundary or indoors, release inactive recordings |
 | Wildlife | Animal state, distance, species and individual cooldown, animation contact | Cancel queued calls on departure or sleep, fade continuous sounds |
 | Villagers | Speaker, dialogue page or actual social reaction | Stop on interruption, avoid simultaneous greetings |
@@ -36,7 +36,7 @@ Solo each layer, test all muted and music off, then repeat on desktop, mobile an
 | A | 1–3 | Audit, listening and performance baseline. Recheck full-length tracks and physical devices at validation |
 | B | 4–7 | Mixer and preferences, spatial listener, streaming and cache limits, priorities and transitions |
 | C | 8–11 | Review isolated originals from the four auditions, themes, arrangements and loop edits |
-| D | 12–15 | Regional dwell, time and weather transitions, musical rests |
+| D | 12–15 | Regional dwell, time and weather transitions, continuous playback |
 | E | 16–20 | Local ambience, weather, interiors and shoreline separation |
 | F | 21–25 | Pets and wildlife by species and behaviour |
 | G | 26–30 | Individual villager voices and emotion |
@@ -56,7 +56,7 @@ Run `node --test tests/unit/audio*.test.mjs tests/unit/stagec-art-weather.test.m
 
 **B5 • Location.** The listener uses the camera's right vector in planet coordinates. At 10 Hz the mixer follows the market and Pip. Mochi uses lateral room position. Forest calls, the tea stall bell, Daikichi's wok and the mill axle take their positions at the event. Pass a planet direction as `source` to `fx` and optionally a cutoff in world units as `range`. Use an existing attenuation curve or the shared range, never both. Indoor and off-planet sounds need their own coordinate system. Keep UI, dialogue and the score centred. Mono playback retains distance gain.
 
-**B6 • Lifetime.** On browsers that grant playback per element, keep both players available across rests and crossfades. [Prime them](../src/audio/music/slots.js) with one silent PCM sample during the first eligible gesture and reuse their source nodes. In browsers, [stream.js](../src/audio/music/stream.js) connects a media element through a silent gate before play. One stream can play while one starts or fades. Superseded requests close and release their URL. The game warms the player module without decoding entire music files. The native browser still owns its streaming buffers. A failed stream uses a working song for the same place. With none, the place stays quiet and is asked again after 10, 20, 40, then every 60 seconds, or at the next tap; no other music stands in (KT, 29 December 2026: the first score, made in code, kept coming back this way, so it was removed). A song has twelve seconds to start, counted in one-second steps so a frozen page does not use them up. Muting and hiding pause streams. The session owns one shared [detail bank](../src/audio/detailIndex.js) for tactile feedback, people, tools and fishing. Keep the mono recording below 28 seconds. Release the buffer and abort any unfinished fetch on graph disposal.
+**B6 • Lifetime.** On browsers that grant playback per element, keep both players available across repeats and crossfades. [Prime them](../src/audio/music/slots.js) with one silent PCM sample during the first eligible gesture and reuse their source nodes. In browsers, [stream.js](../src/audio/music/stream.js) connects a media element through a silent gate before play. One stream can play while one starts or fades. Superseded requests close and release their URL. The game warms the player module without decoding entire music files. The native browser still owns its streaming buffers. A failed stream uses a working song for the same place. With none, the place stays quiet and is asked again after 10, 20, 40, then every 60 seconds, or at the next tap; no other music stands in (KT, 29 December 2026: the first score, made in code, kept coming back this way, so it was removed). A song has twelve seconds to start, counted in one-second steps so a frozen page does not use them up. Muting and hiding pause streams. The session owns one shared [detail bank](../src/audio/detailIndex.js) for tactile feedback, people, tools and fishing. Keep the mono recording below 28 seconds. Release the buffer and abort any unfinished fetch on graph disposal.
 
 **B7 • Clarity.** Dialogue eases music down to 55% and fishing to 78% of its current weather and camera mix. Dialogue wins when both apply. Physical contacts and interface accents in [sfx.js](../src/audio/sfx.js) share twelve voices. If necessary interrupt the oldest voice at the lowest eligible priority. Dialogue, footsteps and village life have separate limits.
 
@@ -64,7 +64,7 @@ Run `node --test tests/unit/soundscape.test.mjs tests/unit/music-crossfade.test.
 
 ## Milestone C • Approved instrumentals 01–09
 
-Selected on 29 December 2026. Keep A for Sunny Afternoon (11), Keeper’s Peak (16) and Train (18). Use the complete B takes for the other 17 slots. Each number has one recording across the two volumes. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus.
+Selected on 29 December 2026. Keep A for Sunny Afternoon (11), Keeper’s Peak (16) and Train (18). Use the complete B takes for the other 17 slots. Each number has one recording across the two volumes. These individual stereo MP3s were generated with Sound and level-matched for review. Keep the separate effects and ambience out of the score. The director streams both volumes on demand. Apply −2.8 dB per recording before the music bus. For Kite String only, trim a further 1.5 dB and soften the upper strings with a −4 dB peaking filter at 2250 Hz (Q 1.15). Keep the original master intact.
 
 | Instrumental | Setting | Seconds | LUFS |
 | --- | --- | ---: | ---: |
@@ -96,16 +96,16 @@ Selected on 29 December 2026. Keep A for Sunny Afternoon (11), Keeper’s Peak (
 
 ## Milestone D • Adaptive playback on every platform
 
-12. Use the player's location. Start with 01 on the first clear daytime outing. Require 24 continuous seconds in a district before choosing its theme. Passing through or looking around in orbit does not qualify. Alternate local music with the daytime rotation (02, 11, 01) when staying put.
+12. Use the player's location. Start with 01 on the first clear daytime outing. Require 5 continuous seconds in a district before choosing its theme. Passing through or looking around in orbit does not qualify. Alternate local music with the daytime rotation (02, 11, 01) when staying put.
 13. Use world time. Morning starts at 05:30, day at 09:00, sunset at 16:30 and night at 19:00. Outside, rain takes precedence above 50% strength and clears at 20% or below. Morning, sunset and night take precedence over district music.
 14. Home, bedtime, museum, train travel and sailing take precedence over weather and bypass the district timer. Keep the current recording until its replacement can play. Crossfade on the music bus. Leave the place quiet when streaming is unavailable.
-15. On natural completion, release the stream and leave 20–60 seconds for the world to be heard. Use the audio clock so suspended time does not count. A change of interior or travel mode can interrupt the rest. Never pause or restart independent ambience, movement, animals or dialogue with a song.
+15. Start the next stream 1.9 seconds before the outgoing recording’s quiet tail, even for a repeat. Skip the first 1.5 seconds of near-silence on Above the Clouds. Measure each tail from the last 100 ms window above −35 dB RMS in mono. Once playback starts, overlap both streams for 1.4 seconds with matched sine and cosine fades. Release the outgoing slot after the fade. If playback has already ended, request the next cue immediately. Never pause or restart independent ambience, movement, animals or dialogue with a song.
 
 ### Districts and ruins · 29 December 2026
 
-Use the [playable district boundaries](../src/audio/music/districts.js) independently of distant ambience. Check the Hidden Court and trail, both Camphor sites, the market and headland, the dry lake bank, the Wind Compass and mill, the hive garden and the terrace hut. A short first song can end before the 24-second dwell. Keep counting the visit during the rest and select the current district when music resumes.
+Use the [playable district boundaries](../src/audio/music/districts.js) independently of distant ambience. Check the Hidden Court and trail, both Camphor sites, the market and headland, the dry lake bank, the Wind Compass and mill, the hive garden and the terrace hut. Keep the current music playing through short crossings. Check a sustained visit, the return to daytime music and a repeated indoor cue.
 
-[Stone responses](../src/audio/ruins.js) belong to Sounds. Neither approaching nor using a stone changes the music selection, rest or playhead. Keep the treasure fanfare on successful digs. Warm one mono bank around the four relevant districts, release it on departure or mute, and use only a short stone resonance on a cold cache. Never queue a delayed second response. Pan from the object, using the shared listener and effects limit.
+[Stone responses](../src/audio/ruins.js) belong to Sounds. Neither approaching nor using a stone changes the music selection or playhead. Keep the treasure fanfare on successful digs. Warm one mono bank around the four relevant districts, release it on departure or mute, and use only a short stone resonance on a cold cache. Never queue a delayed second response. Pan from the object, using the shared listener and effects limit.
 
 | Site | Trigger and response |
 | --- | --- |

@@ -49,8 +49,14 @@ export function createMusic(ctx, out, { recordings = {}, moods = {}, streams = f
     g.gain.setValueAtTime(0, t)
     if (eased) easeParam(g.gain, t, fadeIn, 0, track.gain ?? 1); else g.gain.linearRampToValueAtTime(track.gain ?? 1, t + fadeIn)
     if (track.stream) {
-      track.stream.connect(g)
-      const d = { id, want: id, g, stream: track.stream, end: Infinity }
+      const eq = recordings[id].eq
+      const filter = eq && F('peaking', eq.frequency, eq.Q)
+      if (filter) {
+        filter.gain.value = eq.gainDb
+        filter.connect(g)
+      }
+      track.stream.connect(filter || g)
+      const d = { id, want: id, g, filter, stream: track.stream, end: Infinity }
       decks.push(d)
       return d
     }
@@ -71,6 +77,7 @@ export function createMusic(ctx, out, { recordings = {}, moods = {}, streams = f
   function disconnect(d) {
     d.stream?.close()
     d.source?.disconnect()
+    d.filter?.disconnect()
     d.g.disconnect()
   }
 
@@ -97,7 +104,7 @@ export function createMusic(ctx, out, { recordings = {}, moods = {}, streams = f
           if (requestedId === id) holdUntil = 0
         }
       }
-      try { request.stream = openStream(ctx, track.url, failed, undefined, !director, slots) } catch { failed() }
+      try { request.stream = openStream(ctx, track.url, failed, undefined, !director, slots, track.startAt) } catch { failed() }
       return
     }
     const w = WARM[id]
@@ -130,16 +137,20 @@ export function createMusic(ctx, out, { recordings = {}, moods = {}, streams = f
   function setScene(s, now = ctx.currentTime) {
     Object.assign(scene, s); const loc = PLACES.includes(scene.loc) ? scene.loc : 'outdoor', mood = moodOf(loc)
     if (director) {
-      const ended = cur?.stream?.ended && cur.want === want
-      if (ended) {
+      // Advance only once, even if the next stream takes several ticks to start.
+      // A repeated cue (e.g. train) also needs a fresh player on the other slot.
+      const rotate = cur?.stream && !cur.failed && cur.want === want &&
+        (cur.stream.ended || cur.stream.remaining <= (recordings[cur.id].tail ?? 0) + FADE_OUT + .5)
+      if (rotate) {
+        cur.want = null
+        requestedId = null
+      }
+      want = director.next(scene, now, rotate)
+      if (cur?.stream?.ended) {
         disconnect(cur)
         decks.splice(decks.indexOf(cur), 1)
         cur = null
-        requestedId = null
       }
-      want = director.next(scene, now, ended)
-      stats.quietUntil = director.quietUntil
-      if (!want) return
     } else if (mood !== curMood) { curMood = mood; want = pick(mood); holdUntil = 0 }
     const id = want
     const wet = loc === 'outdoor' ? scene.rain || 0 : 0
@@ -156,15 +167,15 @@ export function createMusic(ctx, out, { recordings = {}, moods = {}, streams = f
       const track = recording?.buffer || recording?.stream?.ready ? recording : null
       if (!track) {
         if (recording && !recording.failed) return
-        if (cur && cur.loc === loc) cur.want = id // a missing mood song: keep what's playing here
+        if (cur && cur.loc === loc && !director) cur.want = id // a missing mood song: keep what's playing here
         else {
-          if (cur) { fadeOut(cur, now); cur = null }
+          if (cur && !director) { fadeOut(cur, now); cur = null }
           if (recording) missed(now)
         }
         return
       }
       tries = 0; retryAt = 0
-      if (cur) { fadeOut(cur, now); cur = deck(id, now + 0.1, XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
+      if (cur) { fadeOut(cur, now); cur = deck(id, streams ? now : now + 0.1, streams ? FADE_OUT : XF, track, true) } // eased crossfade: the old one out over FADE_OUT while the new one comes in
       else cur = deck(id, now + 0.1, 1.6, track) // a recording fades in quickly so the song is there as the house appears
       cur.want = id; cur.loc = loc
       if (track.stream) recording = null // ownership passed to the deck

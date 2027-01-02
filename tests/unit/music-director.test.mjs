@@ -8,11 +8,11 @@ test('each district needs a continuous stay, and orbit does not count', () => {
     const {next} = createDirector()
     const here = {...day, region}
     assert.equal(next(here, 0), '01')
-    assert.equal(next({...here, orbit:true}, 23), '01')
+    assert.equal(next({...here, orbit:true}, 4), '01')
     assert.equal(next(here, 30), '01')
-    assert.equal(next(here, 53), '01')
-    assert.equal(next(here, 54), id)
-    assert.equal(next(day, 55), id)
+    assert.equal(next(here, 34.99), '01')
+    assert.equal(next(here, 35), id)
+    assert.equal(next(day, 36), id)
   }
 })
 test('morning, sunset and night follow the wrapped world clock, rain has hysteresis', () => {
@@ -23,15 +23,13 @@ test('morning, sunset and night follow the wrapped world clock, rain has hystere
   for (const [t,rain,id] of [[5,.4,'10'],[6,.6,'12'],[7,.3,'12'],[8,.2,'10']])
     assert.equal(next({...day,phase:-.45*Math.PI,rain},t),id)
 })
-test('silent intervals alternate daytime themes and activities interrupt silence', () => {
-  const d = createDirector(()=>.5)
+test('daytime themes rotate continuously and activities take priority', () => {
+  const d = createDirector()
   assert.equal(d.next(day,0),'01')
-  for (const [t,id] of [[42,'02'],[124,'11']]) {
-    assert.equal(d.next(day,t,true),null)
-    assert.equal(d.next(day,t+39),null)
-    assert.equal(d.next(day,t+40),id)
+  for (const [t,id] of [[21,'02'],[39,'11'],[77,'01']]) {
+    assert.equal(d.next(day,t,true),id)
+    assert.equal(d.next(day,t+.1),id)
   }
-  assert.equal(d.next(day,206,true),null)
   for (const [i,[loc,id]] of [['house','09'],['house','20'],['museum','17'],['train','18'],['outdoor','19']].entries())
     assert.equal(d.next({loc,sleeping:i===1,sailing:true,rain:1},207+i),id)
 })

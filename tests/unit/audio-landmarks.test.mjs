@@ -19,18 +19,17 @@ test('every streamed ID has one approved recording, with 11, 16 and 18 retained'
   assert.deepEqual(files, titles.map((title,i)=>String(i+1).padStart(2,'0')+'-'+title+'.mp3'))
 })
 
-test('a shorter first theme keeps the rest and follows the current district through it', () => {
-  for (const change of [true,false]) {
-    const d = createDirector(()=>.5)
-    const scene = {loc:'outdoor', phase:0, region:'meadow'}
-    assert.equal(d.next(scene,0),'01')
-    assert.equal(d.next(scene,22.8,true),null)
-    assert.equal(d.next(scene,24),null)
-    if (change) scene.region = 'forest'
-    assert.equal(d.next(scene,29),null)
-    assert.equal(d.next(scene,62),null)
-    assert.equal(d.next(scene,62.81),change ? '04' : '13')
-  }
+test('a short crossing keeps the current song and a sustained visit wins', () => {
+  const d = createDirector()
+  const scene = {loc:'outdoor', phase:0, region:'meadow'}
+  assert.equal(d.next(scene,0),'01')
+  assert.equal(d.next(scene,5),'13')
+  assert.equal(d.next(scene,27,true),'02')
+  assert.equal(d.next(scene,45,true),'13')
+  scene.region = 'forest'
+  assert.equal(d.next(scene,46),'13')
+  assert.equal(d.next(scene,50.99),'13')
+  assert.equal(d.next(scene,51),'04')
 })
 
 test('enter and inspect share the same wave response, with no late replay', () => {

@@ -31,8 +31,8 @@ for (const [area, id, points] of sites) {
     for (const [i, n] of points.entries()) {
       const region = musicDistrict(n)
       assert.equal(region, area, `landmark ${i}`)
-      const t = 24 * i / (points.length - 1)
-      assert.equal(d.next({ loc:'outdoor', region, phase:0 }, t), t < 24 ? '01' : id)
+      const t = 5 * i / (points.length - 1)
+      assert.equal(d.next({ loc:'outdoor', region, phase:0 }, t), t < 5 ? '01' : id)
     }
   })
 }
