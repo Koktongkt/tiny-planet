@@ -50,8 +50,8 @@ picked page sits in a card beside it. It keeps a stack of pages, so Back always 
 
 - **Satchel** (cream): round picture buttons for the kinds. On a phone a tap opens a small menu under the item with its
   actions, Look closer, and the Guide and Recipes shortcuts. With room, the card beside the list has them. A shortcut shows
-  only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search, sorting, favourites and
-  Settings are in the toolbar or behind the … button. The search button is always on the top row.
+  only when it leads somewhere, and the page it opens has a yellow "back to satchel" button. Search sits on the top row.
+  On phones, … holds Newest first, Favourites only and Settings.
 - **Guide** (green): one kind at a time, with silhouettes for what is missing. A page gives where, when, fish records, who
   loves it and what it makes. An unknown page says where to look. Search covers discoveries on any screen. All / Found / Missing work on phones too.
 - **Recipes** (peach): Cooking and Crafting. The tracked plan comes first, then what is ready, then the fewest missing. A plan
@@ -81,7 +81,7 @@ action buttons, clock and quest selection to their existing owners.
   through the orchard, wheat, mill and stove. Opening an ingredient keeps the parent selection. Never reserve
   ingredients or grant discoveries when she bookmarks something.
 - The second Satchel button is always the **bowl icon**, including when empty. Use the [meal list](../src/kitchen/meals.js)
-  for Meals & snacks and Drinks, including perfect results. Raw ingredients stay in their usual categories.
+  for one grid of meals, snacks and drinks, including perfect results. Keep the type tabs in Recipes only. Raw ingredients stay in their usual categories.
   Search and favourites narrow the selected list. A small bookmark on a stack marks a useful ingredient. Keep its bookmark distinct from a favourite star or new discovery.
 - Check [every plan](../tests/unit/tracking.test.mjs), [save migration](../tests/unit/bookmarks.test.mjs)
   and [the phone HUD](../tests/smoke/bookmarks.mobile.spec.js) after modifying a category, recipe or input.

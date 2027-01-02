@@ -21,7 +21,7 @@ const lists = { satchel: SatchelList, guide: GuideList, recipes: RecipeList, jou
 const pages = { sources: Sources, bookmarks: Bookmarks, item: ItemPage, options: Options, entry: GuidePage, uses: ItemRecipes, recipe: RecipePage, neighbour: NeighbourPage, photo: PhotoPage, quest: QuestPage }
 // What each list holds right now, first thing first: the card opens on that when nothing is picked.
 const rows = { satchel: satchelRows, guide: guideRows, recipes: recipeRows, journal: journalRows }
-const fresh = roomy => ({ filter: 'All', food: 'All', sort: 'As packed', stars: false, query: null, kind: 'Flora & field', found: 'All', making: 'Cooking', recipeFilter: 'All', shelf: roomy ? 'Quests' : 'Photos', group: 'All' })
+const fresh = roomy => ({ filter: 'All', sort: 'As packed', stars: false, query: null, kind: 'Flora & field', found: 'All', making: 'Cooking', recipeFilter: 'All', shelf: roomy ? 'Quests' : 'Photos', group: 'All' })
 /** a page reached by a shortcut brings its own list along, so the card always belongs to what is beside it */
 const beside = to => to.page === 'entry' ? { kind: section(to.id), found: 'All', query: null } : to.page === 'recipe' || to.page === 'uses' ? { ...shelfOf(to), query: null, recipeFilter: 'All' }
   : to.page === 'neighbour' ? { shelf: 'Neighbours' } : to.sec === 'satchel' ? { query: null } : {}
@@ -45,7 +45,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
   const shut = () => { setMenu(null); tell('') }
   const go = to => {
     shut()
-    if (to.filter) set({ filter: to.filter, stars: false, query: null, food: 'All' })
+    if (to.filter) set({ filter: to.filter, stars: false, query: null })
     else if (to.making) set({ making: to.making, group: 'All', query: null, recipeFilter: 'All' })
     else if (saved && !to.page) set({ query: null })
     else if (roomy) set(beside(to))
@@ -85,7 +85,7 @@ export default function Pocket({ start = 'satchel', close: exit, change, ...game
     if (!here.page) here = rows[sec]({ ...ctx, here })[0] || here
   }
   ctx.here = here
-  const shelf = saved ? 'bookmarks' : ({ satchel: view.filter + view.food, guide: view.kind, recipes: (view.query != null ? 'search' : view.making + view.group) + view.recipeFilter + (here.uses || ''), journal: view.shelf })[sec]
+  const shelf = saved ? 'bookmarks' : ({ satchel: view.filter, guide: view.kind, recipes: (view.query != null ? 'search' : view.making + view.group) + view.recipeFilter + (here.uses || ''), journal: view.shelf })[sec]
   const place = here.page && !roomy ? here.page + ':' + here.id : sec + ':' + shelf
   useLayoutEffect(() => {
     const pane = root.current.querySelector('.pk-scroll')

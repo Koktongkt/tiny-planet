@@ -53,7 +53,12 @@ test('phone satchel, guide, recipes and journal', async ({ page }) => {
   await expect(pocket.locator('h2')).toHaveText('Mushroom soup'); expect((await measure()).small).toEqual([])
   await button('Back').tap(); await button('Back to satchel').tap()
 
-  await button('Satchel options').tap(); await button('Search').tap(); await pocket.locator('input').fill('mush')
+  await button('Satchel options').tap()
+  await expect(button('Search')).toHaveCount(0)
+  await expect(button('Newest first')).toBeVisible()
+  await expect(button('Favourites only')).toBeVisible()
+  await button('Satchel options').tap()
+  await button('Search satchel').tap(); await pocket.locator('input').fill('mush')
   await expect(pocket.locator('.pp-grid .pk-item')).toHaveCount(2)
   await dock('Journal').tap(); await button('Neighbours').tap()
   await expect(pocket.locator('.pp-folk button').first()).toBeVisible(); expect((await measure()).small).toEqual([])

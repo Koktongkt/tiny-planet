@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import { FOOD, BUFFS } from '../../systems/buffs.js'
 import { carried, discovered, fieldGuide, foodKind, group, info, name, relatedTo } from '../bag/inventory.js'
-import { Art, Find, Hero, Mark, Rail, Rows, Switch, Title, Tool, brief, turn } from './parts.jsx'
+import { Art, Find, Hero, Mark, Rail, Rows, Title, Tool, brief, turn } from './parts.jsx'
 import { handOver, munch } from './play.js'
 import { goalMark } from '../bag/bookmarks.js'
 import { trackedPlan } from '../bag/tracking.js'
@@ -21,10 +21,6 @@ function inside(s, view, all = packed(s)) {
   const words = view.query?.trim().toLowerCase()
   const items = all.filter(id => {
     if (view.stars && !starred(s, id) || words && !name(id).toLowerCase().includes(words)) return false
-    if (view.filter === 'Food') {
-      const kind = foodKind(id)
-      return kind && (!view.food || view.food === 'All' || view.food === kind)
-    }
     return view.filter === 'All' || group(id) === view.filter
   })
   return sorts[view.sort] ? items.sort(sorts[view.sort](s)) : items
@@ -65,10 +61,10 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
   const rail = groups.filter(([k]) => k === 'All' || k === 'Food' || k === filter || all.some(id => group(id) === k))
   const items = inside(s, view, all)
   const change = patch => { setMenu(null); tell(''); look(patch) }
-  const choose = filter => change({ filter, query: null, food: 'All', stars: false })
-  const clear = () => change({ query: null, stars: false, food: 'All' })
+  const choose = filter => change({ filter, query: null, stars: false })
+  const clear = () => change({ query: null, stars: false })
   const emptyFood = food && !all.some(foodKind)
-  const refined = view.stars || view.query?.trim() || (food && view.food && view.food !== 'All')
+  const refined = view.stars || view.query?.trim()
   return <>
     <div className="pp-bar pp-bag-bar">
       <Rail label="Kinds" items={rail} value={filter} onChange={choose}/>
@@ -78,8 +74,7 @@ export function SatchelList({ s, view, look, menu, setMenu, tell, roomy, pick, h
         {menu?.sort && <div className="pk-menu pp-sorts" role="group" aria-label="Sort">{Object.keys(sorts).map(k => <button key={k} className={k === view.sort ? 'go' : ''} aria-pressed={k === view.sort} onClick={() => look({ sort: k })}>{k}</button>)}</div>}</>}
     </div>
     {view.query != null && <Find hint={food ? 'Find a dish or drink' : 'Find an item'} value={view.query} onChange={query => change({ query })}/>}
-    {food ? <Switch label="Food type" items={['All', 'Meals & snacks', 'Drinks']} value={view.food || 'All'} onChange={food => change({ food })}/> :
-      !roomy && view.query == null && (filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : filter}</Title>}
+    {!food && !roomy && view.query == null && (filter !== 'All' || view.stars) && <Title>{view.stars ? 'Favourites' : filter}</Title>}
     <div className="pk-scroll">
       {!!items.length && <div className="pk-grid pp-grid">
         {items.map((id, i) => <button className="pk-item" key={id} style={turn(i, roomy ? 7 : 5)} data-id={id} title={name(id)} aria-label={name(id) + ', ' + carried(s, id)}
@@ -128,7 +123,6 @@ export function ItemMenu(ctx) {
   if (menu.more) {
     const set = patch => { look(patch); setMenu(null) }
     return <div className="pp-pop more" ref={box}><div className="pk-menu" role="group" aria-label="Satchel options">
-      <button onClick={() => set({ query: '' })}>Search</button>
       <button className={view.sort === 'Newest first' ? 'go' : ''} aria-pressed={view.sort === 'Newest first'} onClick={() => set({ sort: view.sort === 'Newest first' ? 'As packed' : 'Newest first' })}>Newest first</button>
       <button className={view.stars ? 'go' : ''} aria-pressed={view.stars} onClick={() => set({ stars: !view.stars })}>Favourites only</button>
       <button onClick={() => go({ sec: 'satchel', page: 'options' })}>Settings</button>
