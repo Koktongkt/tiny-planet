@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { VIEW } from '../common.jsx'
+import { R } from '../world.js'
 import { G, emit } from '../game/store.js'
 import { HOME } from '../home/state.js'
 import { TOUCH, setHideStick } from '../touch.jsx'
@@ -16,7 +17,7 @@ import { dockDialogue, placeDialogue } from './placement.js'
 import { comeBack, dropAside, stepAside } from './aside.js'
 import { schedule, shown } from './typing.js'
 import { REACH, talkReach } from './reach.js'
-import { buildLines, passingLine, PROFILES } from './profiles.js'
+import { passingLine, PROFILES } from './profiles.js'
 import { chatsOf, loadChats } from './chats/index.js'
 import { answer, openChat, pickChat, remember } from './chats/pick.js'
 import { HeartsBadge } from '../ui/gifts/Hearts.jsx'
@@ -24,8 +25,9 @@ import { Face } from '../ui/pocket/Face.jsx'
 import './talk.css'
 
 const rosters=[NPCS,TALK.locals]
-// The round buttons come with the systems they open, once somebody is near enough to talk to.
+// The round buttons come with the systems they open, and what somebody has to say with them, once she is near enough to talk.
 const loadThings = () => import('../ui/social/Things.jsx'), Things = lazy(loadThings)
+const getReady = (c, d) => { if (d < 3) { loadChats(c.key); loadThings() } }
 const NEAR = REACH, HEAD = .92, _w = new THREE.Vector3(), _h = new THREE.Vector3(), _up = new THREE.Vector3(), _q = new THREE.Quaternion()
 const modal = () => !!(G.ui.panel || G.ui.place || G.ui.fish || G.ui.crafting)
 function close(finished = false) {
@@ -65,9 +67,9 @@ const heard = () => TALK.page === TALK.lines.pages.length - 1 && !TALK.lines.rep
 const replying = () => !TYPING.finish && !!TALK.lines?.replies && TALK.page === TALK.lines.pages.length - 1 // they have finished and it is her turn
 function open(npc) {
   const rot = window.__rot || { a: 0.4 }
-  const sb = window.__sb, friendship = sb?.Fr.heartLine(G.s.friends.list[npc.key])
-  const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, doing: npc.st?.hobby?.pose, friendship }
-  const L = TALK.stories?.open(npc, ctx) || conversation(npc.key, ctx, day, sb) || buildLines(npc.key, ctx)
+  const sb = window.__sb
+  const day = G.s.day || 0, ctx = { period: periodAt(rot.a), weather: weatherFor(day), recent: recentActivity(), stage: npc.stage, doing: npc.st?.hobby?.pose }
+  const L = TALK.stories?.open(npc, ctx) || conversation(npc.key, ctx, day, sb) || passingLine(npc.key, ctx)
   TALK.farewell = null; TALK.open = npc; TALK.lines = L; TALK.page = 0; TALK.whole = -1; TALK.choice = 0; npc.w.talking = true; setHideStick(true); TALK.onOpen && TALK.onOpen(); sb && sb.meet && sb.meet(npc.key); bump()
 }
 // Stage B gifts: G near a villager or in a talk, and the Gift button, open the GiftPicker (systems/Panels.jsx)
@@ -117,11 +119,12 @@ export function Talk({ P }) {
     if (HOME.inside !== TALK.lastInside) { if (TALK.lastInside && !HOME.inside) noteActivity('indoors'); TALK.lastInside = HOME.inside }
     if (n.current++ % 3) return place()
     let best = null, bd = NEAR
-    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = talkReach(c, P.n, _w.distanceTo(P.wPos)); if (d < 3) { loadChats(c.key); loadThings() } if (d < bd) { bd = d; best = c } }
+    if (VIEW.mode === 'follow' && !HOME.inside && !HOME.alt) for (const roster of rosters) for (const c of roster) { if (!c.obj || !c.obj.visible || !c.ready || c.pendingModel) continue; c.obj.getWorldPosition(_w); const d = talkReach(c, P.n, _w.distanceTo(P.wPos)); getReady(c, d); if (d < bd) { bd = d; best = c } }
     // The keeper can be behind the counter. Use the serving edge for reach
     // and the character's actual head for the shared dialogue overlay.
     if(VIEW.mode==='follow'&&!HOME.inside&&!HOME.alt&&TALK.keeper?.ready){
       const d=TALK.keeper.distance(P)
+      getReady(TALK.keeper,P.n.distanceTo(TALK.keeper.n)*R) // his reach starts at the counter, too late to fetch his talks
       if(d<bd){best=TALK.keeper;bd=d}
     }
     if (TALK.open && (HOME.inside || HOME.alt || VIEW.mode !== 'follow')) close()

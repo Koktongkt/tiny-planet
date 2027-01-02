@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { PROFILES, buildLines } from '../../src/talk/profiles.js'
+import { PROFILES, passingLine } from '../../src/talk/profiles.js'
 import { emotions } from '../../src/audio/villagerVoices.js'
 import { readings, delivery } from '../../src/audio/conversation.js'
 
@@ -38,21 +38,14 @@ test('subtext, questions, hushed remarks and one-page responses',()=>{
   assert.equal(reply('constructor').feeling,'chat')
 })
 
-test('routines and friendship inserts never turn into extra greetings',()=>{
+test('a passing remark is about what they are doing, and is never read as a greeting',()=>{
   for (const [key,profile] of Object.entries(PROFILES)) {
-    for (const stage of [undefined,...Object.keys(profile.lines).filter(k=>k!=='any')]) {
-      for (const friendship of [undefined,'Oh, it’s you again! Hello, hello.']) {
-        const lines = buildLines(key,{period:'day',weather:'clear',stage,friendship})
-        const cues = lines.pages.map((_,i)=>delivery(lines,i).feeling)
-        assert.equal(cues.filter(x=>x==='hello').length,1,key)
-        const first = stage && ['cap boy','tall teen','masaru','mitsuki','koharu'].includes(key)
-        if (first) assert.ok(profile.lines[stage].includes(lines.pages[0]))
-        if (friendship) {
-          assert.equal(lines.pages[1],friendship)
-          assert.equal(cues[1],'chat')
-        }
-        assert.equal(cues[first ? friendship ? 2 : 1 : 0],'hello')
-      }
+    for (const stage of Object.keys(profile.lines)) {
+      const lines = passingLine(key,{period:'day',stage})
+      assert.equal(lines.pages.length,1,key)
+      assert.ok(profile.lines[stage].includes(lines.pages[0]),key+' '+stage)
+      assert.equal(lines.name,profile.name)
+      assert.notEqual(delivery(lines,0).feeling,'hello',key+' '+lines.pages[0])
     }
   }
 })

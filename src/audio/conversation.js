@@ -167,7 +167,6 @@ export function delivery(lines, page, previous) {
   if (emotions.includes(hint)) return {feeling:hint, level:1}
   if (hint === 'soft') return {feeling:'chat', level:.86}
   if (page === (lines?.greetingPage ?? 0)) return {feeling:'hello', level:1}
-  if (page === lines?.friendshipPage) return {feeling:'chat', level:.96}
 
   const feeling = infer(lines?.pages?.[page] || '')
   if (feeling === 'soft') return {feeling:'chat', level:.86}

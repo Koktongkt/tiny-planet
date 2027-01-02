@@ -364,31 +364,6 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)]
 const said = new Map()
 const fresh = (id, a) => { const line = pick(a.length > 1 ? a.filter(x => x !== said.get(id)) : a); said.set(id, line); return line }
 export function periodOf(T) { if (T.night > 0.6) return 'night'; if (T.dusk > 0.45) return T.sunUp ? 'morning' : 'evening'; return 'day' }
-const GREET = {
-  morning: ['Good morning!', 'Oh, you\'re up early.', 'Morning! The dew\'s still on the grass.'],
-  day: ['Hello there!', 'Ah, it\'s you!', 'Good day to you.'],
-  evening: ['Good evening.', 'Lovely light, isn\'t it?', 'Evening already… where does the day go?'],
-  night: ['Out so late?', 'Good evening — mind the dark paths.', 'The stars are out. Shouldn\'t you be home?'],
-}
-const WEATHER = {
-  clear: ['Not a cloud in the sky.', 'Sun\'s generous today.'],
-  breezy: ['Hold on to your hat — breezy one today.', 'The wind\'s got the windmills going.'],
-  cloudy: ['Clouds are piling up like rice bales.', 'Grey sky, soft light. I don\'t mind it.'],
-  drizzle: ['Bit of drizzle about. Good for the paddies.', 'Light rain — the frogs are thrilled.'],
-  rain: ['Proper rain today — the fish love it.', 'Listen to it on the roofs. Puddle weather!'],
-}
-const MOODY = { gruff: 'Hmph. ', wry: 'Heh. ', shy: 'Um… ', bustling: 'Oh! ', cheeky: 'Hey! ', 'wide-eyed': '', energetic: 'Whoa! ' }
-function activityLine(a, p) {
-  if (!a) return null
-  if (a.kind === 'craft') return pick([`You made a ${a.what}? Clever hands!`, `I heard you crafted a ${a.what}. Show me sometime.`])
-  if (a.kind === 'gather') return pick([`Been gathering ${a.what}, I see.`, `Is that ${a.what} in your bag? ${p.role === 'baker' || p.role === 'noodle cook' ? 'I could use some.' : 'Good find.'}`])
-  if (a.kind === 'cat' && a.what) return 'Did ' + a.what + ' let you say hello?'
-  if (a.kind === 'cat') return pick(['You smell faintly of cat. Mochi\'s, I bet.', 'Mochi let you pet her? She must like you.'])
-  if (a.kind === 'dog') return pick(['Pip\'s been following you all day, hasn\'t he?', 'That pup of yours fetches better than my nephew.'])
-  if (a.kind === 'indoors') return pick(['Ah, out of the house at last!', 'Fresh air suits you better than four walls.'])
-  if (a.kind === 'fish') return pick(['Any luck fishing?', 'Catch anything worth bragging about?'])
-  return null
-}
 function linesOf(p) {
   const L = p.lines
   if (Array.isArray(L)) return { any: L }
@@ -399,35 +374,9 @@ function pool(L, ...keys) {
   for (const k of keys) if (L[k]?.length) out.push(...L[k])
   return out.length ? out : (L.any || ['…'])
 }
-// They have already had a proper talk or two with her today: one passing remark about what they are doing.
+// They have already had a proper talk or two with her today (or their talks are still on their way): one passing remark
+// about what they are doing.
 export function passingLine(key, ctx) {
-  const p = PROFILES[key], L = linesOf(p), own = !ctx.doing && L[ctx.stage] || pool(L, ctx.period, 'any')
+  const p = PROFILES[key] || { name: 'Villager', role: 'villager' }, L = linesOf(p), own = !ctx.doing && L[ctx.stage] || pool(L, ctx.period, 'any')
   return { name: p.name, role: p.role, pages: [fresh(key, own)], greetingPage: -1 }
-}
-// returns an array of pages (strings) for one conversation
-export function buildLines(key, ctx) {
-  const p = PROFILES[key] || { name: 'Villager', role: 'villager', mood: 'warm', fav: 'quiet days', lines: ['Nice weather.'] }
-  const L = linesOf(p)
-  const pre = MOODY[p.mood] ?? ''
-  const pages = [pre + pick(GREET[ctx.period] || GREET.day) + ' ' + pick(WEATHER[ctx.weather] || WEATHER.clear)]
-  const act = activityLine(ctx.recent, p); if (act && Math.random() < 0.85) pages.push(act)
-  // routine-stage line when the walker has one (hoe, knead, sell, nap…)
-  const stage = ctx.stage && L[ctx.stage] ? fresh(key + ctx.stage, L[ctx.stage]) : null
-  const routineFirst = stage && (key==='cap boy'||key==='tall teen'||key==='masaru'||key==='mitsuki'||key==='koharu')
-  if (routineFirst) pages.unshift(stage)
-  else if (stage && Math.random() < 0.9) pages.push(stage)
-  const own = pick(pool(L, ctx.period, 'any')); pages.push(own)
-  // a second personal line for richer chats
-  if (Math.random() < 0.7) {
-    const extra = pick(pool(L, 'any', ctx.period).filter(x => x !== own))
-    if (extra) pages.push(extra)
-  }
-  if (Math.random() < 0.55) pages.push(pick([`I do love ${p.fav}.`, `You know what makes me happy? ${p.fav[0].toUpperCase() + p.fav.slice(1)}.`, `If you ever find yourself near ${p.fav}, think of me.`]))
-  if (ctx.period === 'night' && Math.random() < 0.6) pages.push(pick(['Off you go, then. Sleep well.', 'Get home safe. The lanterns will light your way.']))
-  // Keep the established page order and identify the real greeting even
-  // when a routine or a friendship remark precedes it.
-  const friendshipPage = ctx.friendship ? 1 : undefined
-  if (ctx.friendship) pages.splice(friendshipPage, 0, ctx.friendship)
-  const greetingPage = routineFirst ? (ctx.friendship ? 2 : 1) : 0
-  return { name: p.name, role: p.role, pages, greetingPage, friendshipPage }
 }

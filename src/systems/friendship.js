@@ -81,23 +81,14 @@ export function noteMilestones(f, day) {
 export function metOf(f) { if (!f) return null; if (f.metDay != null) return f.metDay; return f.hearts > 0 || (f.seen && Object.keys(f.seen).length) ? 0 : null }
 // a new morning: everyone can receive a gift again
 export function resetDay(friends, day) { if (friends.day === day) return false; friends.day = day; for (const k in friends.list) friends.list[k].giftedToday = false; return true }
-// extra dialogue unlocked by friendship (Talk appends one of these)
-export function familyCount(friends) {
+// the journal's quiet line: how many of everybody she could know feel like family
+export function familyCount(friends, of) {
   const list = (friends && friends.list) || {}
   let n = 0
   for (const k in list) if (list[k] && list[k].hearts >= MAX_HEARTS) n++
-  return { n: Math.min(22, n), of: 22 }
+  return { n: Math.min(of, n), of }
 }
-export function familyLine(friends) {
-  const c = familyCount(friends)
+export function familyLine(friends, of) {
+  const c = familyCount(friends, of)
   return `${c.n} of ${c.of} neighbours feel like family`
-}
-export function heartLine(f, name) {
-  const h = Math.floor(f ? f.hearts : 0)
-  if (h >= 5) return `You're family here now, you know. The whole village says so.`
-  if (h >= 4) return `I saved you the best seat on the bench. Don't tell anyone.`
-  if (h >= 3) return `I was hoping you'd stop by today.`
-  if (h >= 2) return `It's always nice to see you around, friend.`
-  if (h >= 1) return `Oh, it's you again! Hello, hello.`
-  return null
 }
