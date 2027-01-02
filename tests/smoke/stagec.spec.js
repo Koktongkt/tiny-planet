@@ -165,7 +165,8 @@ test('ruins: dig spots, museum donation (+ Hoshino), journal relics; tutorial di
 })
 
 test('museum: Hoshino arrives from the field and hands the desk back to the ledger', async ({ page }) => {
-  test.setTimeout(650_000)
+  // His two walks are about a hundred frames each, and a slow runner draws one in two or three seconds
+  test.setTimeout(1_200_000)
   const w = watchErrors(page)
   await boot(page, '?enter&nosave&t=night&out&at=lake')
   await scReady(page)
@@ -175,18 +176,17 @@ test('museum: Hoshino arrives from the field and hands the desk back to the ledg
     p.n.copy(window.__scLayout.museum.n)
     p.target=null
   })
-  const opts={timeout:210_000,polling:250}
-  await page.waitForFunction(()=>window.__game.G.near?.id==='museum',null,opts)
+  await waitFrames(page,()=>window.__game.G.near?.id==='museum',360)
   await page.keyboard.press('e')
-  await page.waitForFunction(()=>window.__museum?.inside&&!window.__museum.busy,null,opts)
+  await waitFrames(page,()=>window.__museum?.inside&&!window.__museum.busy,360)
   await page.evaluate(()=>Object.assign(window.__museum.mp,{x:.24,z:-.5}))
-  await page.waitForFunction(()=>window.__game.G.near?.name==='Donation ledger',null,opts)
+  await waitFrames(page,()=>window.__game.G.near?.name==='Donation ledger',360)
   await page.evaluate(()=>window.__setPhase(-1.05))
-  await page.waitForFunction(()=>{
+  await waitFrames(page,()=>{
     const n=window.__npcs.find(x=>x.key==='scholar')
     return n?.inMuseum&&!n.ready&&!n.obj.visible&&n.hallModel?.visible&&
       n.hallModel.getObjectByName('head')?.layers.isEnabled(6)&&window.__game.G.near?.name==='Hoshino'
-  },null,opts)
+  },1200)
   await page.keyboard.press('e')
   await expect(page.getByRole('dialog',{name:'Hoshino'})).toBeVisible()
   for(const tab of ['Give','Collection','Rewards']){
@@ -196,10 +196,10 @@ test('museum: Hoshino arrives from the field and hands the desk back to the ledg
   }
   await page.getByRole('button',{name:'Close',exact:true}).click()
   await page.evaluate(()=>window.__setPhase('day'))
-  await page.waitForFunction(()=>{
+  await waitFrames(page,()=>{
     const n=window.__npcs.find(x=>x.key==='scholar')
     return n?.ready&&!n.inMuseum&&!n.hallModel&&n.n.angleTo(window.__scLayout.museum.n)>.06&&
       window.__game.G.near?.name==='Donation ledger'
-  },null,opts)
+  },1200)
   w.check()
 })

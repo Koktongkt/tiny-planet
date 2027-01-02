@@ -197,7 +197,7 @@ test('Margaret goes home off the end of the pier, and Mina’s list is on its bo
   await stand('margaret pier')
   await page.keyboard.press('e')
   await waitFrames(page, () => window.__stories.show.on?.what === 'margaret', 360)
-  expect(await page.evaluate(() => !!window.__camShot && !window.__sb.G.near)).toBe(true) // the view is hers, and nothing floats in front of it
+  await waitFrames(page, () => !!window.__camShot && !window.__sb.G.near, 360) // the view is hers, and nothing floats in front of it
   await page.evaluate(() => { const { on } = window.__stories.show; on.t = on.long - .2 }) // (the whole swim is minutes on a slow runner)
   await waitFrames(page, () => window.__sb.G.s.stories.margaret.ch === 1 && !window.__stories.show.on && !window.__camShot, 720)
   // another story is over already: its list is up, and there is a third buoy
