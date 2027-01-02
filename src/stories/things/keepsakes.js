@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { at, duck, half, mossJar } from './models.js'
 import { crown, goro, jar, sealed, sock, starButton } from './children.js'
 import { PETALS, buckle, doorSign, honey, petal, pot, sheet } from './farm.js'
+import { bottle, bucket, herring, paintTin, tag, tin } from './coast.js'
 
 const PI = Math.PI
 export const things = {
@@ -82,6 +83,18 @@ export const things = {
   honey(k) { honey(k) },
   // empty, and meant to be
   pot(k) { k.within(at(0, 0, -.006, .95), () => pot(k)) },
+  // shut: he's got nothing left to ask
+  tin(k) { k.within(at(0, 0, 0, 1, .2), () => tin(k)) },
+  // used up, being careful
+  paint(k) { paintTin(k) },
+  // it's carried a mackerel, a flounder and something with spikes
+  bucket(k) { k.within(at(0, 0, 0, .64, .3), () => bucket(k)) },
+  // it has been all the way round, and it may lie down now
+  bottle(k) { k.box([.05, .005, .022], [0, .003, 0], '#a9774b', { r: .002 }); k.within(at(-.001, .0045, 0, .56), () => bottle(k, false)) },
+  // the hook was never loose
+  tag(k) { k.stick([.0022, .05], [-.021, .025, -.006], '#a9774b'); k.stick([.0022, .03], [-.007, .049, -.006], '#a9774b', { rot: [0, 0, PI / 2] }); k.pill([.014, .005], [-.021, .003, -.006], '#a9774b', { bevel: .4 }); k.within(at(.004, .048, -.003, .98), () => tag(k)) },
+  // about the herring, strictly
+  herring(k) { herring(k) },
 }
 /** where its foot hangs on the bath's side wall, and where she stands to look at it: [x, z]. It faces the kitchen side of the room */
 export const AT = [.728, .4, -.64], TURN = -PI / 2, STAND = [.55, -.64]

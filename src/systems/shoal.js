@@ -67,7 +67,7 @@ export function makeShoal({water,roll,rnd=Math.random}){
       if(!water(n)||fish.some(f=>gap(f.n,n)<.35)||away&&gap(n,away)<.4)continue
       const r=roll(n);if(!r)return
       const kind=temperOf(r.fishId),t=TEMPERS[kind],dir=new Vector3(rnd()-.5,rnd()-.5,rnd()-.5).cross(n).normalize()
-      const f={...r,kind,n,dir,L:shadowLength(r.size),state:'roam',t:0,show:0,speed:0,turned:0,alarm:0,interest:0,looks:t.looks,
+      const f={...r,kind,n,dir,L:shadowLength(r.size),state:'roam',t:0,show:0,speed:0,turned:0,alarm:0,interest:r.eager||0,looks:t.looks,
         bluffs:bluffsIn(r.where,kind,...t.bluffs,rnd),wander:rnd()*9,phase:rnd()*9,shake:0,mouth:0,until:0}
       fish.push(f);return f
     }

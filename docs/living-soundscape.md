@@ -201,6 +201,8 @@ Use foleyIndex.js offsets in seconds for the two mono banks (34 wildlife and 24 
 
 [Physical actions](../src/audio/objects.js) use shared recordings. The 33 slices in `contacts.mp3` cover ground and hand contacts and occupy about 3.7 MiB at 48 kHz. `field/objects.mp3` adds doors, gates, the axle and other short actions. Other sounds borrow from the activity, fauna and village banks. Use a recorded alternate where available. Skip missing contacts without emitting a synthetic blip or playing them late.
 
+The villagers' stories use the sounds that are already here. Two names borrow a recorded slice at another pitch: `buoy_bell` (the bell, a little lower, from the third buoy, heard within nine world units) and `tune` (the flute). Mio's tune is one list of notes in three parts (`hum` in [coastwork.js](../src/stories/things/coastwork.js)), and it comes from whoever hums or plays it: her, or Jiro by the lake. It runs on Sounds, never on Music.
+
 [Door timing](../src/home/doors.js) starts with a silent reach. The fade and scene change are silent. At the cottage, play the opening at hand contact (300 ms) and the closing once as the door swings back. Pip and the player share the door. The museum plays its own heavy latch at the handle and has no closing animation. On a fresh save, check that stepping outside leaves the walking tutorial pending until the player walks outdoors. Tutorial progress is silent, including after arrival. The garden gate has its own open and close sounds and loses its squeak after repair. A blocked gate stays silent. Check `node --test tests/unit/{audio-i,door-contacts}.test.mjs`.
 
 ## Milestone J — trains, boats and encounters

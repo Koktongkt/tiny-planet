@@ -13,7 +13,7 @@ export const entryOf = (s, id) => s.stories[id] || START
 export const over = (def, e) => e.done != null || e.ch >= def.chapters.length
 
 const begun = e => !!e && (e.ch > 0 || e.step > 0 || e.got.length > 0)
-const mayBegin = (s, { from }) => s.day >= (from.day || 0) && (!from.after || entryOf(s, from.after[0]).ch >= from.after[1])
+const mayBegin = (s, { from }) => s.day >= (from.day || 0) && (!from.after || entryOf(s, from.after[0]).ch >= from.after[1]) && (!from.all || from.all.every(id => s.stories[id]?.done != null && s.stories[id].done < s.day))
 
 /** the stories with something for her: those under way first, then new ones while there is room for one. The other half of a
  *  story that is under way (`pair`) always has room. */
@@ -35,7 +35,7 @@ function today(s, card, def, e, ctx) {
   if (e.asked === s.day) return 'tomorrow'
   if (e.step || e.got.length) return stepOf(def, e).tomorrow && e.day >= s.day ? 'tomorrow' : null
   if (!e.ch) return null
-  if (e.day >= s.day) return 'tomorrow'
+  if (e.day > s.day - (def.chapters[e.ch].nights || 1)) return 'tomorrow'
   const { after } = def.chapters[e.ch] // its other half is somebody else's story, and that one must come so far first
   if (after && entryOf(s, after[0]).ch < after[1]) return 'other'
   return (def.chapters[e.ch].hearts || 0) > ctx.hearts(card.who) ? 'hearts' : null
@@ -46,10 +46,10 @@ const has = (s, id) => s.satchel.favourites.includes(id) ? 0 : s.inv[id] || 0
 export const lacks = (s, { needs = {}, oneOf }) => [
   ...Object.entries(needs).filter(([id, n]) => has(s, id) < n).map(([id, n]) => [id, n - has(s, id)]),
   ...oneOf && !oneOf.some(id => has(s, id)) ? [[oneOf[0], 1]] : []]
-/** the replies she can give: not a flower she hasn't got */
-export const replies = (s, step) => step.replies?.filter(r => !r.give || has(s, r.give))
+/** the replies she can give: not a flower she hasn't got, nor what she has already tried in this story (`once`) */
+export const replies = (s, step, set = {}) => step.replies?.filter(r => (!r.give || has(s, r.give)) && !(r.once && set[r.once]))
 export function fits({ when = {} }, ctx) {
-  if (ctx.indoors && !when.home) return false
+  if (ctx.indoors && !when.home && !when.out) return false
   for (const k of ctx.away ? ['period', 'weather'] : ['period', 'stage', 'weather']) if (when[k] && !list(when[k]).includes(ctx[k])) return false
   if (when.hours && !(ctx.hour >= when.hours[0] && ctx.hour < when.hours[1])) return false
   if (when.at && !ctx.away && !ctx.at?.(when.at)) return false
@@ -96,12 +96,12 @@ export function jot(s, card, def, ctx) {
   const e = entryOf(s, card.id)
   if (over(def, e)) return { kind: 'over', text: '', needs: [] }
   const wait = today(s, card, def, e, ctx)
-  if (wait) return { kind: wait, text: wait === 'other' ? def.chapters[e.ch].wait : '', needs: [], other: def.chapters[e.ch].after?.[0] }
+  if (wait) return { kind: wait, days: wait === 'tomorrow' && !e.step && !e.got.length && e.asked !== s.day ? e.day + (def.chapters[e.ch].nights || 1) - s.day : 1, text: wait === 'other' ? def.chapters[e.ch].wait : '', needs: [], other: def.chapters[e.ch].after?.[0] }
   const step = stepOf(def, e)
   const needs = Object.entries(step.needs || {}).map(([id, n]) => [id, Math.min(n, has(s, id)), n])
   if (step.oneOf) needs.push([step.oneOf.find(id => has(s, id)) || step.oneOf[0], +step.oneOf.some(id => has(s, id)), 1])
   return { kind: 'do', text: step.todo, needs, ...step.enough ? { count: [e.got.length, step.enough] } : step.any && { parts: step.any.map((one, n) => [one.todo, e.got.includes(n)]) } }
 }
 
-/** the shelf in her cottage: the cards of the finished stories, in the order she finished them */
-export const kept = (s, cards) => cards.filter(c => s.stories[c.id]?.done != null).sort((a, b) => s.stories[a.id].done - s.stories[b.id].done)
+/** the shelf in her cottage: the cards of the finished stories, in the order she finished them. The last page hangs on the wall instead */
+export const kept = (s, cards) => cards.filter(c => !c.wall && s.stories[c.id]?.done != null).sort((a, b) => s.stories[a.id].done - s.stories[b.id].done)

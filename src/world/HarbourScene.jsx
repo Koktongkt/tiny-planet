@@ -124,6 +124,8 @@ function Vessel({at,i,ride}){
  const hull=useMemo(()=>fishingBoat(i===1),[i]),g=useRef()
  const tint=useMemo(()=>coastalTint(hull),[hull])
  React.useLayoutEffect(()=>ownHarbourModels([hull],[hull.children[0].material]),[hull])
+ // Gonta's boat, for what is painted on her bow (stories/Coast.jsx)
+ React.useEffect(()=>{if(i!==1)return;const boat=G.boat=g.current;return ()=>{if(G.boat===boat)G.boat=null}},[i])
  useFrame((_,dt)=>{
    const boat=i?ride.g:ride.p
    const n=normal(boat.x,boat.z,liveHull[i]),f=heading(boat,n,liveBow[i]),x=state.side.crossVectors(n,f)

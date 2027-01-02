@@ -4,8 +4,8 @@ import { ACT, POSES, startAct } from '../../act.js'
 
 const arm = (mix, B, s, x, z, f) => { mix(B['up' + s], 'x', x); mix(B['up' + s], 'z', (s === 'R' ? 1 : -1) * z); mix(B['fo' + s], 'x', f) }
 const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
-/** what: 'pot' | 'jar' | null; B: her bones, while a pose of ours has them; tip: how far the pot is tipped */
-export const HOLD = { what: null, B: null, tip: 0 }
+/** what: 'pot' | 'jar' | 'bucket' | 'bottle' | null; who: who is in the bucket; B: her bones, while a pose of ours has them; tip: how far the pot is tipped */
+export const HOLD = { what: null, who: null, B: null, tip: 0 }
 
 POSES.storyPour = (B, mix, st) => { // wrist, not arm
   const t = st.actT, up = sst(0, .4, t), tip = sst(.45, .85, t) * (1 - sst(1.75, 2.1, t)); HOLD.B = B; HOLD.tip = tip

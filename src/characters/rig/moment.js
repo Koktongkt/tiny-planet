@@ -80,19 +80,19 @@ export function installMoments(st, name, reduced = false) {
     const a = window.__rot?.a
     st.clock = (st.clock || 0) + dt
     if (!npc || a == null) return under?.(dt, busy, near, stage, daylight)
-    const talking = !!npc.w.talking, wet = /rain|drizzle|storm/.test(WEATHER.kind), here = stageOf(npc, st, wet), pinned = npc.scene?.pose ?? window.__moment?.[name] // a story's own pose (stories/things/scenes.js) plays through the talk
+    const talking = !!npc.w.talking, wet = /rain|drizzle|storm/.test(WEATHER.kind), here = stageOf(npc, st, wet), spell = npc.spell?.until > performance.now() ? npc.spell : null, own = npc.scene?.pose ?? spell?.pose, pinned = own ?? window.__moment?.[name] // a story's own pose (stories/things/scenes.js, and a tune in coastwork.js) plays through the talk
     const her = window.__player?.n, unseen = VIEW.mode === 'orbit' || her && npc.n && npc.n.distanceTo(her) * R > seen + (now ? 3 : 0)
     const taken = unseen || st.local && !st.spare || !npc.ready || st.forestHidden || st.quayHidden || st.meadowMoment || st.teaGuest || st.act === 'teaPour' || st.quayCrate || st.fetching || st.fishAction || st.serving || st.familyLink || st.act === 'yuiTwirl' || npc.childStop?.escort || npc.childStop?.familyAct || st.holdBale || st.cart || gull(st) || npc.trip && !npc.w.leads || npc.w.event || st.woodCue && st.woodCue !== outward // Momo is on a trip all day: it only means that his sister follows
     if (now) {
-      if (!talking || npc.scene?.pose || hobby.t < 3) hobby.t += dt * (reduced ? .5 : 1)
-      hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking; hobby.wet = wet
+      if (!talking || own || hobby.t < 3) hobby.t += dt * (reduced ? .5 : 1)
+      hobby.u = Math.min(1, hobby.t / now.secs); hobby.talking = talking && !spell; hobby.tune = !!spell; hobby.wet = wet
       const load = carried.has(hobby.pose), moved = load ? here === 'visit' || hobby.pose === 'read' && here !== 'walk' : here !== now.stage
       if (taken || moved || talking && alone.has(hobby.pose) || !talking && hobby.t > now.secs || pinned && pinned !== hobby.pose || !pinned && now.key === 'pinned') end()
       else if (load && !now.pinned && !talking && here === 'pause' && hobby.pose !== 'parcel') { // puts it down where she stops
         const next = carrying(npc.key, dayFromPhase(a), minuteAt(a), wet)
         if (next !== hobby.pose) end()
       }
-    } else if (!taken && (!talking || npc.scene?.pose)) {
+    } else if (!taken && (!talking || own)) {
       still = here === now?.stage || here === last?.here ? still + dt : 0; (last ??= {}).here = here
       const day = dayFromPhase(a), minute = minuteAt(a)
       if (pinned) { if (poses[pinned]?.pose && !greeting(st)) start(pinned, 1e4, here, 'pinned') }

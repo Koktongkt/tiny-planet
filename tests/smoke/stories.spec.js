@@ -177,3 +177,33 @@ test('a quiet minute by the lake, and Ren paints one of her photos for the wall'
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tinyplanet.painting')).next.url)).toMatch(/^data:image\/jpeg;base64,.{9000}/)
   w.check()
 })
+
+test('Margaret goes home off the end of the pier, and Mina’s list is on its board', async ({ page }) => {
+  const w = watchErrors(page)
+  await boot(page, '?enter&nosave&t=day&out&at=harbour')
+  await page.waitForFunction(() => window.__stories?.spots['margaret pier'], null, { timeout: 300_000 })
+  const stand = async place => {
+    await page.evaluate(place => {
+      const P = window.__player; P.n.copy(window.__stories.spots[place].n); P.h = 0; P.target = null; window.__snap = 1; window.__want = 'story:' + place
+    }, place)
+    await waitFrames(page, () => window.__sb.G.near?.id === window.__want && !(window.__talk.near && window.__talk.nearD <= .4), 1800)
+  }
+  await page.evaluate(() => {
+    const s = window.__sb.G.s, over = (ch, set = {}) => ({ ch, step: 0, got: [], day: 20, asked: -1, set, done: 20 }); s.day = 30
+    for (const x of ['move', 'look', 'gather', 'craft', 'talk', 'garden', 'sleep']) s.tutorial.done[x] = true
+    s.stories = { margaret: { ch: 0, step: 1, got: [], day: 30, asked: -1, set: {} }, buoy: over(5, { sound: 'snow' }) }; window.__stories.load()
+  })
+  await expect(page.locator('.g-quest')).toContainText('Let her go at the end of the pier.', { timeout: 60_000 })
+  await stand('margaret pier')
+  await page.keyboard.press('e')
+  await waitFrames(page, () => window.__stories.show.on?.what === 'margaret', 360)
+  expect(await page.evaluate(() => !!window.__camShot && !window.__sb.G.near)).toBe(true) // the view is hers, and nothing floats in front of it
+  await page.evaluate(() => { const { on } = window.__stories.show; on.t = on.long - .2 }) // (the whole swim is minutes on a slow runner)
+  await waitFrames(page, () => window.__sb.G.s.stories.margaret.ch === 1 && !window.__stories.show.on && !window.__camShot, 720)
+  // another story is over already: its list is up, and there is a third buoy
+  await stand('list')
+  await page.keyboard.press('e')
+  const paper = page.locator('.sp')
+  await expect(paper).toContainText('Take somebody', { timeout: 60_000 })
+  w.check()
+})

@@ -4,6 +4,7 @@ import {east,west,skerries,markers,boats,crossing} from './harbourPlan.js'
 import {coastRocks} from './coastRocks.js'
 import {postLines} from './coastFinds.js'
 import {sanctuary} from './tideSanctuary.js'
+import {THIRD} from './thirdBuoy.js'
 import {height,R,SEA_LAT,SEA_W,ZONES,zv} from '../world.js'
 import {WATER_DROP} from './shoreSetting.js'
 import {Vector3} from 'three'
@@ -47,6 +48,7 @@ export const docks=[
 export const fishingPier=project(boats[1].n)
 export const obstacles=[...[...skerries,...coastRocks].map(p=>[...project(p.n),p.s*1.5]),...postLines.flat().map(p=>[...project(p.n),.06]),...markers.map(p=>[...project(p.n),.10]),[...project(sanctuary.n),.84],...crossing.map(p=>[...project(p.n),.264])]
 const limits=obstacles.map(([x,z,r])=>({n:normal(x,z),dot:Math.cos((r+.25)/radius)}))
+const bell=Math.cos(.35/radius) // the third buoy, from the day it's there
 const {hypot,sin,cos,abs,atan2}=Math
 const angle=a=>atan2(sin(a),cos(a))
 const ease=t=>t*t*(3-2*t)
@@ -81,6 +83,7 @@ export function clear(p){
   const dot=probe.dot(west.n)
   if(dot>.98&&hitsDeck(west,probe.dot(west.side)*R/dot,probe.dot(west.fwd)*R/dot))return false
   for(const limit of limits)if(probe.dot(limit.n)>limit.dot)return false
+  if(THIRD.out&&probe.dot(THIRD.n)>bell)return false
  }
  return true
 }

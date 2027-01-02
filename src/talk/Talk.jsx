@@ -126,7 +126,7 @@ export function Talk({ P }) {
     }
     if (TALK.open && (HOME.inside || HOME.alt || VIEW.mode !== 'follow')) close()
     TALK.beside = best; resume() // who the open satchel can give to; near (the bubble, E and G) rests while a menu is open
-    if (modal()) { best = null; bd = NEAR }
+    if (modal() || G.watching?.()) { best = null; bd = NEAR } // (or she's watching something: stories/things/coastwork.js)
     TALK.nearD = bd; if (best !== TALK.near) { TALK.near = best; bump() }
     place()
   })

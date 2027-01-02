@@ -48,7 +48,7 @@ export const DO = {
     face(at.at); startAct('storyKnock', { dur: 1.3, sound: false }); for (const ms of [420, 660, 900]) handContact('knock', ms, at.at)
     talkAt(r, { mother: { n: at.at, at: at.n }, 'cap boy': { n: at.boy, at: at.at } }, { after: 1.4, shot: () => DOOR })
   } },
-  desk: { verb: 'Write', name: 'as the queen', icon: 'write', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ done: set => complete(r, set), asks: r.step.asks, tell: [r.step.tell] }), .45) } },
+  desk: { verb: 'Write', name: 'as the queen', icon: 'write', act(r) { startAct('door', { sound: 'page' }); later(() => paper({ done: set => complete(r, set), asks: r.step.asks, letter: r.step.letter, writes: !!r.step.letter, tell: [r.step.tell] }), .45) } },
   hive: { verb: 'Post', name: 'the queen’s letter', icon: 'note', act(r, at) { face(at.at); startAct('place', { sound: 'page' }); later(() => { if (complete(r)) tell(r.step) }, .9) } },
 }
 

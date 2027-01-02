@@ -7,3 +7,7 @@
 .pk.sp .sp-line:hover{background:var(--pk-on)}
 .sp .sp-tell{margin:14px 6px 0;font-size:16px;line-height:1.4;color:#75604f;text-wrap:pretty}
 .sp .sp-tell:first-child{margin-top:12px;font-size:18px;color:inherit}
+/* a letter that writes itself, a line at a time */
+.sp .sp-writes{clip-path:inset(0 100% 0 0);animation:sp-write 1.9s calc(.5s + var(--i)*2.1s) cubic-bezier(.35,.1,.6,1) forwards}
+@keyframes sp-write{to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.sp .sp-writes{clip-path:none;animation:none}}

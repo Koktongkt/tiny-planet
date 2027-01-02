@@ -14,7 +14,7 @@ function waits(x, ctx, T) {
   const { with: who, when = {} } = x, due = when.on && ctx.on?.(when.on), name = key => first(T.npcName(key))
   if (due && (due.days || due.period !== ctx.period)) return `${name(who)} is ${when.place} ${due.days ? `${due.days === 1 ? 'tomorrow' : `in ${due.days} days`}, ${TIMES[due.period].toLowerCase()}` : due.period === 'day' ? 'later today' : `this ${due.period}`}`
   const time = late(x, ctx) && TIMES[part(when, ctx)], out = when.home && list(when.home).find(k => !ctx.home?.(k))
-  const there = out ? `when ${name(out)} is at home` : ctx.away || time && ctx.indoors ? '' : ctx.indoors && !when.home ? `when ${name(who)} is outside again` : when.near && !ctx.near(when.near) ? `when ${name(when.near)} is there`
+  const there = out ? `when ${name(out)} is at home` : ctx.away || time && ctx.indoors ? '' : ctx.indoors && !when.home && !when.out ? `when ${name(who)} is outside again` : when.near && !ctx.near(when.near) ? `when ${name(when.near)} is there`
     : when.stage && !list(when.stage).includes(ctx.stage) ? `when ${name(who)} is ${when.place}` : ''
   const text = [time, there].filter(Boolean).join(', ')
   return text ? text[0].toUpperCase() + text.slice(1) : 'Later today'
@@ -29,7 +29,7 @@ export function guide(s, cards, defs, about, T) {
     if (!def || !(e.ch || e.step || e.got.length)) continue
     const row = jot(s, card, def, about(card.who)); if (row.kind === 'over') continue
     const q = { kind: 'story', id: card.id, who: card.who, title: card.title, progress: `${e.ch + 1}/${def.chapters.length}`, ready: false, goal: [] }
-    if (row.kind === 'tomorrow') q.lines = [{ text: 'More of this story tomorrow.', state: 'todo' }]
+    if (row.kind === 'tomorrow') q.lines = [{ text: row.days > 1 ? `More of this story in ${row.days} days.` : 'More of this story tomorrow.', state: 'todo' }]
     else if (row.kind === 'other') { q.lines = [{ text: row.text, state: 'now' }]; q.goal = [{ with: cards.find(c => c.id === row.other).who }] }
     else if (row.kind === 'hearts') q.lines = [{ text: `Get to know ${first(T.npcName(card.who))} a little better. A gift helps.`, count: `${about(card.who).hearts(card.who)}/${def.chapters[e.ch].hearts} ♥`, state: 'now' }]
     else {

@@ -985,7 +985,7 @@ function Walker({ w, i }) {
         if(w.vendor&&dockStop&&!dockStop.indoors&&harbourEvents.visit?.key===w.key)dockStop=outside[w.key]
         if(w.key==='fisherman'&&P.harbour){
           const f=fraction(rot.a,per)
-          const eligible=seaTripTime(visitDay,per,f)&&G.s.lastSeaTrip!==visitDay&&
+          const eligible=!G.boatStays?.()&&seaTripTime(visitDay,per,f)&&G.s.lastSeaTrip!==visitDay&&
             (T.rain||0)<.08&&!/drizzle|storm|rain/.test(WEATHER.kind)&&(.61-f)*DAY_SEC*(Math.PI*2+1.25-5.6)/(2*Math.PI)>114
           if(eligible||P.harbour.fishing)dockStop=quay.depart
         }
@@ -1143,7 +1143,7 @@ function Walker({ w, i }) {
       if (mv === 0 || sweeping) { L.face.copy(pl.at).sub(L.cur); L.curF.lerp(L.face.addScaledVector(L.cur, -L.face.dot(L.cur)).normalize(), Math.min(1, dt * 3)) }
       n = _wn.copy(L.cur); fwd = _wf.copy(L.curF); st.tool = pl.tool; st.sitTalk = pl.sitTalk; st.look = pl.sitTalk || 0; if (pl.seed !== undefined) st.talkSeed = pl.seed
     } else { n = _wn.copy(w.n).normalize(); fwd = _wf.copy(w.fwd); mv = 0 }
-    const scene = npc.scene // for one talk in a story: at their door, in the guest's place, or running to the lamp (stories/things/scenes.js)
+    const scene = npc.scene, goesOn = scene?.pace > 0 // for one talk in a story: at their door, in the guest's place, or running to the lamp (stories/things/scenes.js)
     if (scene) { n = _wn.copy(scene.n); fwd = _wf.copy(scene.at).projectOnPlane(n).normalize(); act = scene.act; bench = scene.bench; mv = scene.pace || 0; st.forestHidden = false; L.gCD = 9; if ('cart' in scene) st.cart = scene.cart ? 'push' : null }
     if (L.reaction && brother.n && !L.fol) {
       act = 'look'
@@ -1161,7 +1161,7 @@ function Walker({ w, i }) {
       else if (passing && !w.mill && !st.quayCrate && !(coastal && st.fetching) && act !== 'sit' && !(w.farm && (st.cart === 'push' || st.holdBale))) { act = 'wave'; mv = 0 } // hands full (the cart, a bale): no wave
       if (!passing) L.bowed = false }
     let frozen=false
-    if(npc.n && (talking || greetHold || act==='wave') && !(L.pace>0)){
+    if(npc.n && (talking || greetHold || act==='wave') && !(L.pace>0) && !goesOn){
       frozen=true
       // A wave can start after computing this frame's proposed route position.
       // Freeze its clock too, so the first step back cannot jump ahead.
@@ -1278,7 +1278,7 @@ function Walker({ w, i }) {
       if (L.greetT > 0) { L.greetT -= dt; mv = 0; act = w.farm ? (w.key==='farmer'?'hatTip':'farmWave') : 'look'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } } }
     if (!dogHold) L.dogF = 0; else if (!L.dogF) { L.dogF = 1; L.curF.copy(fwd) } // path walkers keep no heading of their own: turn from where they were facing
     if (dogHold && !talking && act !== 'sit') { mv = 0; L.face.copy(PD.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 4)); fwd.copy(L.curF) } }
-    if (talking && P.n && act !== 'sit') { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
+    if (talking && P.n && act !== 'sit' && !goesOn) { mv = 0; if (act !== 'sit') act = 'chat'; L.face.copy(P.n).sub(n); L.face.addScaledVector(n, -L.face.dot(n)); if (L.face.lengthSq() > 1e-12) { L.face.normalize(); L.curF.lerp(L.face, Math.min(1, dt * 5)); fwd.copy(L.curF) } }
     // Only chat after arrival. Seated breaks, hands-on work and player dialogue take priority.
     let socialBusy=false
     npc.availableForChat=ready && !OLD_WORLD && !talking && !greetHold && !(L.greetT>0) &&

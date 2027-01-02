@@ -72,10 +72,15 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 - Fuku's last chapter needs Ishi beside her. He is there every night.
 - A story's own place wins the E key over an ordinary chat with whoever happens to stand there.
 - Where trees or a roof get in the way of the usual view, give the deed its own (`DOOR`, `LOW`, `PORCH`, `table` in
-  `things/body.js`, `JARS`, `WALL`, `BOX` in `things/play.js`, or `FIELD`, `GATE`, `SHORE` and others in `things/fieldwork.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the
+  `things/body.js`, `JARS`, `WALL`, `BOX` in `things/play.js`, or `FIELD`, `GATE`, `SHORE` and others in `things/fieldwork.js`, `PIER`, `ROCKS` and others in `things/coastwork.js`): `talkAt(…, { shot })` keeps it until the talk is over. Look at it with the
   talk box open. When the thing itself has to be seen, let her stand beside it (`stand`) and look past it (`aim`), or her back hides it.
 - Something she follows (the petal, the floury bee: `things/follow.js`) goes only as far as she has come and waits for her there.
   If she wanders off it starts again from the beginning. Nobody can lose it.
+- A scene she only watches (Margaret swimming off, the bottle setting out, the heron, the Mayor at dusk) uses `film(shot)` in
+  `things/coastwork.js`. The view belongs to the scene: it lets go when the scene is over or when she walks away, and however slowly
+  the game is drawn, it never lets go too early. Buttons and the talk bubble are put away for as long (`G.watching`).
+- A place at sea has `sea: true` in `things/shores.js`, with a wide `reach`: nobody can stop a boat on a spot. What she hears less and
+  less on the way out (`walk`) tells her she is going the right way.
 - While a talk is open, the yellow marker over a place and the button for skipping stones are put away.
 - Before giving a scene a place, look up who stops there at that hour in `npc/villagers/`. Kenta's box is on the big pier because Mina
   spends her evenings at the end of the small one.
@@ -105,6 +110,13 @@ Progress is `s.stories[id]` in the save (version 13): `{ ch, step, got, day, ask
 | Genji, The push door | A sign that says PULL, and a driftwood handle | |
 | Mitsuki, How far a bee can go | The late bee at work in her garden on dry mornings | A jar of honey on her step every fifth day. The label says what she has been growing |
 | Ren, The twelfth colour | [Ren's painting](#rens-painting) over her desk | Sitting still on the lake's grassy bank, two days in three, the twelfth colour comes |
+| Jiro, The Mayor | | Some evenings the Mayor comes up by the dock with a fly on each lip. She can look (a button), and the good tin stays shut |
+| Gonta, Biscuit | A red board on the bow with a name, and Gerald's footprints through the wet paint | Gonta says good morning to both ends of the boat, and has more words a day |
+| Oharu, Margaret comes back | A sign by her tray: one goes home a day | Once a day she can buy the one that goes home (2 coins) and let it go in any water. Fish come sooner there the next day |
+| Mina, Past the second buoy | A third buoy with a bell she can ring. Her list on a board by the pier, which grows as she finds new far places | |
+| Nagi, The float nobody painted | Her own float, in the colours of her scarf, on the line of her rod | A scratch on it for every fish since, which she can count at her hook by the tackle stall. His lamp stays on until she has gone home |
+| Mio, The tune since dawn | | On still evenings Jiro plays all of it by the lake. Anybody on the quay finishes it when she hums the beginning |
+| Tanabe, The last page | The letter she wrote, in a frame on her wall | It begins once the eight stories it looks back on are over (`from.all` in `index.js`) |
 | Ume, Where moths go | Moths in rows under her bench, and her lamp left on until morning | Once a day, one thing a neighbour would love. It goes in the journal (a round button) |
 
 **The keepsake shelf** collects one small thing from each finished story, in the order she finished them. It hangs on the
@@ -120,6 +132,16 @@ unsteady edge, paint pooled on warm paper, torn edges and an R in the corner. It
 at 480 by 360, in about a sixth of a second. The painting is kept beside the album in the browser (`tinyplanet.painting`, about 30 KB), so taking
 the photo out of the album does not take it off the wall. The save holds only the day she gave it (`taken.painting`).
 [`Painting.jsx`](../../src/stories/Painting.jsx) hangs it, and lets go of the picture and the frame when another takes its place.
+
+### The lake and the harbour
+- What stays is worked out by pure rules in [`afterCoast.js`](../../src/stories/things/afterCoast.js): when the Mayor comes, what Mina's
+  list says, how many scratches there are, what one that went home does for the fishing. The save holds only the day of each (`taken`).
+- Jiro comes for herring on every dry even day (`herring` in the calendar). It was one day in eight at first, and the wait was too long.
+- The button for humming (`quay`) goes where she goes. It waits until she has stood still on the boards for a moment near somebody, gives
+  way to anything else she could do there, and rests for a while once she has hummed.
+- Two things a villager does for a story without leaving his stop: `npc.spell = { pose, until }` holds a pose through talk (Jiro's flute),
+  and a `pace` on the place a scene gives him lets him walk on while he is being watched (Tanabe, down the road from her gate).
+- The third buoy is a blocker for boats only once it is there, and it is clear of the way Gonta takes on his fishing trips.
 
 Everyday talk moves on too: a chat can stop once a story has begun (`until`) or begin once it is over (`since`), see
 [village talk](village-talk.md#one-conversation).

@@ -5,10 +5,10 @@ export default [
     { you: 'Doesn’t that feel silly?', back: ['It did, the first year. Then I noticed how good my shoulders felt.'] }],
     next: { say: ['A rod’s a very good chair for your thoughts, that’s all it is. What do you do with yours?'], replies: [ { you: 'I walk them', back: ['happy: Walk them! Like a dog. Ah, that’s good. Do they pull?'] }, { you: 'I haven’t got any', back: ['Then you’re further along than I am. Don’t let anyone give you one.'] }] } },
   { id: 'walk-thoughts', after: 'no-bait', say: ['Took my thoughts for a walk, the way you do. Got as far as the bend.', 'laugh: One of them saw a heron and wouldn’t come back.'] },
-  { id: 'old-one', say: ['There’s a fish in this lake older than I am. I call him the Mayor.'], replies: [
+  { id: 'old-one', until: 'mayor', say: ['There’s a fish in this lake older than I am. I call him the Mayor.'], replies: [
     { you: 'Have you seen him?', back: ['Twice. Once in the water, and once in the way the others were behaving.'], replies: [ { you: 'What’s he like?', back: ['Unhurried. Whiskers. Looked at my hook the way Ishi looks at a new hat.'] }, { you: 'Would you catch him?', back: ['And then what? Then it’s only a lake.'] }] },
     { you: 'I don’t believe you', back: ['Good. Nor did I. It’s much nicer to be talked round by a fish than by a person.'] }] },
-  { id: 'mayor-news', after: 'old-one', say: ['The Mayor came by. Took the red fly, had a good look at it, and spat it out.'], replies: [
+  { id: 'mayor-news', until: 'mayor', after: 'old-one', say: ['The Mayor came by. Took the red fly, had a good look at it, and spat it out.'], replies: [
     { you: 'Were you cross?', back: ['happy: Cross! I’ve been waiting eleven years for his opinion.'] },
     { you: 'Which fly now?', back: ['The red one. He may come round to it. I did.'] }] },
   { id: 'moustache', say: ['curious: Be honest. The moustache. Is it doing anything for me?'], replies: [
@@ -41,15 +41,27 @@ export default [
   { id: 'why-lake', hearts: 3, say: ['soft: I used to be in a great rush, you know. Before. You’d not have liked me.'], replies: [
     { you: 'What changed?', back: ['I dropped my watch in here. Leaned over to look for it, and it was the first time I’d stopped in a year.'], replies: [ { you: 'Did you find it?', back: ['happy: The Mayor’s got it. He’s never late for anything now.'] }, { you: 'I’m glad you dropped it', back: ['soft: So am I. Every single day. At about… oh, I couldn’t tell you.'] }] },
     { you: 'I’d have liked you anyway', back: ['soft: Hm. I’d have walked straight past you. That’s what frightens me about it.'] }] },
+  // once his stories are over
+  { id: 'council', since: ['mayor', 4], say: ['The council sat last night. The Mayor, and me, and your fly.', 'happy: Nothing was decided. It’s the best meeting I’ve ever been to.'] },
+  { id: 'four-minutes', since: ['mayor', 4], say: ['curious: I tied another bad one this morning. In four minutes, with my coat on. Do you want to see?'], replies: [
+    { you: 'It’s dreadful', back: ['happy: Isn’t it! I was so pleased. I thought I’d lost the knack.'], replies: [
+      { you: 'Do another', back: ['Ah, no. One a day. You can’t rush a thing like that, or it starts coming out neat.'] },
+      { you: 'I could help', back: ['laugh: You could not. You take care. I’ve seen you. It’d be ruined.'] }] },
+    { you: 'Who’s it for?', back: ['soft: For the fellow in the hurry. I thought somebody ought to keep one of his.'] }] },
+  { id: 'roof', since: ['tune', 4], say: ['I played it right through last night, with the end on. And then I sat there.', 'laugh: I didn’t know what to do next! I’d never got that far. So I went to bed. It was lovely.'] },
   // while a moment plays
-  { id: 'flies', doing: 'flies', say: ['Which one, which one. The blue’s a mayfly. The yellow’s a wasp with good manners.'], replies: [
+  { id: 'flies', until: ['mayor', 4], doing: 'flies', say: ['Which one, which one. The blue’s a mayfly. The yellow’s a wasp with good manners.'], replies: [
     { you: 'What about the red one?', back: ['happy: It’s always the red one. I only open the tin so the others don’t feel left out.'] },
     { act: 'Point at the green one', back: ['Bold. That’s for days when you want to be noticed. I’ve not had one of those yet.'] }] },
   { id: 'dragonfly', doing: 'dragonfly', say: ['soft: Don’t. Move.', 'soft: She thinks I’m a post. It’s the nicest thing anybody’s thought of me all week.', 'soft: Look at those wings. Somebody took a great deal of trouble over that.'] },
   { id: 'nod', doing: 'nod', say: ['surprise: Hah! I’m awake. I was watching the float with my ears.'], replies: [
     { you: 'You were snoring', back: ['That’s a technique. It tells the fish there’s nobody dangerous here.'] },
     { you: 'What did you dream?', back: ['laugh: That I was fishing. I hadn’t caught anything there, either. Very true to life.'] }] },
-  { id: 'flute', doing: 'flute', say: ['Oh! I didn’t know I had company. It’s only the one tune. I’ve never found out how it ends.'], replies: [
+  { id: 'flute', until: ['tune', 4], doing: 'flute', say: ['Oh! I didn’t know I had company. It’s only the one tune. I’ve never found out how it ends.'], replies: [
     { you: 'Play it again', back: ['happy: That’s just as well. It’s the sort that goes round. Like the lake.'] },
     { you: 'Who taught you?', back: ['The reeds. They’ve got the breath for it. I’ve only got the fingers.'] }] },
+  { id: 'flies-shut', doing: 'flies', since: ['mayor', 4], say: ['You’ve got the good tin, I know. These are only the ones he’s already been rude about.'], replies: [
+    { you: 'What are they for?', back: ['Company. I ask them what they think of the weather. They’re all in favour of it.'] },
+    { act: 'Point at the red one', back: ['happy: Ah. Retired, that one. Eleven years’ service, and never once swallowed.'] }] },
+  { id: 'flute-end', doing: 'flute', since: ['tune', 4], say: ['Hm? Oh, I know how it ends now. I was only going round the middle again.', 'happy: You can still like the stairs, you know, once there’s a roof.'] },
 ]

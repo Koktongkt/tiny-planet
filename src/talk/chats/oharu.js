@@ -9,10 +9,10 @@ export default [
     { you: 'It feels rude', back: ['laugh: It’s ruder not to! You wouldn’t buy a hat without a good look at it.'] }],
     next: { say: ['Works on people, too. That’s how I got my husband. Clear eyes. Smelled of bait.'], replies: [ { you: 'Does he still?', back: ['happy: Every day of the week. I’d think I was in the wrong house otherwise.'] }, { you: 'What did he see?', back: ['He says he saw a woman who gave him the right change. Romantic man.'] }] } },
   { id: 'wrong-change', after: ['eyes', 1], say: ['I asked him, you know. What he saw, the day we met. After you’d put it in my head.', 'soft: He said, “I gave you the wrong money on purpose. So I’d have to come back.”', 'laugh: Thirty years I’ve been telling that story wrong!'] },
-  { id: 'names', say: ['I don’t name the fish. You mustn’t. I named one once.'], replies: [
+  { id: 'names', until: 'margaret', say: ['I don’t name the fish. You mustn’t. I named one once.'], replies: [
     { you: 'What happened?', back: ['He was called Walter. We had cabbage that night.'] },
     { you: 'What would you name one?', back: ['surprise: Don’t you start! …Something with a hat. That one there looks like a Margaret. Oh, now look.'] }] },
-  { id: 'margaret', after: ['names', 1], say: ['Well, I hope you’re pleased. I couldn’t sell Margaret.', 'I gave her to Gonta to put back, and he never asked why. He just took his hat off to her.'] },
+  { id: 'margaret', until: 'margaret', after: ['names', 1], say: ['Well, I hope you’re pleased. I couldn’t sell Margaret.', 'I gave her to Gonta to put back, and he never asked why. He just took his hat off to her.'] },
   { id: 'gonta-words', say: ['Gonta said a whole sentence at breakfast.'], replies: [
     { you: 'What was it?', back: ['“This egg’s all right.” I had to sit down.'], replies: [
       { you: 'What did you say back?', back: ['“Thank you, dear.” And then I boiled him another, before he could take it back.'] },
@@ -42,6 +42,16 @@ export default [
   { id: 'pier-lamp', hearts: 3, say: ['soft: I light the lamp by the pier a bit early. He thinks it’s so he’ll come home.'], replies: [
     { you: 'Isn’t it?', back: ['It’s so I can see him out there a bit longer. Don’t you tell him. He’d go red, and scare the fish.'] },
     { you: 'He told me about the lamp', back: ['surprise: Did he now. And what did he say? …No. Don’t. Let me have it as it is.'] }] },
+  // once the stories are over
+  { id: 'queue', since: ['margaret', 4], say: ['laugh: There’s a queue for Margaret in the mornings now. In slippers, some of them!'], replies: [
+    { you: 'Who’s in it?', back: ['I don’t name the customers, dear. …Somebody with a cane. Somebody with flour on.'], replies: [
+      { you: 'A woolly hat?', back: ['laugh: I said I don’t name them! …He takes it off to her, mind. That’s all I’m saying.'] },
+      { you: 'And me', back: ['happy: And you. You’ve got your own place in it. Nobody stands there, I’ve noticed.'] }] },
+    { you: 'Does she mind?', back: ['happy: Mind! She looks up at every one of them. She’s got a sense of occasion.'] }] },
+  { id: 'chalk', since: ['margaret', 4], say: ['I do count them, now. With a bit of chalk, under the counter, where only I can see it.'], replies: [
+    { you: 'How many is it?', back: ['soft: I’m on the second row. And about eleven thousand before that, but I wasn’t looking.'] },
+    { you: 'Why count now?', back: ['Because I’m not hiding it any more. You can’t count a thing you’re busy not doing.'] }] },
+  { id: 'on-the-front', since: ['biscuit', 4], say: ['I’m on the front of a BOAT, dear. At my age. I go down the long way round, so I can see myself come in.', 'laugh: I told Ume it’s only paint. She said, “It’s thirty coats of it.”'] },
   // while a moment plays
   { id: 'hawk', doing: 'hawk', say: ['laugh: FRESH TODAY! …Oh, hello, dear. I didn’t mean you. Well. I did mean you.'], replies: [
     { act: 'Shout it with her', back: ['happy: FRESH TODAY! Oh, you’ve got lungs! They heard that in the paddies.'] },
